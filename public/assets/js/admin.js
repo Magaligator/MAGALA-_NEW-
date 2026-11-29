@@ -1,0 +1,183 @@
+// Administration : pièces (prénom, prix, stock, photos), commandes, alertes et e-mails
+import { LOGO } from '/assets/js/brand.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const chf = (n) => `CHF ${Number(n).toFixed(2)}`;
+const dt = (s) => (s ? new Date(s).toLocaleString('fr-CH', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+const app = $('#app');
+let D = null; let tab = 'produits';
+const COLS = () => (D?.collections || []).map((c) => [c.id, c.nom]);
+const OCC = [['cadeau', 'Cadeau'], ['soiree', 'Soirée'], ['evenement', 'Événement'], ['quotidien', 'Au quotidien'], ['bureau', 'Au bureau']];
+const TYPES = [['creoles', 'Créoles & huggies'], ['puces', 'Puces'], ['pendantes', 'Pendantes'], ['grimpantes', 'Grimpantes'], ['statement', 'Statement']];
+const STATUTS = { en_attente_paiement: 'En attente de paiement', payee: 'Payée', preparation: 'En préparation', expediee: 'Expédiée', livree: 'Livrée', annulee: 'Annulée' };
+
+async function api(path, body) {
+  const r = await fetch('/api/admin/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (r.status === 401) { D = null; render(); throw new Error('Connexion requise'); }
+  if (!r.ok) throw new Error(j.erreur || 'Erreur'); return j;
+}
+const nomSvg = (n, size = '1.5rem') => (n?.d && !n.missing?.length ? `<span class="nom" style="font-size:${size}"><svg width="${n.w / 1000}em" height="${n.h / 1000}em" viewBox="0 0 ${n.w} ${n.h}" style="vertical-align:${-(n.h - n.baseline) / 1000}em"><path d="${n.d}"/></svg></span>` : '');
+
+async function load() { D = await api('tableau'); render(); }
+async function boot() { try { await load(); } catch { render(); } }
+
+function render() {
+  if (!D) {
+    app.innerHTML = `<form class="login" id="f-login"><div style="width:160px;color:var(--bordeaux);margin-bottom:1rem"><svg viewBox="0 0 ${LOGO.w} ${LOGO.h}" style="fill:currentColor;width:100%"><path d="${LOGO.d}"/></svg></div><h1 style="font-size:1.8rem;margin-bottom:1rem">Administration</h1><div class="champ"><label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password" autofocus></div><p class="err" id="lerr" style="color:#a5221f"></p><button class="btn plein" type="submit">Entrer</button></form>`;
+    $('#f-login').onsubmit = async (e) => { e.preventDefault(); try { await api('connexion', { motDePasse: $('#pw').value }); await load(); } catch (er) { $('#lerr').textContent = er.message; } };
+    return;
+  }
+  const tabs = [['produits', 'Pièces'], ['galerie', `Galerie (${(D.galerie || []).length})`], ['commandes', `Commandes (${D.commandes.length})`], ['mails', 'Alertes & e-mails'], ['aide', 'Aide']];
+  app.innerHTML = `<div class="adm-top"><a class="logo" href="/"><svg viewBox="0 0 ${LOGO.w} ${LOGO.h}"><path d="${LOGO.d}"/></svg></a><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" aria-current="${tab === k}">${l}</button>`).join('')}</nav><button id="b-out" style="font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#fff">Quitter</button></div><div class="adm" id="adm-body"></div>`;
+  $$('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
+  $('#b-out').onclick = async () => { await api('deconnexion', {}); D = null; render(); };
+  ({ produits: viewProduits, galerie: viewGalerie, commandes: viewCommandes, mails: viewMails, aide: viewAide })[tab]();
+}
+
+// ------------------------------------------------------------------ pièces
+function viewProduits() {
+  const b = $('#adm-body'); const bas = D.produits.filter((p) => p.stock === 0).length;
+  const masq = D.produits.filter((p) => !p.actif).map((p) => p.nom);
+  b.innerHTML = `${masq.length ? `<div class="note"><b>${masq.length} pièce(s) masquée(s) sur le site :</b> ${esc(masq.join(', '))}. Choisissez leur collection (Modifier) puis cochez « Visible sur le site ».</div>` : ''}<div class="barre"><div><h1 style="font-size:2.2rem">Pièces <em>(${D.produits.length})</em></h1><span class="aide">${bas} épuisée(s) · le stock se modifie ici ; à 0, un e-mail part vers ${esc(D.config.ownerEmail)}.</span></div><button class="btn" id="b-new">Nouvelle pièce</button></div>
+  <table><thead><tr><th></th><th>Prénom</th><th>Collection</th><th>Prix</th><th>Stock</th><th>Infos</th><th></th></tr></thead><tbody>${D.produits.map((p) => `<tr class="${p.actif ? '' : 'off'}" data-slug="${p.slug}"><td><img class="th" src="/${esc(p.images[0]?.src || '')}" alt=""></td><td>${nomSvg(p.nomSvg) || ''}<br><b>${esc(p.nom)}</b> <small style="color:var(--gris)">${esc(p.ref)}</small>${p.nomSource && p.nomSource !== p.nom ? `<br><small style="color:var(--gris)">dans ta liste : « ${esc(p.nomSource)} »</small>` : ''}${p.nomSvg?.missing?.length ? `<br><span class="pill wait" title="Lettres Brown Sugar manquantes">repli : ${esc(p.nomSvg.missing.join(' '))}</span>` : ''}</td><td>${esc(D.collections.find((c) => c.id === p.collection)?.nom || p.collection)}</td><td>${chf(p.prix)}</td>
+   <td><span class="stock-edit"><button data-d="-1" aria-label="Moins">−</button><input type="number" min="0" value="${p.stock}" aria-label="Stock de ${esc(p.nom)}"><button data-d="1" aria-label="Plus">+</button></span> ${p.stock === 0 ? '<span class="pill ko">épuisée</span>' : p.stock <= 2 ? '<span class="pill wait">bas</span>' : ''}</td>
+   <td>${p.nouveau ? '<span class="pill ok">nouveau</span> ' : ''}${p.vedette ? '<span class="pill">vedette</span> ' : ''}${p.provisoire ? '<span class="pill wait" title="Photos, prix et textes provisoires">provisoire</span> ' : ''}${p.actif ? '' : '<span class="pill ko">masquée</span>'}</td><td><button class="lien" data-edit>Modifier</button></td></tr>`).join('')}</tbody></table>`;
+  $('#b-new').onclick = () => openForm(null);
+  $$('tr[data-slug]').forEach((tr) => {
+    const slug = tr.dataset.slug; const inp = $('input', tr);
+    const save = async (v) => { try { await api('stock', { slug, stock: Math.max(0, Math.floor(v)) }); await load(); } catch (e) { alert(e.message); } };
+    $$('[data-d]', tr).forEach((bt) => (bt.onclick = () => save(Number(inp.value) + Number(bt.dataset.d))));
+    inp.onchange = () => save(Number(inp.value)); $('[data-edit]', tr).onclick = () => openForm(D.produits.find((p) => p.slug === slug));
+  });
+}
+
+async function processImage(file, { removeWhite = false, maxSide = 1100 } = {}) {
+  const bmp = await createImageBitmap(file); const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, c.width, c.height);
+  if (removeWhite) { const im = g.getImageData(0, 0, c.width, c.height); const d = im.data; for (let i = 0; i < d.length; i += 4) { const m = Math.min(d[i], d[i + 1], d[i + 2]); if (m >= 247) d[i + 3] = 0; else if (m > 228) d[i + 3] = Math.round(255 * (247 - m) / 19); } g.putImageData(im, 0, 0); }
+  return new Promise((res) => c.toBlob(res, 'image/webp', 0.9));
+}
+const b64 = (blob) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
+
+function openForm(p) {
+  const isNew = !p; const v = p || { collection: COLS()[0]?.[0], type: 'puces', prix: 49, stock: 5, actif: true, occasions: [], couleurs: [], images: [] };
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML = `<form method="dialog" id="f-prod"><h2 style="font-size:1.9rem">${isNew ? 'Nouvelle pièce' : 'Modifier ' + esc(p.nom)}</h2>
+  <div class="note">Le prénom est dessiné automatiquement en <b>Brown Sugar</b> (lettres disponibles : A B C D E G I L M N O P R S T U É Ï). Pour F, H, J, K, Q, V, W, X, Y, Z et les autres accents, exportez l’alphabet depuis Canva (voir l’onglet Aide).</div>
+  <div class="g3"><div class="champ"><label>Prénom</label><input name="nom" required value="${esc(v.nom || '')}" ${isNew ? '' : 'readonly'}></div><div class="champ"><label>Collection</label><select name="collection">${COLS().map(([id, n]) => `<option value="${id}" ${v.collection === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div><div class="champ"><label>Type</label><select name="type">${TYPES.map(([id, n]) => `<option value="${id}" ${v.type === id ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+  <div class="g3"><div class="champ"><label>Prix (CHF)</label><input name="prix" type="number" step="0.05" min="0" required value="${v.prix}"></div><div class="champ"><label>Stock</label><input name="stock" type="number" min="0" required value="${v.stock}"></div><div class="champ"><label>Pierre</label><input name="pierre" placeholder="zircon, perle…" value="${esc(v.pierre || '')}"></div></div>
+  <div class="g2"><div class="champ"><label>Matière</label><input name="matiere" placeholder="Argent 925, argent plaqué or 14 k, argent plaqué or rose 14 k, zircon…" value="${esc(v.matiere || '')}"></div><div class="champ"><label>Couleurs (séparées par des virgules)</label><input name="couleurs" placeholder="or, vert, blanc" value="${esc((v.couleurs || []).join(', '))}"></div></div>
+  <div class="champ"><label>Occasions</label><div class="cases">${OCC.map(([id, n]) => `<label><input type="checkbox" name="occ" value="${id}" ${(v.occasions || []).includes(id) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>
+  <div class="champ"><label>Description de la boucle d’oreilles</label><textarea name="description" rows="2">${esc(v.description || '')}</textarea></div>
+  <div class="champ"><label>Petite phrase liée à la personnalité</label><textarea name="personnalite" rows="2" placeholder="Nala assume : …">${esc(v.personnalite || '')}</textarea></div>
+  <div class="g3"><div class="champ"><label>Dimensions</label><input name="dimensions" placeholder="H 32 mm" value="${esc(v.dimensions || '')}"></div><div class="champ"><label>Poids</label><input name="poids" value="${esc(v.poids || '')}"></div><div class="champ"><label>Fermoir</label><input name="fermoir" placeholder="Tige & papillon" value="${esc(v.fermoir || '')}"></div></div>
+  <div class="cases"><label><input type="checkbox" name="nouveau" ${v.nouveau ? 'checked' : ''}>Nouveau</label><label><input type="checkbox" name="vedette" ${v.vedette ? 'checked' : ''}>Pièce vedette de sa collection</label><label><input type="checkbox" name="actif" ${v.actif !== false ? 'checked' : ''}>Visible sur le site</label><label><input type="checkbox" name="provisoire" ${v.provisoire ? 'checked' : ''}>Photos et textes provisoires</label></div>
+  <div class="champ"><label>Photos (sur fond blanc ou détourées)</label><div class="vignettes-up">${[['ensemble', 'Vue d’ensemble'], ['vue-1', 'Vue 1'], ['vue-2', 'Vue 2']].map(([id, l]) => { const im = (v.images || []).find((i) => i.id === id); return `<div class="cell" data-id="${id}"><img src="${im ? '/' + im.src : 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='}" alt=""><b>${l}</b><input type="file" accept="image/*" hidden><button type="button" class="lien" data-pick>Choisir…</button></div>`; }).join('')}</div>
+  <label class="coche" style="margin-top:.5rem"><input type="checkbox" id="rm-white" checked>Retirer le fond blanc (photos prises sur fond blanc)</label></div>
+  <p class="err" id="ferr" style="color:#a5221f"></p>
+  <div style="display:flex;gap:.8rem;justify-content:space-between;flex-wrap:wrap">${isNew ? '<span></span>' : '<button type="button" class="lien" id="b-del" style="color:#a5221f">Supprimer cette pièce</button>'}<span style="display:flex;gap:.8rem"><button type="button" class="btn contour" id="b-cancel">Annuler</button><button class="btn" type="submit">Enregistrer</button></span></div></form>`;
+  document.body.append(dlg); dlg.showModal();
+  const files = {};
+  $$('.cell', dlg).forEach((cell) => { const inp = $('input', cell); $('[data-pick]', cell).onclick = () => inp.click(); inp.onchange = async () => { if (!inp.files[0]) return; files[cell.dataset.id] = inp.files[0]; $('img', cell).src = URL.createObjectURL(inp.files[0]); }; });
+  $('#b-cancel', dlg).onclick = () => { dlg.close(); dlg.remove(); };
+  const del = $('#b-del', dlg); if (del) del.onclick = async () => { if (confirm(`Supprimer définitivement ${p.nom} ?`)) { await api('supprimer', { slug: p.slug }); dlg.close(); dlg.remove(); load(); } };
+  $('#f-prod', dlg).onsubmit = async (e) => {
+    e.preventDefault(); const f = new FormData(e.target); const err = $('#ferr', dlg); err.textContent = '';
+    const body = { slug: p?.slug, nom: f.get('nom').trim(), collection: f.get('collection'), type: f.get('type'), prix: Number(f.get('prix')), stock: Number(f.get('stock')), pierre: f.get('pierre').trim() || null, matiere: f.get('matiere').trim() || null,
+      couleurs: f.get('couleurs').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean), occasions: f.getAll('occ'), description: f.get('description').trim(), personnalite: f.get('personnalite').trim(),
+      dimensions: f.get('dimensions').trim() || null, poids: f.get('poids').trim() || null, fermoir: f.get('fermoir').trim() || null, nouveau: !!f.get('nouveau'), vedette: !!f.get('vedette'), actif: !!f.get('actif'), provisoire: !!f.get('provisoire'), images: p?.images || [] };
+    try {
+      const r = await api('produit', body); const slug = r.produit.slug; const rm = $('#rm-white', dlg).checked;
+      for (const [id, file] of Object.entries(files)) {
+        const label = { ensemble: 'Vue d’ensemble', 'vue-1': 'Vue 1', 'vue-2': 'Vue 2' }[id];
+        const big = await processImage(file, { removeWhite: rm, maxSide: 1100 }); await api('image', { slug, nom: `${id}.webp`, id, label, data: await b64(big) });
+        if (id === 'ensemble') { const mini = await processImage(file, { removeWhite: rm, maxSide: 520 }); await api('image', { slug, nom: 'mini.webp', data: await b64(mini) }); }
+      }
+      dlg.close(); dlg.remove(); await load();
+    } catch (er) { err.textContent = er.message; }
+  };
+}
+
+// ------------------------------------------------------------------ galerie « Occasions spéciales »
+function viewGalerie() {
+  const b = $('#adm-body'); const L = D.galerie || [];
+  const nomBoucle = (slug) => D.produits.find((p) => p.slug === slug)?.nom || '';
+  b.innerHTML = `<div class="barre"><h1 style="font-size:2.2rem">Galerie « Occasions spéciales »</h1><button class="btn" id="b-gal-add">Ajouter des photos</button></div>
+  <div class="note"><b>La page publique « Occasions spéciales » se met à jour toute seule</b> (en moins de 20 secondes) dès que vous ajoutez, masquez, déplacez ou supprimez une photo ici.
+  Choisissez des photos de vos boucles d’oreilles portées lors d’événements ; pensez à demander l’accord des personnes photographiées.
+  ${L.some((p) => p.provisoire) ? '<br><b>Les photos marquées « provisoire »</b> sont des images de démonstration (visuels de marques tierces) : remplacez-les par vos propres photos avant toute mise en ligne.' : ''}</div>
+  ${L.length ? `<table><thead><tr><th></th><th>Titre</th><th>Occasion / événement</th><th>Date</th><th>Boucle d’oreille</th><th>Visible</th><th>Ordre</th><th></th></tr></thead><tbody>${L.map((p) => `<tr class="${p.actif ? '' : 'off'}" data-id="${p.id}">
+    <td><img class="th" src="/${esc(p.src)}" alt="" style="object-fit:cover"></td><td>${esc(p.titre || '—')}${p.provisoire ? ' <span class="pill wait">provisoire</span>' : ''}</td><td>${esc(p.evenement || '—')}</td><td>${esc(p.date || '—')}</td><td>${esc(nomBoucle(p.slug) || '—')}</td>
+    <td><input type="checkbox" data-vis ${p.actif ? 'checked' : ''} aria-label="Visible sur le site"></td>
+    <td><button data-mv="-1" aria-label="Monter">↑</button> <button data-mv="1" aria-label="Descendre">↓</button></td>
+    <td><button class="lien" data-edit>Modifier</button> · <button class="lien" data-del style="color:#a5221f">Supprimer</button></td></tr>`).join('')}</tbody></table>` : '<p>Aucune photo pour l’instant : cliquez sur « Ajouter des photos ».</p>'}`;
+  $('#b-gal-add').onclick = () => openPhotoForm(null);
+  $$('tr[data-id]', b).forEach((tr) => {
+    const id = Number(tr.dataset.id); const p = L.find((x) => x.id === id);
+    $('[data-vis]', tr).onchange = async (e) => { try { await api('galerie-modifier', { ...p, actif: e.target.checked }); await load(); } catch (er) { alert(er.message); } };
+    $$('[data-mv]', tr).forEach((bt) => (bt.onclick = async () => { await api('galerie-ordre', { id, delta: Number(bt.dataset.mv) }); await load(); }));
+    $('[data-edit]', tr).onclick = () => openPhotoForm(p);
+    $('[data-del]', tr).onclick = async () => { if (confirm('Supprimer cette photo de la galerie ? (elle disparaît immédiatement du site)')) { await api('galerie-supprimer', { id }); await load(); } };
+  });
+}
+function openPhotoForm(p) {
+  const isNew = !p; const evs = [...new Set((D.galerie || []).map((x) => x.evenement).filter(Boolean))];
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML = `<form method="dialog" id="f-photo"><h2 style="font-size:1.9rem">${isNew ? 'Ajouter des photos' : 'Modifier la photo'}</h2>
+  ${isNew ? '<div class="champ"><label>Photos (une ou plusieurs — JPEG, PNG ou WebP)</label><input type="file" id="ph-files" accept="image/*" multiple required></div>' : `<img src="/${esc(p.src)}" alt="" style="max-height:200px;max-width:100%;object-fit:contain;margin-bottom:.6rem">`}
+  <div class="g2"><div class="champ"><label>Titre (affiché sous la photo)</label><input name="titre" maxlength="120" value="${esc(p?.titre || '')}" placeholder="Soirée de lancement"></div>
+  <div class="champ"><label>Occasion / événement (sert de filtre)</label><input name="evenement" maxlength="80" list="ev-liste" value="${esc(p?.evenement || '')}" placeholder="Mariages"><datalist id="ev-liste">${evs.map((e) => `<option value="${esc(e)}">`).join('')}</datalist></div></div>
+  <div class="g2"><div class="champ"><label>Date</label><input name="date" type="date" value="${/^\d{4}-\d{2}-\d{2}$/.test(p?.date || '') ? esc(p.date) : ''}"></div>
+  <div class="champ"><label>Boucle d’oreille portée (lien « Découvrir »)</label><select name="slug"><option value="">— aucune —</option>${D.produits.filter((x) => x.actif).map((x) => `<option value="${esc(x.slug)}" ${p?.slug === x.slug ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></div></div>
+  <div class="champ"><label>Légende (visible quand on agrandit la photo)</label><textarea name="legende" rows="2" maxlength="400" placeholder="Camille porte Hermès au cocktail du 11 décembre.">${esc(p?.legende || '')}</textarea></div>
+  <p class="err" id="phe" style="color:#a5221f"></p><div style="display:flex;gap:.8rem;justify-content:flex-end"><button type="button" class="lien" id="ph-cancel">Annuler</button><button class="btn" type="submit">${isNew ? 'Publier' : 'Enregistrer'}</button></div></form>`;
+  document.body.append(dlg); dlg.showModal();
+  $('#ph-cancel', dlg).onclick = () => { dlg.close(); dlg.remove(); };
+  $('#f-photo', dlg).onsubmit = async (e) => {
+    e.preventDefault(); const f = new FormData(e.target); const err = $('#phe', dlg); err.textContent = '';
+    const champs = { titre: f.get('titre').trim(), evenement: f.get('evenement').trim(), date: f.get('date'), slug: f.get('slug'), legende: f.get('legende').trim() };
+    try {
+      if (!isNew) await api('galerie-modifier', { id: p.id, ...champs, actif: p.actif });
+      else {
+        const fichiers = [...$('#ph-files', dlg).files]; let n = 0;
+        for (const file of fichiers) {
+          err.textContent = `Envoi ${++n} / ${fichiers.length}…`;
+          const blob = await processImage(file, { removeWhite: false, maxSide: 1600 }); const bmp = await createImageBitmap(blob);
+          await api('galerie-ajouter', { ...champs, w: bmp.width, h: bmp.height, data: await b64(blob) });
+        }
+      }
+      dlg.close(); dlg.remove(); await load();
+    } catch (er) { err.textContent = er.message; }
+  };
+}
+
+// ------------------------------------------------------------------ commandes
+function viewCommandes() {
+  const b = $('#adm-body');
+  b.innerHTML = `<div class="barre"><h1 style="font-size:2.2rem">Commandes</h1></div>${D.commandes.length ? `<table><thead><tr><th>N°</th><th>Date</th><th>Cliente</th><th>Pièces</th><th>Livraison</th><th>Total</th><th>Statut</th></tr></thead><tbody>${D.commandes.map((o) => `<tr data-id="${o.id}"><td><b>${esc(o.numero)}</b></td><td>${dt(o.createdAt)}</td><td>${esc(o.client.prenom)} ${esc(o.client.nom)}<br><small>${esc(o.client.email)} · ${esc(o.client.tel || '')}</small><br><small>${esc(o.adresse.rue)}, ${esc(o.adresse.npa)} ${esc(o.adresse.ville)}</small></td><td>${o.lignes.map((l) => `${esc(l.nom)} ×${l.qty}`).join('<br>')}${o.cadeau?.actif ? `<br><span class="pill wait">cadeau</span> <small>${esc(o.cadeau.message || '')}</small>` : ''}</td><td>${esc(o.livraison)}${o.livraison === 'express' ? ' ⚡' : ''}</td><td>${chf(o.total)}</td><td><select>${Object.entries(STATUTS).map(([k, l]) => `<option value="${k}" ${o.statut === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>` : '<p class="aide">Aucune commande pour le moment.</p>'}`;
+  $$('tr[data-id] select').forEach((s) => (s.onchange = async () => { if (s.value === 'annulee' && !confirm('Annuler la commande ? Les pièces seront remises en stock.')) { await load(); return; } try { await api('commande-statut', { id: Number(s.closest('tr').dataset.id), statut: s.value }); await load(); } catch (e) { alert(e.message); } }));
+}
+
+// ------------------------------------------------------------------ alertes + e-mails
+function viewMails() {
+  const b = $('#adm-body'); const c = D.config;
+  b.innerHTML = `<div class="barre"><h1 style="font-size:2.2rem">Alertes &amp; e-mails</h1><button class="btn" id="b-flush">Envoyer les e-mails en attente</button></div>
+  <div class="note"><b>Boîte ${esc(c.ownerEmail)} :</b> ${c.mailMode === 'smtp' && c.smtp ? 'envoi SMTP actif.' : 'pas encore activée → les e-mails sont rangés dans le dossier <code>outbox/</code> (fichiers .eml lisibles dans Mail). Dès que la boîte existe : renseignez MAIL_MODE=smtp et SMTP_* dans le fichier .env, puis redémarrez.'}</div>
+  <h2 style="font-size:1.6rem;margin:1.2rem 0 .6rem">E-mails</h2><table><thead><tr><th>Date</th><th>Destinataire</th><th>Sujet</th><th>Type</th><th>Statut</th><th></th></tr></thead><tbody>${D.emails.map((m) => `<tr><td>${dt(m.created_at)}</td><td>${esc(m.destinataire)}</td><td>${esc(m.sujet)}</td><td><small>${esc(m.type || '')}</small></td><td><span class="pill ${m.statut === 'envoye' ? 'ok' : m.statut === 'fichier' ? 'wait' : m.statut === 'erreur' ? 'ko' : ''}">${esc(m.statut)}</span>${m.erreur ? `<br><small>${esc(m.erreur)}</small>` : ''}</td><td>${m.statut !== 'envoye' ? `<button class="lien" data-re="${m.id}">Renvoyer</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6">Aucun e-mail.</td></tr>'}</tbody></table>
+  <h2 style="font-size:1.6rem;margin:1.6rem 0 .6rem">Demandes « me prévenir du retour »</h2><table><thead><tr><th>Date</th><th>Pièce</th><th>E-mail</th><th>Prévenue</th></tr></thead><tbody>${D.alertes.map((a) => `<tr><td>${dt(a.created_at)}</td><td>${esc(a.slug)}</td><td>${esc(a.email)}</td><td>${a.notified_at ? dt(a.notified_at) : '—'}</td></tr>`).join('') || '<tr><td colspan="4">Aucune demande.</td></tr>'}</tbody></table>
+  <h2 style="font-size:1.6rem;margin:1.6rem 0 .6rem">Mouvements de stock</h2><table><thead><tr><th>Date</th><th>Pièce</th><th>Δ</th><th>Stock après</th><th>Raison</th></tr></thead><tbody>${D.mouvements.map((m) => `<tr><td>${dt(m.created_at)}</td><td>${esc(m.slug)}</td><td>${m.delta > 0 ? '+' : ''}${m.delta}</td><td>${m.stock_apres}</td><td>${esc(m.raison || '')} ${esc(m.ref || '')}</td></tr>`).join('') || '<tr><td colspan="5">—</td></tr>'}</tbody></table>`;
+  $('#b-flush').onclick = async () => { const r = await api('emails-envoyer', {}); alert(`Envoyés : ${r.envoyes} · rangés en fichier : ${r.fichiers} · erreurs : ${r.erreurs}`); await load(); };
+  $$('[data-re]').forEach((x) => (x.onclick = async () => { await api('email-renvoyer', { id: Number(x.dataset.re) }); await load(); }));
+}
+
+function viewAide() {
+  $('#adm-body').innerHTML = `<div class="prose" style="margin:0"><h1 style="font-size:2.2rem">Aide</h1>
+  <h2>Ajouter ou renommer une pièce</h2><p>Onglet Pièces → « Nouvelle pièce ». Le prénom est dessiné en Brown Sugar ; envoyez 1 à 3 photos (fond blanc : la case « retirer le fond blanc » les détoure).</p>
+  <h2>Compléter l’alphabet Brown Sugar</h2><p>Brown Sugar est une police Canva : le site ne contient que les lettres récupérées dans vos PDF (A B C D E G I L M N O P R S T U É Ï). Pour les autres : dans Canva, tapez <i>ABCDEFGHIJKLMNOPQRSTUVWXYZ ÀÂÄÇÈÉÊËÎÏÔÖÙÛÜ</i> en Brown Sugar, téléchargez en <b>PDF</b>, puis demandez-moi d’intégrer les lettres.</p>
+  <h2>Stock &amp; e-mails</h2><p>Quand une pièce passe à 0 (commande ou réglage manuel), un e-mail « Plus en stock » part vers ${esc(D.config.ownerEmail)}. Une cliente peut aussi demander à être prévenue du retour : elle reçoit un e-mail dès que vous remettez du stock.</p>
+  <h2>Galerie « Occasions spéciales »</h2><p>Onglet Galerie → « Ajouter des photos » : les photos de vos boucles d’oreilles portées lors d’événements apparaissent aussitôt sur la page publique (mise à jour en direct, moins de 20 secondes). Vous pouvez les titrer, les classer par occasion, lier la boucle d’oreille portée, changer leur ordre ou les masquer.</p>
+  <h2>Mot de passe</h2><p>Définissez ADMIN_PASSWORD dans le fichier .env (et SESSION_SECRET) avant la mise en ligne.</p></div>`;
+}
+boot();

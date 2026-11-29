@@ -1,0 +1,71 @@
+// Configuration : variables d'environnement (+ fichier .env facultatif à la racine du projet)
+import { readFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+function loadEnvFile(file) {
+  if (!existsSync(file)) return;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (!m || line.trim().startsWith('#')) continue;
+    const v = m[2].replace(/^["']|["']$/g, '');
+    if (process.env[m[1]] === undefined) process.env[m[1]] = v;
+  }
+}
+loadEnvFile(path.join(ROOT, '.env'));
+
+const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== '' ? process.env[k] : d);
+
+export const config = {
+  port: Number(env('PORT', 8800)),
+  host: env('HOST', '127.0.0.1'),
+  dev: env('NODE_ENV', 'development') !== 'production',
+  publicUrl: env('PUBLIC_URL', ''),                    // ex. https://www.magalai.ch (liens des e-mails)
+  siteUrl: env('PUBLIC_URL', 'https://www.magalai.ch').replace(/\/$/, ''),   // adresse officielle : canonical, Open Graph, données structurées, sitemap
+  gscVerification: env('GSC_VERIFICATION', ''),        // code de validation Google Search Console (balise meta)
+  bingVerification: env('BING_VERIFICATION', ''),
+  dbFile: path.resolve(ROOT, env('DB_FILE', 'data/magalai.db')),
+  publicDir: path.join(ROOT, 'public'),
+  uploadDir: path.join(ROOT, 'public', 'assets', 'img', 'produits'),
+  galerieDir: path.join(ROOT, 'public', 'assets', 'img', 'galerie'),   // photos de la page « Occasions spéciales » (ajoutées depuis l'admin)
+
+  // E-mails : la boîte info@magalai.ch n'est pas encore activée → mode « outbox » (les messages sont rangés
+  // dans le dossier outbox/ et dans l'admin). Dès que la boîte existe : MAIL_MODE=smtp + SMTP_*.
+  ownerEmail: env('OWNER_EMAIL', 'info@magalai.ch'),
+  // vente privée : la confirmation de chaque commande payée est envoyée à ces adresses (séparées par des virgules)
+  eventNotifyEmails: env('EVENT_NOTIFY_EMAILS', 'info@magalai.ch,magalimurithk@gmail.com').split(',').map((s) => s.trim()).filter(Boolean),
+  // en-tête des factures : seules les informations connues sont affichées ; adresse, n° IDE et TVA se complètent ici ou dans .env
+  invoice: { nom: env('INVOICE_NAME', 'MAGALAÏ'), adresse: env('INVOICE_ADDRESS', 'Genève, Suisse'), ide: env('INVOICE_IDE', ''), tva: env('INVOICE_TVA', '') },
+  mailFrom: env('MAIL_FROM', 'MAGALAÏ <info@magalai.ch>'),
+  mailMode: env('MAIL_MODE', 'outbox'),                // outbox | smtp
+  smtp: {
+    host: env('SMTP_HOST', ''), port: Number(env('SMTP_PORT', 465)), secure: env('SMTP_SECURE', 'true') !== 'false',
+    user: env('SMTP_USER', ''), pass: env('SMTP_PASS', ''),
+  },
+  outboxDir: path.join(ROOT, 'outbox'),
+  lowStockAlert: Number(env('LOW_STOCK_ALERT', 0)),    // 0 = alerte seulement à l'épuisement ; 2 = aussi quand il reste ≤ 2
+
+  // Admin : à changer avant la mise en ligne !
+  adminPassword: env('ADMIN_PASSWORD', 'magalai-demo'),
+  sessionSecret: env('SESSION_SECRET', 'dev-secret-change-me'),
+
+  // Paiement : « demo » = simulation (aucun vrai débit) ; « twint-manuel » = instructions de virement TWINT
+  paymentMode: env('PAYMENT_MODE', 'demo'),
+  twintNumber: env('TWINT_NUMBER', '+41 79 879 00 79'),
+};
+
+/** Livraison (3 modes) — prix et délais à confirmer par la boutique */
+export const SHOP = {
+  devise: 'CHF',
+  livraison: [
+    { id: 'standard', nom: 'Standard', delai: '3 à 5 jours ouvrés', prix: 3.9, gratuitDes: 49.9, note: 'Offerte dès CHF 49.90' },
+    { id: 'rapide', nom: 'Rapide', delai: '1 à 2 jours ouvrés', prix: 4.9, gratuitDes: null, note: 'Colis suivi' },
+    { id: 'express', nom: 'Express', delai: 'Le jour même', prix: 15, gratuitDes: null, note: 'Coursier à la maison ou au bureau — commande passée avant midi', vedette: true },
+  ],
+  retours: { jours: 3 },                                   // échanges acceptés sous 3 jours
+  ecrinCadeau: { prix: 2.9 },                              // écrin cadeau en option : CHF 2.90 pièce (n'entre pas dans le calcul de la livraison offerte)
+  cadeau: { ecrin: true, message: true },
+  contact: { email: 'info@magalai.ch', tel: '+41 79 879 00 79', instagram: 'magalai_bouclesdoreilles', site: 'www.magalai.ch' },
+};

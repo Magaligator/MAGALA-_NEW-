@@ -1,0 +1,271 @@
+// /event/admin — pilotage de la vente privée : événement, stock, réservations, paiements, exports, journal, comptes, QR public
+import { boot, api, ApiError, syncClock, connectLive, watchHors, esc, $, chf, heure, METHODE, ETAT_PREP, ETAT_PAIE, ETAT_RESA, ROLES, chip, chipsHtml, articlesHtml, handle401 } from './staff-common.js';
+import { qrSvgMarkup } from './common.js';
+
+const root = $('#contenu');
+const dlg = $('#dialogue'); const dlgIn = $('#dialogue-in');
+let O = null; let users = []; let journal = []; let tab = 'vue'; let message = ''; let succes = ''; let filtre = 'toutes'; let q = ''; let alloc = {}; let qrUrl = '';
+let me = null;
+
+const TABS = { vue: 'Vue d’ensemble', stock: 'Stock', resa: 'Réservations', paie: 'Paiements & exports', journal: 'Journal', comptes: 'Comptes', event: 'Événement', outils: 'Outils & secours' };
+
+// ------------------------------------------------------------------ fuseau Europe/Zurich pour les dates de l'événement
+const tzFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const parts = (ms) => Object.fromEntries(tzFmt.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+const tzOffset = (ms) => { const p = parts(ms); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - ms; };
+const msToLocal = (ms) => { const p = parts(ms); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
+const localToMs = (s) => { const [d, t] = s.split('T'); const [Y, M, D] = d.split('-').map(Number); const [h, m] = t.split(':').map(Number); const base = Date.UTC(Y, M - 1, D, h, m); let g = base; for (let i = 0; i < 3; i++) g = base - tzOffset(g); return g; };
+const dh = (ms) => new Intl.DateTimeFormat('fr-CH', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' }).format(new Date(ms));
+
+// ------------------------------------------------------------------ chargement
+async function load(withJournal = false) {
+  try {
+    O = await api('admin/overview'); syncClock(O.event?.serverNow);
+    if (tab === 'comptes' || !users.length) users = (await api('admin/users')).users;
+    if (tab === 'journal' || withJournal) journal = (await api('admin/journal')).journal;
+    message = '';
+  } catch (e) { if (handle401(e)) return; message = e instanceof ApiError && e.code === 'network' ? 'Réseau indisponible.' : e.message; }
+  render();
+}
+async function act(path, body = {}, ok = '', { reload = true } = {}) {
+  message = ''; succes = '';
+  try { const r = await api(path, { method: 'POST', body, staff: true }); succes = ok; if (reload) await load(tab === 'journal'); else render(); return r; }
+  catch (e) { if (handle401(e)) return; message = e.message + (e.details?.min != null ? ` (minimum : ${e.details.min})` : ''); render(); }
+}
+
+// ------------------------------------------------------------------ rendu
+const kpi = (l, v, sub = '') => `<div class="st-kpi"><small>${l}</small><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+const statusFr = { draft: 'Brouillon', open: 'Ouvert', closed: 'Clôturé' };
+
+function vueHtml() {
+  const c = O.counts || {}; const rev = O.revenue || { byMethod: [], totalCents: 0, refunded: { cents: 0, n: 0 } };
+  const physTot = O.stock.reduce((s, x) => s + x.physical, 0); const dispo = O.stock.reduce((s, x) => s + x.available, 0); const resv = O.stock.reduce((s, x) => s + x.reserved, 0);
+  return `<div class="st-grille-kpi">${kpi('CA encaissé', chf(rev.totalCents), `${rev.byMethod.reduce((n, m) => n + m.n, 0)} paiement(s)`)}${kpi('Réservations actives', c.active || 0, `${c.consumed || 0} payées · ${c.expired || 0} expirées · ${c.cancelled || 0} annulées`)}${kpi('Unités réservées', resv, `${physTot} en stock physique`)}${kpi('Unités disponibles', dispo)}</div>
+    <section class="st-section"><h3>Alertes</h3>${O.alerts.length ? `<div class="st-alerte-liste">${O.alerts.map(alerteHtml).join('')}</div>` : '<p class="st-vide" style="padding:.6rem">Aucune alerte.</p>'}</section>
+    <section class="st-section"><h3>Chiffre d’affaires encaissé par moyen</h3>${revenueTable(rev)}</section>`;
+}
+function alerteHtml(a) {
+  if (a.type === 'cashin_long') return `<div class="st-bandeau or">Encaissement en cours depuis ${a.minutes} min — ${esc(a.firstName)} (${esc(a.ref)}). Vérifiez le terminal / TWINT / les espèces, puis confirmez ou annulez à la caisse. <button class="st-btn petit contour" data-open="${a.id}">Voir</button></div>`;
+  if (a.type === 'return_required') return `<div class="st-bandeau rouge">À déballer / remettre en stock — ${esc(a.firstName)} (${esc(a.ref)}). <button class="st-btn petit contour" data-open="${a.id}">Voir</button></div>`;
+  if (a.type === 'restock_pending') return `<div class="st-bandeau or">Remboursement : contrôle physique à faire avant la remise en stock — ${esc(a.firstName)} (${esc(a.ref)}). <button class="st-btn petit" data-act="restock" data-id="${a.id}">Remettre en stock (contrôlé)</button> <button class="st-btn petit contour" data-open="${a.id}">Écart constaté…</button></div>`;
+  return '';
+}
+function revenueTable(rev) {
+  return `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>Moyen</th><th class="num">Paiements</th><th class="num">Montant</th></tr></thead><tbody>
+    ${['card', 'twint', 'cash'].map((m) => { const x = rev.byMethod.find((y) => y.method === m); return `<tr><td>${METHODE[m]}</td><td class="num">${x?.n || 0}</td><td class="num">${chf(x?.cents || 0)}</td></tr>`; }).join('')}
+    <tr><td><b>Total encaissé</b></td><td class="num"><b>${rev.byMethod.reduce((n, m) => n + m.n, 0)}</b></td><td class="num"><b>${chf(rev.totalCents)}</b></td></tr>
+    ${rev.refunded.n ? `<tr><td>Remboursé</td><td class="num">${rev.refunded.n}</td><td class="num">${chf(rev.refunded.cents)}</td></tr>` : ''}</tbody></table></div>`;
+}
+
+function stockLieHtml() {
+  const rows = O.stock.map((s) => `<tr class="${s.available === 0 ? 'zero' : s.available === 1 ? 'bas' : ''}"><td class="st-mini">${esc(s.sku)}</td><td>${esc(s.name)}</td><td class="num"><b>${s.physical}</b></td><td class="num">${s.reserved}</td><td class="num">${s.sold}</td><td class="num"><b>${s.available}</b></td></tr>`).join('');
+  return `<section class="st-section"><h3>Stock <span style="font-size:.9rem;color:var(--gris)">— lié à la boutique en ligne</span> ${chip('stock partagé', 'vert')}</h3>
+    <p class="aide" style="margin:.2rem 0 .8rem;color:var(--gris)">Une seule source de vérité : <b>le stock de la boutique</b>. Une vente ici baisse aussitôt le stock du site ; une commande sur le site baisse aussitôt celui de l’événement ; une réservation de ${O.settings?.holdMinutes ?? 45} min retient la pièce des deux côtés.
+      Pour corriger un stock : administration de la boutique (<a class="st-lien" href="/admin">/admin</a>). Aucune allocation à gérer.</p>
+    <div class="st-table-wrap"><table class="st-table"><thead><tr><th>SKU</th><th>Création</th><th class="num">Stock (boutique)</th><th class="num">Retenu (réservations)</th><th class="num">Vendu ici</th><th class="num">Disponible</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+function stockHtml() {
+  if (O.settings?.stockMode === 'shared') return stockLieHtml();
+  const open = O.settings?.status === 'open'; const draft = O.settings?.status === 'draft';
+  const rows = draft
+    ? O.products.map((p) => { const v = alloc[p.sku] ?? p.webStock; return `<tr class="${p.webStock === 0 ? 'zero' : ''}"><td class="st-mini">${esc(p.sku)}</td><td>${esc(p.name)}${p.provisoire ? ' ' + chip('photo provisoire', 'gris') : ''}</td><td class="num">${p.webStock}</td><td class="num"><input type="number" min="0" max="${p.webStock}" value="${v}" data-alloc="${esc(p.sku)}" aria-label="Allocation ${esc(p.name)}"></td></tr>`; }).join('')
+    : O.stock.map((s) => `<tr class="${s.available === 0 ? 'zero' : s.available === 1 ? 'bas' : ''}"><td class="st-mini">${esc(s.sku)}</td><td>${esc(s.name)}</td><td class="num">${s.webStock}</td>
+        <td class="num">${open ? `<input type="number" min="${s.sold + s.reserved}" value="${s.allocated}" data-setalloc="${esc(s.sku)}" aria-label="Allocation ${esc(s.name)}">` : s.allocated}</td><td class="num">${s.sold}</td><td class="num">${s.reserved}</td><td class="num"><b>${s.physical}</b></td><td class="num"><b>${s.available}</b></td></tr>`).join('');
+  const head = draft ? '<tr><th>SKU</th><th>Création</th><th class="num">Stock boutique</th><th class="num">À allouer à l’événement</th></tr>' : '<tr><th>SKU</th><th>Création</th><th class="num">Boutique</th><th class="num">Allouées</th><th class="num">Vendues</th><th class="num">Réservées</th><th class="num">Physique</th><th class="num">Disponibles</th></tr>';
+  return `<section class="st-section"><h3>Stock de l’événement ${O.settings?.mode === 'rehearsal' ? chip('répétition', 'or') : ''}</h3>
+    <p class="aide" style="margin:.2rem 0 .8rem;color:var(--gris)">physique = allouées − vendues · réservé = réservations actives (encaissements en cours inclus) · disponible = physique − réservé. ${draft ? 'À l’ouverture (mode réel), les unités allouées sont <b>retirées du stock de la boutique en ligne</b> et rendues à la clôture.' : ''}</p>
+    ${draft ? `<div class="st-ligne-btn" style="margin-bottom:.8rem"><button class="st-btn petit contour" data-act="alloc-all">Tout allouer (stock boutique)</button><button class="st-btn petit contour" data-act="alloc-none">Tout à zéro</button></div>` : ''}
+    <div class="st-table-wrap"><table class="st-table"><thead>${head}</thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+function resaFiltrees() {
+  const ql = q.trim().toLowerCase();
+  return O.reservations.filter((r) => (filtre === 'toutes' || (filtre === 'actives' && r.state === 'active') || (filtre === 'payees' && r.payState === 'paid') || (filtre === 'expirees' && r.state === 'expired') || (filtre === 'annulees' && r.state === 'cancelled') || (filtre === 'remises' && r.handoverState === 'handed_over') || (filtre === 'attention' && (r.prepState === 'return_required' || r.restockPending || r.payState === 'in_progress')))
+    && (!ql || r.firstName.toLowerCase().includes(ql) || r.ref.toLowerCase().includes(ql)));
+}
+function resaHtml() {
+  const rows = resaFiltrees();
+  return `<section class="st-section"><h3>Réservations <span style="font-size:.9rem;color:var(--gris)">(${rows.length}/${O.reservations.length})</span></h3>
+    <div class="st-ligne-btn" style="margin-bottom:.8rem">${[['toutes', 'Toutes'], ['actives', 'Actives'], ['payees', 'Payées'], ['remises', 'Remises'], ['expirees', 'Expirées'], ['annulees', 'Annulées'], ['attention', 'À traiter']].map(([k, l]) => `<button class="st-btn petit ${filtre === k ? '' : 'contour'}" data-filtre="${k}">${l}</button>`).join('')}</div>
+    <div class="st-champ"><label for="rq" class="sr-only">Rechercher</label><input id="rq" value="${esc(q)}" placeholder="Prénom ou référence" autocomplete="off"></div>
+    <div class="st-table-wrap"><table class="st-table"><thead><tr><th>Réf.</th><th>Prénom</th><th>Créée</th><th>Limite</th><th>Réservation</th><th>Préparation</th><th>Paiement</th><th>Remise</th><th class="num">Total</th><th></th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><td class="st-mini"><b>${esc(r.ref)}</b></td><td>${esc(r.firstName)}${r.source === 'manual_backup' ? ' ' + chip('secours', 'gris') : ''}</td><td>${heure(r.createdAt)}</td><td>${heure(r.expiresAt)}</td><td>${esc(ETAT_RESA[r.state])}</td><td>${esc(ETAT_PREP[r.prepState])}</td><td>${esc(ETAT_PAIE[r.payState])}</td><td>${r.handoverState === 'handed_over' ? 'Remise' : '—'}</td><td class="num">${chf(r.totalCents)}</td><td><button class="st-btn petit contour" data-open="${r.id}">Détail</button></td></tr>`).join('') || '<tr><td colspan="10" class="st-vide">Aucune réservation.</td></tr>'}</tbody></table></div></section>`;
+}
+function paieHtml() {
+  return `<section class="st-section"><h3>Chiffre d’affaires encaissé</h3>${revenueTable(O.revenue)}</section>
+    <section class="st-section"><h3>Exports CSV</h3><div class="st-ligne-btn">
+      <a class="st-btn contour" href="/event/api/admin/export/reservations.csv">Réservations</a><a class="st-btn contour" href="/event/api/admin/export/paiements.csv">Paiements</a><a class="st-btn contour" href="/event/api/admin/export/stock.csv">Stock</a><a class="st-btn contour" href="/event/api/admin/export/journal.csv">Journal d’audit</a></div>
+      <p class="aide" style="color:var(--gris);margin:.8rem 0 0">Les exports contiennent des prénoms : conservez-les en lieu sûr et supprimez-les selon votre politique de conservation. Aucun chiffre de TVA n’est calculé : la configuration fiscale réelle de la boutique s’applique.</p></section>`;
+}
+function journalHtml() {
+  return `<section class="st-section"><h3>Journal d’audit <button class="st-btn petit contour" data-act="reload-journal">Actualiser</button></h3><ul class="st-journal">${journal.map((j) => `<li><time>${heure(j.at)}</time><span><b>${esc(j.action)}</b> — ${esc(j.actor_name || j.actor_type)}${j.entity ? ` · ${esc(j.entity)} ${j.entity_id ?? ''}` : ''}${j.details ? ` <span class="st-mini" style="color:var(--gris)">${esc(j.details).slice(0, 220)}</span>` : ''}</span></li>`).join('') || '<li>Aucune entrée.</li>'}</ul></section>`;
+}
+function comptesHtml() {
+  return `<section class="st-section"><h3>Comptes de l’équipe</h3><div class="st-table-wrap"><table class="st-table"><thead><tr><th>Identifiant</th><th>Nom affiché</th><th>Rôles</th><th>État</th><th>Dernière connexion</th><th></th></tr></thead><tbody>
+    ${users.map((u) => `<tr><td class="st-mini">${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${u.roles.map((r) => ROLES[r]).join(', ')}</td><td>${u.active ? 'Actif' : chip('Désactivé', 'gris')}</td><td>${u.lastLoginAt ? dh(u.lastLoginAt) : '—'}</td><td><button class="st-btn petit contour" data-edituser="${u.id}">Modifier</button></td></tr>`).join('')}</tbody></table></div>
+    <p style="margin-top:.8rem"><button class="st-btn" data-act="newuser">Créer un compte</button></p>
+    <p class="aide" style="color:var(--gris)">Mot de passe : 8 caractères minimum. Chaque personne devrait avoir son propre compte (le journal d’audit enregistre l’opérateur de chaque action).</p></section>`;
+}
+function eventHtml() {
+  const s = O.settings || {}; const ev = O.event; const open = s.status === 'open'; const draft = s.status === 'draft'; const closed = s.status === 'closed';
+  const evList = `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>Événement</th><th>Mode</th><th>État</th><th>Début</th><th></th></tr></thead><tbody>${O.events.map((e) => `<tr><td>${esc(e.name)}<br><span class="st-mini">${esc(e.slug)}</span></td><td>${e.mode === 'rehearsal' ? chip('répétition', 'or') : chip('réel', 'bord')}</td><td>${statusFr[e.status]}</td><td>${dh(e.startsAt)}</td><td>${e.status === 'draft' && !O.events.some((x) => x.status === 'open') ? `<button class="st-btn petit" data-act="open-event" data-id="${e.id}">Ouvrir</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<section class="st-section"><h3>Événements</h3>${evList}<p style="margin-top:.8rem"><button class="st-btn contour" data-act="new-rehearsal">Créer une répétition générale</button></p>
+      <p class="aide" style="color:var(--gris)">Une répétition utilise ses propres données : <b>elle ne touche jamais au stock réel de la boutique</b>. Un seul événement peut être ouvert à la fois.</p></section>
+    <section class="st-section"><h3>Réglages de « ${esc(ev?.name || '')} » ${chip(statusFr[s.status] || '', open ? 'vert' : '')}</h3>
+    ${closed ? '<p class="aide">Événement clôturé : réglages verrouillés.</p>' : `<form id="form-event" class="st-liste deux" novalidate>
+      <div class="st-champ"><label for="e-name">Nom</label><input id="e-name" value="${esc(ev?.name || '')}"></div>
+      <div class="st-champ"><label for="e-venue">Lieu</label><input id="e-venue" value="${esc(ev?.venue || '')}"></div>
+      <div class="st-champ"><label for="e-start">Début (heure de Genève)</label><input id="e-start" type="datetime-local" value="${ev?.startsAt ? msToLocal(ev.startsAt) : ''}"></div>
+      <div class="st-champ"><label for="e-end">Fin (heure de Genève)</label><input id="e-end" type="datetime-local" value="${ev?.endsAt ? msToLocal(ev.endsAt) : ''}"></div>
+      <div class="st-champ"><label for="e-hold">Durée de réservation (minutes)</label><input id="e-hold" type="number" min="1" value="${s.holdMinutes}"></div>
+      <div class="st-champ"><label for="e-rem">Rappel à la cliente (minutes)</label><input id="e-rem" type="number" min="1" value="${s.reminderMinutes}"></div>
+      <div class="st-champ"><label for="e-ext">Prolongation manuelle (minutes)</label><input id="e-ext" type="number" min="0" value="${s.extensionMinutes}"></div>
+      <div class="st-champ"><label for="e-maxext">Prolongations maximum par réservation</label><input id="e-maxext" type="number" min="0" value="${s.maxExtensions}"></div>
+      <div class="st-champ"><label for="e-alert">Alerte d’encaissement long (minutes)</label><input id="e-alert" type="number" min="1" value="${s.cashinAlertMinutes}"></div>
+      <div class="st-champ"><label for="e-zones">Zones de retrait (séparées par des virgules)</label><input id="e-zones" value="${esc((s.pickupZones || []).join(', '))}"></div>
+      <div class="st-champ" style="grid-column:1/-1"><label for="e-stock">Stock de l’événement</label><select id="e-stock" ${draft && s.mode === 'live' ? '' : 'disabled'}>
+        <option value="shared" ${s.stockMode === 'shared' ? 'selected' : ''}>Stock lié à la boutique en ligne (recommandé) — une seule source de vérité, en direct</option>
+        <option value="isolated" ${s.stockMode === 'isolated' ? 'selected' : ''}>Lot séparé — des pièces sont mises de côté pour l’événement (allocation)</option></select>
+        <span class="aide">${s.mode === 'rehearsal' ? 'Une répétition utilise toujours un lot séparé : le stock réel n’est jamais touché.' : draft ? 'Modifiable tant que l’événement n’est pas ouvert.' : 'Fixé à l’ouverture de l’événement.'}</span></div>
+      <label class="st-coche" style="grid-column:1/-1"><input type="checkbox" id="e-help" ${s.helpOption ? 'checked' : ''}><span>Proposer l’option « J’ai besoin d’un accompagnement » (demande d’aide à la caisse, aucun déplacement vers la cliente)</span></label>
+      <div style="grid-column:1/-1"><button type="submit" class="st-btn">Enregistrer les réglages</button></div></form>`}</section>
+    <section class="st-section"><h3>Ouverture et clôture</h3>
+      ${draft ? `<p>${s.stockMode === 'shared' ? 'Le stock est lié à la boutique : rien à préparer. Ouvrez l’événement le moment venu.' : 'Planifiez l’allocation dans l’onglet <b>Stock</b>, puis ouvrez l’événement.'}</p><button class="st-btn ok" data-act="open-event" data-id="${ev?.id}">Ouvrir l’événement${s.mode === 'rehearsal' ? ' (répétition)' : ''}</button>` : ''}
+      ${open ? `<div class="st-ligne-btn"><button class="st-btn danger" data-act="close-event">Clôturer l’événement</button>${s.mode === 'rehearsal' ? '<button class="st-btn contour" data-act="reset-rehearsal">Effacer les données de la répétition</button>' : ''}</div>
+        <p class="aide" style="color:var(--gris)">${s.stockMode === 'shared' ? 'Le stock est celui de la boutique : rien à rendre à la clôture.' : 'À la clôture, le stock non vendu est rendu à la boutique en ligne (mode réel).'} Les réservations encore actives doivent être traitées ou la clôture forcée.</p>` : ''}
+      ${closed ? `<p>Événement clôturé${ev?.closedAt ? '' : ''}. Vous pouvez maintenant appliquer la politique de conservation des données :</p><div class="st-ligne-btn"><button class="st-btn contour" data-act="purge-tokens">Supprimer les jetons des pass</button><button class="st-btn contour" data-act="anonymize">Anonymiser les prénoms (immédiatement)</button></div>
+        <p class="aide" style="color:var(--gris)">Exportez d’abord les CSV dont vous avez besoin. La suppression des jetons rend tous les pass illisibles ; l’anonymisation remplace les prénoms par « Anonyme » (action irréversible).</p>` : ''}</section>`;
+}
+function outilsHtml() {
+  const skus = O.stock.length ? O.stock : O.products.map((p) => ({ sku: p.sku, name: p.name, available: 0 }));
+  return `<section class="st-section"><h3>QR code public (accès à la boutique de l’événement)</h3>
+    <p>Saisissez l’adresse HTTPS <b>définitive</b> de la boutique événementielle (par exemple celle qui s’ouvre quand on scanne le QR). Elle n’est pas encore connue : ne l’inventez pas, et ne faites rien imprimer avant de l’avoir testée sur iPhone et sur Android.</p>
+    <div class="st-champ"><label for="qr-url">Adresse HTTPS de la boutique événementielle</label><input id="qr-url" type="url" inputmode="url" placeholder="https://…/event" value="${esc(qrUrl || O.qrPublicUrl || '')}"></div>
+    ${/^https:\/\/\S+$/.test(qrUrl || O.qrPublicUrl || '') ? `<div class="st-qr-apercu" aria-label="Aperçu du QR public">${qrSvgMarkup(qrUrl || O.qrPublicUrl, { label: 'QR public' })}</div>
+      <div class="st-ligne-btn" style="margin-top:.8rem"><a class="st-btn contour" href="/event/api/admin/qr-public.svg?url=${encodeURIComponent(qrUrl || O.qrPublicUrl)}">Télécharger le SVG</a><a class="st-btn contour" href="/event/api/admin/qr-public.png?url=${encodeURIComponent(qrUrl || O.qrPublicUrl)}">Télécharger le PNG (haute résolution)</a></div>` : '<p class="aide" style="color:var(--gris)">Aucun aperçu tant que l’adresse n’est pas une URL HTTPS valide.</p>'}</section>
+    <section class="st-section"><h3>Vente de secours (papier)</h3>
+    <p class="aide" style="color:var(--gris)">À utiliser uniquement si le numérique est indisponible : saisissez ensuite sur feuille puis ici, <b>par une seule personne</b>, avant de reprendre le mode numérique (réconciliation du stock).</p>
+    <form id="form-secours" novalidate class="st-liste deux"><div class="st-champ"><label for="s-sku">Création</label><select id="s-sku">${skus.map((s) => `<option value="${esc(s.sku)}">${esc(s.name)} — ${esc(s.sku)} (disp. ${s.available ?? 0})</option>`).join('')}</select></div>
+      <div class="st-champ"><label for="s-qty">Quantité</label><input id="s-qty" type="number" min="1" value="1"></div>
+      <div class="st-champ"><label>Moyen</label><div class="st-radios">${['card', 'twint', 'cash'].map((m, i) => `<label class="st-radio"><input type="radio" name="s-m" value="${m}" ${i === 2 ? 'checked' : ''}>${METHODE[m]}</label>`).join('')}</div></div>
+      <div class="st-champ"><label for="s-name">Prénom (facultatif)</label><input id="s-name" maxlength="40"></div>
+      <div class="st-champ" style="grid-column:1/-1"><label for="s-note">Note (n° de feuille de secours)</label><input id="s-note" maxlength="100"></div>
+      <div style="grid-column:1/-1"><button type="submit" class="st-btn">Enregistrer la vente de secours</button></div></form></section>`;
+}
+
+function render() {
+  if (!O) { root.innerHTML = '<p class="st-vide">Chargement…</p>'; return; }
+  const scroll = window.scrollY; const focus = document.activeElement?.id; const caret = document.activeElement?.selectionStart;
+  const alertes = O.alerts?.length || 0;
+  const body = { vue: vueHtml, stock: stockHtml, resa: resaHtml, paie: paieHtml, journal: journalHtml, comptes: comptesHtml, event: eventHtml, outils: outilsHtml }[tab]();
+  root.innerHTML = `<div class="st-titre"><h2>Administration</h2><span>${O.event?.rehearsal ? chip('RÉPÉTITION', 'or') : ''} ${chip(statusFr[O.settings?.status] || '—', O.settings?.status === 'open' ? 'vert' : '')}</span></div>
+    ${message ? `<p class="st-erreur" role="alert">${esc(message)}</p>` : ''}${succes ? `<p class="st-succes" role="status">${esc(succes)}</p>` : ''}
+    <div class="st-onglets" role="tablist">${Object.entries(TABS).map(([k, l]) => `<button class="st-onglet${k === 'vue' && alertes ? ' alerte' : ''}" role="tab" aria-selected="${tab === k}" data-tab="${k}">${l}${k === 'vue' && alertes ? `<span class="n">${alertes}</span>` : ''}</button>`).join('')}</div>${body}`;
+  window.scrollTo(0, scroll);
+  if (focus && $(`#${focus}`)) { const el = $(`#${focus}`); el.focus(); if (caret != null && el.setSelectionRange) try { el.setSelectionRange(caret, caret); } catch { /* */ } }
+}
+
+// ------------------------------------------------------------------ dialogue (détail, confirmations, formulaires)
+function dialog(html) { dlgIn.innerHTML = html; dlg.hidden = false; (dlgIn.querySelector('input,select,button') || dlgIn).focus(); }
+const close = () => { dlg.hidden = true; dlgIn.innerHTML = ''; };
+dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-close]')) close(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dlg.hidden) close(); });
+
+function detail(id) {
+  const r = O.reservations.find((x) => x.id === id); if (!r) return;
+  const peutAnnuler = r.state === 'active'; const peutRembourser = r.payState === 'paid'; const peutProlonger = r.state === 'active' && r.payState === 'unpaid' && r.extendedCount < r.maxExtensions;
+  dialog(`<h3>${esc(r.firstName)} · <span class="st-mini">${esc(r.ref)}</span></h3>${chipsHtml(r)}
+    <p style="margin:0">Créée à ${heure(r.createdAt)} · limite ${heure(r.expiresAt)}${r.extendedCount ? ' (prolongée)' : ''}${r.pickupLocation ? ` · emplacement : ${esc(r.pickupLocation)}` : ''}</p>
+    ${r.payment ? `<div class="st-bandeau vert">${r.payState === 'refunded' ? 'Remboursée' : 'Payée'} — ${chf(r.payment.amountCents)} · ${METHODE[r.payment.method]} · ${heure(r.payment.at)} · ${esc(r.payment.operator || '')}${r.payment.reference ? ' · réf. ' + esc(r.payment.reference) : ''}</div>` : ''}
+    ${articlesHtml(r.items)}<div class="st-total"><span>Total</span><b>${chf(r.totalCents)}</b></div>
+    ${peutAnnuler || peutRembourser || peutProlonger || r.restockPending ? '<div class="st-champ"><label for="motif">Motif (journalisé)</label><input id="motif" maxlength="100" placeholder="Obligatoire pour annuler ou rembourser"></div>' : ''}
+    <div class="st-ligne-btn">${peutProlonger ? `<button class="st-btn contour" data-d="extend" data-id="${r.id}">Prolonger de ${r.extensionMinutes} min</button>` : ''}
+      ${peutAnnuler ? `<button class="st-btn danger" data-d="cancel" data-id="${r.id}">${r.payState === 'in_progress' ? 'Annuler (forcer)' : 'Annuler la réservation'}</button>` : ''}
+      ${peutRembourser ? `<button class="st-btn danger" data-d="refund" data-id="${r.id}">Rembourser (procédure distincte)</button>` : ''}
+      ${r.restockPending ? `<button class="st-btn" data-d="restock" data-id="${r.id}">Remettre en stock (après contrôle physique)</button><button class="st-btn danger" data-d="writeoff" data-id="${r.id}">Ne pas remettre en stock (écart constaté)</button>` : ''}
+      <button class="st-btn contour" data-close>Fermer</button></div>
+    ${peutRembourser ? '<p class="aide" style="color:var(--gris);margin:0">Le remboursement n’est pas versé par ce système : effectuez-le par le moyen d’origine. Le stock n’est <b>pas</b> remis automatiquement : contrôlez physiquement les articles, puis utilisez « Remettre en stock ».</p>' : ''}`);
+}
+dlg.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-d]'); if (!b) return; const id = Number(b.dataset.id); const motif = ($('#motif')?.value || '').trim();
+  if (b.dataset.d === 'extend') { close(); await act('staff/extend', { id }, 'Prolongation accordée (journalisée).'); }
+  else if (b.dataset.d === 'cancel') { if (!motif) { $('#motif').focus(); return; } const r = O.reservations.find((x) => x.id === id); close(); await act('admin/cancel', { id, reason: motif, force: r?.payState === 'in_progress' }, 'Réservation annulée.'); }
+  else if (b.dataset.d === 'refund') { if (!motif) { $('#motif').focus(); return; } close(); await act('admin/refund', { id, reason: motif }, 'Remboursement enregistré. Le stock reste à contrôler avant remise en vente.'); }
+  else if (b.dataset.d === 'restock') { close(); await act('admin/restock', { id }, 'Articles remis en stock.'); }
+  else if (b.dataset.d === 'writeoff') { if (!motif) { $('#motif').focus(); return; } close(); await act('admin/restock', { id, restock: false, note: motif }, 'Écart constaté : les articles ne sont pas remis en stock (journalisé).'); }
+});
+
+function formUser(u) {
+  dialog(`<h3>${u ? 'Modifier le compte' : 'Créer un compte'}</h3><form id="form-user" novalidate>
+    <div class="st-champ"><label for="u-name">Identifiant</label><input id="u-name" value="${esc(u?.username || '')}" ${u ? 'disabled' : ''} autocomplete="off" autocapitalize="none"></div>
+    <div class="st-champ"><label for="u-disp">Nom affiché</label><input id="u-disp" value="${esc(u?.displayName || '')}" maxlength="40"></div>
+    <fieldset class="st-champ"><legend>Rôles</legend>${Object.entries(ROLES).map(([k, l]) => `<label class="st-coche" style="margin:.2rem 0"><input type="checkbox" name="role" value="${k}" ${u?.roles.includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</fieldset>
+    <div class="st-champ"><label for="u-pw">${u ? 'Nouveau mot de passe (laisser vide pour ne pas changer)' : 'Mot de passe (8 caractères minimum)'}</label><input id="u-pw" type="password" autocomplete="new-password"></div>
+    ${u ? `<label class="st-coche"><input type="checkbox" id="u-active" ${u.active ? 'checked' : ''}><span>Compte actif</span></label>` : ''}
+    <p class="st-erreur" id="u-err" role="alert"></p><div class="st-ligne-btn"><button type="submit" class="st-btn">Enregistrer</button><button type="button" class="st-btn contour" data-close>Annuler</button></div></form>`);
+  $('#form-user').addEventListener('submit', async (e) => {
+    e.preventDefault(); const roles = [...dlgIn.querySelectorAll('[name=role]:checked')].map((x) => x.value);
+    const body = { displayName: $('#u-disp').value, roles, password: $('#u-pw').value || undefined };
+    if (u) { body.id = u.id; body.active = $('#u-active').checked; } else body.username = $('#u-name').value;
+    try { await api('admin/users', { method: 'POST', body, staff: true }); close(); succes = 'Compte enregistré.'; users = (await api('admin/users')).users; render(); } catch (err) { $('#u-err').textContent = err.message; }
+  });
+}
+function confirmDialog(titre, texte, label, fn, { danger = true, extra = '' } = {}) {
+  dialog(`<h3>${titre}</h3><p style="margin:0">${texte}</p>${extra}<div class="st-ligne-btn"><button class="st-btn ${danger ? 'danger' : 'ok'}" id="oui">${label}</button><button class="st-btn contour" data-close>Annuler</button></div>`);
+  $('#oui').addEventListener('click', async () => { const f = $('#force')?.checked; close(); await fn(f); });
+}
+
+// ------------------------------------------------------------------ événements de l'interface
+root.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tab) { tab = b.dataset.tab; if (tab === 'journal') journal = (await api('admin/journal')).journal; if (tab === 'comptes') users = (await api('admin/users')).users; render(); $('[role=tab][aria-selected=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
+  if (b.dataset.filtre) { filtre = b.dataset.filtre; render(); return; }
+  if (b.dataset.open) { detail(Number(b.dataset.open)); return; }
+  if (b.dataset.edituser) { formUser(users.find((u) => u.id === Number(b.dataset.edituser))); return; }
+  const a = b.dataset.act; if (!a) return;
+  if (a === 'alloc-all') { alloc = Object.fromEntries(O.products.map((p) => [p.sku, p.webStock])); render(); }
+  else if (a === 'alloc-none') { alloc = Object.fromEntries(O.products.map((p) => [p.sku, 0])); render(); }
+  else if (a === 'newuser') formUser(null);
+  else if (a === 'reload-journal') { journal = (await api('admin/journal')).journal; render(); }
+  else if (a === 'restock') await act('admin/restock', { id: Number(b.dataset.id) }, 'Articles remis en stock.');
+  else if (a === 'new-rehearsal') {
+    const now = Date.now(); const reel = O.events.find((e) => e.mode === 'live' && e.status !== 'closed');   // la répétition affiche la vraie date de l'événement (11 décembre), pas celle d'aujourd'hui
+    await act('admin/event/create', { name: 'Répétition générale', slug: `repetition-${now}`, venue: reel?.venue || O.event?.venue || '', startsAt: reel?.startsAt ?? now, endsAt: reel?.endsAt ?? now + 6 * 3600000, mode: 'rehearsal' }, 'Répétition créée (brouillon). Allouez le stock puis ouvrez-la.');
+  }
+  else if (a === 'open-event') {
+    const id = Number(b.dataset.id); const cur = O.events.find((x) => x.id === id); const live = cur?.mode !== 'rehearsal';
+    const allocation = O.settings.status === 'draft' && O.event && O.event.id === id ? Object.fromEntries(O.products.map((p) => [p.sku, Math.max(0, Math.min(p.webStock, Number(alloc[p.sku] ?? p.webStock)))])) : null;
+    confirmDialog('Ouvrir l’événement ?', live ? (cur?.stockMode === 'shared' ? 'Le stock est <b>lié à la boutique en ligne</b> : aucune quantité n’est retirée du site. Chaque vente (ici ou en ligne) met à jour le même stock en direct, et une réservation de 45 minutes retient la pièce des deux côtés. Les invitées pourront réserver dès l’heure de début.' : 'Les quantités allouées vont être <b>retirées du stock de la boutique en ligne</b> pour la durée de l’événement. Les invitées pourront réserver dès l’heure de début.') : 'Mode répétition : le stock réel de la boutique n’est pas modifié.', 'Ouvrir', async () => { await act('admin/event/open', { id, allocation }, 'Événement ouvert.'); }, { danger: false });
+  }
+  else if (a === 'close-event') {
+    const actives = O.counts.active || 0;
+    confirmDialog('Clôturer l’événement ?', `${O.settings.stockMode === 'shared' ? 'Le stock est celui de la boutique : rien à rendre.' : 'Le stock non vendu sera rendu à la boutique (mode réel).'} ${actives ? `<b>${actives} réservation(s) active(s)</b> : traitez-les d’abord, ou forcez la clôture (elles seront annulées).` : 'Aucune réservation active.'}`, 'Clôturer', async (force) => { await act('admin/event/close', { id: O.event.id, force: !!force }, 'Événement clôturé.'); },
+      { extra: actives ? '<label class="st-coche"><input type="checkbox" id="force"><span>Forcer la clôture (annule les réservations actives)</span></label>' : '' });
+  }
+  else if (a === 'reset-rehearsal') confirmDialog('Effacer la répétition ?', 'Toutes les réservations et ventes de test seront supprimées (le stock réel n’a jamais été touché).', 'Effacer', async () => { await act('admin/event/reset-rehearsal', { id: O.event.id }, 'Données de la répétition effacées.'); });
+  else if (a === 'purge-tokens') confirmDialog('Supprimer les jetons ?', 'Tous les pass de cet événement deviendront illisibles. Action irréversible.', 'Supprimer', async () => { const r = await act('admin/purge-tokens', { id: O.event.id }, '', { reload: false }); if (r) { succes = `${r.purged} jeton(s) supprimé(s).`; render(); } });
+  else if (a === 'anonymize') confirmDialog('Anonymiser les prénoms ?', 'Les prénoms de tous les événements clôturés seront remplacés par « Anonyme ». Action irréversible : exportez d’abord ce dont vous avez besoin.', 'Anonymiser', async () => { const r = await act('admin/anonymize', { days: 0 }, '', { reload: false }); if (r) { succes = `${r.anonymized} prénom(s) anonymisé(s).`; await load(); } });
+});
+root.addEventListener('change', async (e) => {
+  const t = e.target;
+  if (t.dataset.alloc) alloc[t.dataset.alloc] = Math.max(0, Math.floor(Number(t.value) || 0));
+  else if (t.dataset.setalloc) await act('admin/allocate', { sku: t.dataset.setalloc, qty: Number(t.value) }, `Allocation de ${t.dataset.setalloc} mise à jour.`);
+  else if (t.id === 'qr-url') { qrUrl = t.value.trim(); render(); }
+});
+root.addEventListener('input', (e) => { if (e.target.id === 'rq') { q = e.target.value; render(); } });
+root.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (e.target.id === 'form-event') {
+    const g = (id) => $(`#${id}`).value;
+    await act('admin/event/update', { id: O.event.id, name: g('e-name'), venue: g('e-venue'), startsAt: localToMs(g('e-start')), endsAt: localToMs(g('e-end')), holdMinutes: g('e-hold'), reminderMinutes: g('e-rem'), extensionMinutes: g('e-ext'), maxExtensions: g('e-maxext'), cashinAlertMinutes: g('e-alert'), pickupZones: g('e-zones').split(',').map((z) => z.trim()).filter(Boolean), helpOption: $('#e-help').checked, stockMode: $('#e-stock').value }, 'Réglages enregistrés.');
+  } else if (e.target.id === 'form-secours') {
+    await act('admin/manual-sale', { sku: $('#s-sku').value, qty: Number($('#s-qty').value), method: e.target.querySelector('[name="s-m"]:checked').value, firstName: $('#s-name').value, note: $('#s-note').value }, 'Vente de secours enregistrée (stock déduit, journalisée).');
+  }
+});
+
+(async () => {
+  me = await boot({ roles: ['administration'], titre: 'Administration', active: 'admin' });
+  watchHors('Hors ligne — les données affichées ne sont plus à jour.');
+  connectLive({ onRefresh: () => { if (dlg.hidden && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) load(tab === 'journal'); } });
+  load(true);
+})();

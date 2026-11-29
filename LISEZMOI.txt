@@ -1,0 +1,172 @@
+MAGALAÏ — boutique en ligne (version fonctionnelle)
+Dossier : Magalai La Maison 2026-11-29_11h40 (version prête à livrer ; version d'avant : 28/11 19h39)
+==========================================================================
+
+1. LANCER LE SITE
+-----------------
+Double-clic sur  lancer.command  →  la page de comparaison des deux maquettes s'ouvre sur http://localhost:8800/maquettes
+(il faut Node.js 22.13 ou plus récent ; Ctrl+C dans la fenêtre pour arrêter)
+
+  • MAQUETTE 1 « La Maison » : /  ·  MAQUETTE 2 « Les Alcôves » (3D) : /atelier  ·  MAQUETTE 3 « Les Histoires » : /histoires  ·  MAQUETTE 4 « Suspendues » : /suspendues  ·  les comparer : /maquettes
+  • Visite 3D de la boutique : /visite (faire défiler pour se promener, clic sur une pièce pour la voir de face)
+  • Grille classique : /boutique  ·  une collection : /boutique/eclatantes  ·  une pièce : /produit/camila
+  • Administration : /admin   (mot de passe de démonstration : magalai-demo — à changer, voir .env.example)
+  • Test sur téléphone (même Wi-Fi) : lancer avec  HOST=0.0.0.0 node server/server.mjs  puis http://<IP-du-Mac>:8800
+
+
+2. CE QUI EST PRÊT
+------------------
+  ✔ MAQUETTE 4 « Suspendues » (/suspendues, 28 novembre) : identité propre, boucles suspendues qui se balancent, filtres en direct avec compteurs,
+      mur des prénoms, fiche rapide, « Surprends-moi », Express en direct (voir README-MAQUETTES.md).
+  ✔ MAQUETTE 3 « Les Histoires » (/histoires, 28 novembre) : La Maison racontée en chapitres, avec « Comment pouvons-nous vous aider ? »,
+      perle guide, texte qui s'allume, prénoms filtrables (voir README-MAQUETTES.md).
+  ✔ DEUX MAQUETTES (27 novembre 2026) — à comparer sur /maquettes :
+      Maquette 1 « La Maison » (/) : vraie page d'accueil (diaporama, histoire de la marque, collections, occasions, sliders
+        partout), claire et chic, avec les codes de tes inspirations (Swarovski, Zalando, Gucci, Louboutin).
+      Maquette 2 « Les Alcôves » (/atelier) : expérience 3D immersive — chargement qui raconte une histoire, logo en or massif,
+        hall à cinq arches, cinq mondes (un bijou emblème 3D par collection), galerie des vraies pièces, coffret cadeau qui
+        s'ouvre, son optionnel, gestes cachés. Détails et réglages : README-MAQUETTES.md.
+  ✔ STOCK LIÉ site ↔ vente privée : une seule source de vérité. Les réservations de la soirée (45 min) retiennent des
+    unités des deux côtés ; un paiement à la caisse baisse le stock du site ; une commande en ligne réduit aussitôt ce que la
+    soirée peut proposer. Suivi en direct sur /maquettes. Règles exactes : README-EVENEMENT.md §7bis.
+  ✔ Visite 3D d'une boutique voûtée claire : rideaux de velours bordeaux, niches en arche dorées, une pièce par niche vue
+    de face, enseignes des collections en Brown Sugar, « Salon cadeau » avec ton packaging détouré. On avance en
+    faisant défiler (ou flèches / boutons) ; sur téléphone : glisser. Aucune animation permanente (accessibilité,
+    maux de tête) ; « Voir en grille » à tout moment.
+  ✔ Prénoms écrits en Brown Sugar (dessinés en SVG à partir des lettres de ton logo) ; texte indexable pour Google.
+  ✔ Fiche produit : toutes les vues, zoom au survol, description + phrase « personnalité », prix, stock en direct,
+    « Me prévenir » si épuisée, 3 modes de livraison avec dates estimées (Express mis en avant), écrin.
+  ✔ Recherche en langage naturel : un prénom, « zircon vert », « boucles d'oreilles soirée », « créoles dorées »,
+    « cadeau moins de 60 »…  + filtres (type, matière, couleur, occasion, prix) + « Pour vous » (apprend de ce
+    que la visiteuse regarde et aime, comme Zalando).
+  ✔ Panier (tiroir), commande (Express / Rapide / Standard), option cadeau avec message, confirmation.
+  ✔ Si une pièce n'est plus en stock : e-mail à info@magalai.ch (voir 5).
+  ✔ Cadeaux / soirées / événements : page Occasions avec des situations concrètes.
+  ✔ Admin : pièces (prénom, prix, stock +/−, photos avec retrait du fond blanc), commandes, e-mails, alertes.
+  ✔ SEO complet (voir 7) et 106 tests automatiques  (npm test).
+  ✔ VENTE PRIVÉE du 11 décembre 2026 : boutique mobile par QR, réservation de 45 min, pass personnel, préparation, caisse,
+    administration (voir 10 et README-EVENEMENT.md). Aucun paiement en ligne.
+
+
+3. TA LISTE DE PRÉNOMS (Liste et nom boucles_d_oreilles.xlsx)
+-------------------------------------------------------------
+48 prénoms, répartis comme dans ta liste :
+   Les Essentielles 19 · Les Audacieuses 16 · Les Éclatantes 4 · Les Précieuses 3 · Les Nomades 2 · sans catégorie 4
+
+→ « Les Audacieuses » n'était pas dans ton brief (4 collections) mais figure dans ta liste : je l'ai ajoutée comme
+  5e collection. Dis-moi si c'est bien voulu.
+→ Les 4 prénoms SANS catégorie (Claire, Nadine, Solange, Tecla) sont créés mais MASQUÉS sur le site : choisis leur
+  collection dans /admin (Modifier) puis coche « Visible sur le site ».
+→ « juste les prénoms » : ta liste contient des annotations ; voici les prénoms affichés. À confirmer :
+     Angie - Jimmy → Angie · Anissa Jimmy → Anissa · Christel - ma sœur → Christel · Mété (marie-thérèse) → Mété
+     Crazy Mande → Mande · Daniela/Camila → Daniela · Fabio - Fabiola → Fabiola · Kathy Udps - catherine → Catherine
+     Laura - Camila → Laura · Lucie Lake Parade → Lucie · Nadine Mundeba → Nadine · Nacho - Natacha → Natacha
+     Natalia (Eva) → Natalia · Ornella Daye → Ornella · Solange - Seli → Solange · Soso - Sofia Malea → Sofia
+     Tantine Agnie → Agnie · Triana Calame → Triana · Vale - Jimmy → Vale · Nat W → Nat · Fifi → Fifi
+  (l'ancien nom reste visible dans l'admin : « dans ta liste : … »)
+→ « Hermès » est aussi une marque de luxe déposée : à vérifier avant d'en faire le nom d'une pièce.
+
+
+4. À FAIRE PAR TOI
+------------------
+ [ ] BROWN SUGAR — il manque 6 lettres + 1 accent pour écrire TOUS tes prénoms en Brown Sugar : F H J K V Y et È.
+     (Brown Sugar est une police Canva : elle ne se télécharge pas. J'ai récupéré dans tes PDF les lettres
+      A B C D E G I L M N O P R S T U É Ï et les chiffres 0-6.)
+     Les 21 prénoms concernés s'affichent pour l'instant dans une police élégante de remplacement (Italiana) :
+       Aliah, Christel, Kristel, Christiane, Cataleya, Eva, Fabiola, Fifi, Felicia, Gihene, Hermès, Hinda, Javi,
+       Jessica, Kathy, Catherine, Natacha, Reyhan, Sofia, Vale, Yara.
+     Marche à suivre (2 minutes) : dans Canva, écris en police Brown Sugar :
+          ABCDEFGHIJKLMNOPQRSTUVWXYZ   ÀÂÄÇÈÉÊËÎÏÔÖÙÛÜ   0123456789
+       → Télécharger → PDF. Donne-moi le fichier (ou lance  python3 tools/ajouter_lettres.py "ton-fichier.pdf"
+       puis  node tools/build_public.mjs ) : tous les prénoms passent en Brown Sugar d'un coup.
+ [ ] PHOTOS — les photos actuelles sont PROVISOIRES (images d'un moodboard, détourées) : à remplacer par les tiennes.
+     Admin → Modifier → photos (vue d'ensemble + 2 vues). Photo sur fond blanc : coche « retirer le fond blanc ».
+     « Pascaline » et « Reyhan » portent tes deux vraies photos (éventails plissés et disques filigranés) : dis-moi
+     à quels prénoms elles correspondent vraiment.
+ [ ] PRIX, STOCKS, MATIÈRES, DESCRIPTIONS et phrases « personnalité » : provisoires (par collection). À compléter pièce
+     par pièce dans /admin. Les pièces provisoires portent une pastille « provisoire » (retire-la en la décochant).
+ [ ] E-MAILS — activer la boîte info@magalai.ch puis renseigner le fichier .env (voir .env.example).
+ [ ] LIVRAISON — prix (Express 15.00, Rapide 4.90, Standard 3.90 offerte dès 49.90 CHF), heure limite Express (midi),
+     zone Express et retours sous 14 jours : valeurs d'exemple dans server/config.mjs (et textes livraison.html / infos.html).
+ [ ] PAIEMENT — le mode actuel simule un paiement. Branche TWINT / carte quand tu as ton compte (PAYMENT_MODE).
+ [ ] LÉGAL — compléter « Informations légales » (raison sociale, adresse, IDE/TVA, CGV) et les faire relire.
+ [ ] MOT DE PASSE ADMIN — changer ADMIN_PASSWORD et SESSION_SECRET dans .env.
+ [ ] MATIÈRES — j'ai écrit « acier inoxydable doré » (Essentielles) et « laiton doré » (Audacieuses/Nomades) comme exemples ;
+     argent 925 / plaqué or 14 k pour les Précieuses vient de ton brief. Corrige selon tes vraies fiches.
+
+
+5. E-MAILS VERS info@magalai.ch  (boîte non encore activée)
+-----------------------------------------------------------
+  • Une pièce passe à 0 en stock (vente ou réglage manuel) → e-mail « Plus en stock : <prénom> » à info@magalai.ch.
+  • Une cliente demande à être prévenue du retour d'une pièce épuisée → e-mail à info@magalai.ch ; elle reçoit
+    elle-même un e-mail quand tu remets du stock.
+  • Chaque commande → e-mail à la boutique + e-mail de confirmation à la cliente.
+Tant que la boîte n'existe pas, tout est rangé dans le dossier  outbox/  (fichiers .eml, ouvrables dans Mail) et dans
+/admin → Alertes & e-mails. Dès que la boîte est active : MAIL_MODE=smtp + SMTP_* dans .env → les messages en
+attente partent au prochain démarrage (ou bouton « Envoyer les e-mails en attente »).
+
+
+6. ADMINISTRATION  (/admin)
+---------------------------
+  Pièces : stock avec − / + (envoie l'e-mail si 0), ajout/modification, photos, masquer/afficher, vedette/nouveau.
+  Commandes : changer le statut (annuler remet les pièces en stock).  Alertes & e-mails : état de chaque message.
+
+
+7. RÉFÉRENCEMENT (SEO)
+----------------------
+  • Une URL propre par page (/produit/camila, /boutique/eclatantes), 301 depuis les anciennes formes, vraies pages 404.
+  • Balises title/description uniques, canonical, hreflang fr-CH, Open Graph + Twitter (images 1200×630 générées pour
+    chaque pièce et collection), un seul H1 par page, contenu clé rendu côté serveur (visible sans JavaScript).
+  • Données structurées JSON-LD : OnlineStore, WebSite (+ recherche), Product (prix, stock, livraison, retours),
+    BreadcrumbList, CollectionPage/ItemList, FAQPage, AboutPage, ContactPage.  Aucun faux avis.
+  • sitemap.xml (avec images), robots.txt, llms.txt, manifest + icônes, pages filtrées/recherche en noindex,follow.
+  • Performances : images WebP, polices en local (aucun service externe), compression Brotli/gzip, scène 3D chargée
+    après le premier affichage, dimensions d'images déclarées (pas de saut de mise en page).
+  • Audit automatique :  node tools/audit_seo.mjs http://127.0.0.1:8800   (site lancé)  → 0 erreur au dernier contrôle.
+  À FAIRE une fois en ligne : déclarer le site dans Google Search Console (balise dans .env : GSC_VERIFICATION), envoyer
+  /sitemap.xml, créer la fiche Google Business si pertinent, lier l'Instagram @magalai_bouclesdoreilles au site.
+
+
+8. MISE EN LIGNE
+----------------
+Le site est un serveur Node (SQLite intégré, aucune dépendance npm) : il faut un hébergement qui exécute Node ≥ 22.13
+et garde le dossier data/ (base) et outbox/. Définir NODE_ENV=production et PUBLIC_URL=https://www.magalai.ch.
+(Un hébergement purement statique affiche la boutique mais sans stock en direct ni e-mails : à éviter.)
+
+
+9. CONTENU DU DOSSIER
+---------------------
+  public/        le site (pages, styles, scripts, images, Three.js)   ·   server/   le serveur (API, stock, e-mails, SEO)
+  public/atelier/ + assets/js/atelier/   la maquette 2 (3D)   ·   public/maquettes/   la page de comparaison + stock en direct
+  data/          catalogue.json (source des pièces), liste-source.json (ta liste), private/ (contours des lettres — ne pas publier)
+  tools/         fabrication : images, Brown Sugar, images de partage, audit SEO, comptes et QR de la vente privée   ·   tests/   les 106 tests
+  outbox/        e-mails en attente (tant que la boîte n'est pas active)
+  Photos provisoires : public/assets/img/produits/SOURCES.txt  ·  autres photos d'ambiance : public/assets/img/photos/SOURCES.txt
+
+
+10. VENTE PRIVÉE DU 11 DÉCEMBRE 2026  (module /event)
+-----------------------------------------------------
+Salle Faguillon, Cologny · ~40 invitées · tout se règle sur place (carte, TWINT, espèces) : le site ne prélève RIEN.
+  • Invitées : /event (QR public imprimé) → recherche par prénom → sélection → réservation de 45 min → pass personnel avec QR.
+  • Équipe : /event/staff (connexion) → Préparation, Caisse (scan du pass par la caméra), Administration.
+  • Tout est expliqué dans  README-EVENEMENT.md  (installation, déploiement, comptes, stock, QR public, secours, clôture, limites)
+    et la checklist à cocher sur de vrais appareils est dans  RECETTE-EVENEMENT.md.
+
+  STOCK LIÉ : la vente privée n'a plus de stock à part. À l'ouverture d'un événement réel il n'y a rien à allouer :
+  la boutique et la soirée lisent la même ligne de stock (option : l'ancienne « allocation explicite » dans /event/admin,
+  brouillon seulement). La répétition générale reste isolée : elle ne touche jamais au vrai stock.
+  Voir la page /maquettes (disponible en développement, ou avec HUB_ENABLED=1 en ligne) : tableau stock / retenu / vendu / disponible.
+
+  Essayer tout de suite en local (répétition, le stock réel n'est jamais touché) :
+      npm run event:demo          → crée 3 comptes de test + une répétition ouverte (mots de passe affichés une seule fois)
+      puis ouvrir http://localhost:8800/event   (équipe : http://localhost:8800/event/staff)
+
+  À FAIRE PAR TOI avant le 11 décembre :
+   [ ] choisir l'hébergement HTTPS (la caméra de la caisse l'exige) et fixer l'adresse FINALE du QR public (elle n'est pas inventée)
+   [ ] SESSION_SECRET long et secret dans .env (le serveur refuse de démarrer en production sinon)
+   [ ] stocks, prix, photos et prénoms DÉFINITIFS (les photos « provisoires » sont masquées en mode réel)
+   [ ] créer les comptes de l'équipe (npm run staff -- create …), décider qui a quel rôle
+   [ ] répétition générale sur de vrais téléphones, avec le vrai terminal de paiement (RECETTE-EVENEMENT.md)
+   [ ] imprimer le QR public APRÈS l'avoir testé sur iPhone et Android (npm run event:qr -- https://… ./qr)
+   [ ] décisions : durée de conservation des prénoms, TVA (aucune n'est ajoutée), couleurs #5A0B16/#DBC172 du cahier des charges
+       contre #6E1423/#F1D682 du site (le site existant a été respecté)

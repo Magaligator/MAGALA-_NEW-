@@ -1,0 +1,2106 @@
+{
+  "devise": "CHF",
+  "collections": [
+    {
+      "id": "essentielles",
+      "nom": "Les Essentiels",
+      "accroche": "L’élégance au quotidien",
+      "texte": "Puces, huggies et grimpantes à porter du matin au soir : légères, faciles à associer, jamais banales.",
+      "matieres": "Acier inoxydable doré, perles et zircons",
+      "long": [
+        "Les Essentiels réunissent les boucles d’oreilles que l’on ne quitte plus : puces, huggies et grimpantes délicates, pensées pour accompagner chaque journée, du bureau au dîner entre amies. Légères et faciles à associer entre elles, elles s’empilent ou se portent seules.",
+        "Chaque pièce porte un prénom et arrive dans son écrin MAGALAÏ : c’est aussi le petit cadeau idéal, à glisser dans un sac ou à offrir pour un anniversaire. Commandée le matin, une paire peut être livrée le jour même grâce à la livraison Express."
+      ]
+    },
+    {
+      "id": "eclatantes",
+      "nom": "Les Éclatantes",
+      "accroche": "La lumière en mouvement",
+      "texte": "Le zircon capte chaque reflet. Des pièces qui scintillent sans en faire trop, pour les soirs où l'on veut briller.",
+      "matieres": "Zircon, montures dorées ou argentées",
+      "long": [
+        "Le zircon est la pierre des soirées qui brillent : taillé en étoile ou en marquise, serti en pavé, il capte la lumière au moindre mouvement. Les boucles d’oreilles Éclatantes jouent la brillance sans excès — huggies pavées, puces papillon, pendantes étoilées — pour sublimer une tenue simple.",
+        "Montures dorées ou argentées, zircons blancs, bleus ou multicolores : trouvez la paire qui accompagnera votre prochain dîner, mariage ou cocktail. Toutes arrivent dans leur écrin ; en cas d’invitation de dernière minute, la livraison Express le jour même vous sauve la mise."
+      ]
+    },
+    {
+      "id": "precieuses",
+      "nom": "Les Précieuses",
+      "accroche": "La délicatesse dans chaque détail",
+      "texte": "Argent 925, argent plaqué or 14 carats ou plaqué or rose 14 carats : des bijoux au toucher noble, faits pour durer et pour s'offrir.",
+      "matieres": "Argent 925, argent plaqué or 14 k, argent plaqué or rose 14 k",
+      "long": [
+        "Les Précieuses sont les bijoux que l’on garde longtemps : argent 925, argent plaqué or 14 carats ou argent plaqué or rose 14 carats. Des huggies, des puces et des pendants au toucher noble, à porter chaque jour ou à réserver aux grandes occasions.",
+        "Parce qu’elles sont faites pour durer, elles sont aussi pensées pour s’offrir : écrin texturé, pochette en velours, message personnel et aucun prix dans le colis. Pour entretenir vos bijoux en argent ou plaqué or, rangez-les à l’abri de l’humidité et essuyez-les d’un chiffon doux."
+      ]
+    },
+    {
+      "id": "audacieuses",
+      "nom": "Les Audacieuses",
+      "accroche": "L’expression du caractère",
+      "texte": "Volumes sculptés, dorures franches, ajours graphiques : les pièces les plus affirmées, pour celles qui aiment qu'on se retourne sur elles.",
+      "matieres": "Laiton doré, perles, cristaux",
+      "long": [
+        "Les Audacieuses sont les boucles d’oreilles qui ne passent pas inaperçues : croissants sculptés, sphères ajourées, éventails, ailes de filigrane, cônes texturés, dômes spiralés. Des volumes affirmés, des dorures mates ou brillantes, pour celles qui aiment les bijoux qui prennent la parole.",
+        "Elles se portent avec une tenue très simple pour faire toute la différence — soirée, événement, grande occasion. Chaque création porte un prénom de femme et se livre dans son écrin MAGALAÏ ; en cas de dernière minute, la livraison Express arrive le jour même."
+      ]
+    },
+    {
+      "id": "nomades",
+      "nom": "Les Nomades",
+      "accroche": "L’élégance comme invitation au voyage",
+      "texte": "Des volumes sculptés, des ajours, des dorures mates : des pièces qui voyagent et racontent d'où l'on vient.",
+      "matieres": "Laiton doré, perles, cristaux",
+      "long": [
+        "Les Nomades rassemblent des pièces d’inspiration africaine : croissants sculptés, ajours en filigrane, dômes spiralés, éventails plissés, dorures mates ou brillantes. Des volumes affirmés pour celles qui aiment les bijoux qui racontent d’où l’on vient.",
+        "Ces boucles d’oreilles statement se portent avec une tenue très simple pour faire toute la différence — soirée, événement, week-end au soleil. Chaque création porte un prénom de femme et se livre dans son écrin, en Express le jour même si besoin."
+      ]
+    }
+  ],
+  "produits": [
+    {
+      "ref": "MG-001",
+      "slug": "alana",
+      "nom": "Alana",
+      "nomSource": "Alana",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 40,
+      "stock": 7,
+      "nouveau": false,
+      "vedette": true,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Perle nacrée, acier inoxydable doré",
+      "pierre": "perle",
+      "couleurs": [
+        "or",
+        "perle",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "Puces perle nacrée, nichées dans une courbe dorée.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/alana/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/alana/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/alana/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-002",
+      "slug": "aliah",
+      "nom": "Aliah",
+      "nomSource": "Aliah",
+      "collection": "essentielles",
+      "type": "grimpantes",
+      "prix": 30,
+      "stock": 9,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, acier inoxydable doré",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau"
+      ],
+      "description": "Grimpantes à trois zircons, fermoir boule doré.",
+      "personnalite": "Celle qu’on porte du matin au soir.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/aliah/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/aliah/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/aliah/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-003",
+      "slug": "anais",
+      "nom": "Anais",
+      "nomSource": "Anais",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 39,
+      "stock": 12,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, acier inoxydable doré",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "Puces fleur de zircons sur tige dorée.",
+      "personnalite": "Celle qu’on porte du matin au soir.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/anais/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/anais/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/anais/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-004",
+      "slug": "angie",
+      "nom": "Angie",
+      "nomSource": "Angie - Jimmy",
+      "collection": "audacieuses",
+      "type": "creoles",
+      "prix": 96,
+      "stock": 2,
+      "nouveau": true,
+      "vedette": true,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Croissants sculptés à la finition dorée mate, qui épousent le lobe.",
+      "personnalite": "Pour celle qui ose.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/angie/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/angie/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/angie/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-005",
+      "slug": "anissa",
+      "nom": "Anissa",
+      "nomSource": "Anissa Jimmy",
+      "collection": "essentielles",
+      "type": "grimpantes",
+      "prix": 33,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, acier inoxydable doré",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien"
+      ],
+      "description": "Grimpante effilée de cinq zircons.",
+      "personnalite": "Celle qu’on porte du matin au soir.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/anissa/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-006",
+      "slug": "blenda",
+      "nom": "Blenda",
+      "nomSource": "Blenda",
+      "collection": "audacieuses",
+      "type": "pendantes",
+      "prix": 70,
+      "stock": 8,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Sphères de fil doré ajourées, légères comme des lanternes.",
+      "personnalite": "Une présence qui se remarque, avec élégance.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/blenda/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/blenda/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/blenda/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-007",
+      "slug": "camila",
+      "nom": "Camila",
+      "nomSource": "Camila",
+      "collection": "eclatantes",
+      "type": "pendantes",
+      "prix": 79,
+      "stock": 2,
+      "nouveau": true,
+      "vedette": true,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, argent 925",
+      "pierre": "zircon",
+      "couleurs": [
+        "argent",
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement",
+        "cadeau"
+      ],
+      "description": "Étoiles de zircon suspendues à des huggies pavées.",
+      "personnalite": "La lumière, toujours avec elle.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/camila/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/camila/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/camila/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-008",
+      "slug": "christel",
+      "nom": "Christel",
+      "nomSource": "Christel - ma sœur",
+      "collection": "audacieuses",
+      "type": "puces",
+      "prix": 88,
+      "stock": 8,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré, perles nacrées",
+      "pierre": "perle",
+      "couleurs": [
+        "or",
+        "perle"
+      ],
+      "occasions": [
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Fleurs de métal doré cernées de petites perles nacrées.",
+      "personnalite": "Une présence qui se remarque, avec élégance.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/christel/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/christel/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/christel/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-009",
+      "slug": "kristel",
+      "nom": "Kristel",
+      "nomSource": "Kristel",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 40,
+      "stock": 10,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, acier inoxydable doré",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau"
+      ],
+      "description": "Puce en goutte dorée, zircon au cœur.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/kristel/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-010",
+      "slug": "christiane",
+      "nom": "Christiane",
+      "nomSource": "Christiane",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 37,
+      "stock": 7,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Acier inoxydable doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "Huggies bombées à la finition dorée brillante.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/christiane/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/christiane/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/christiane/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-011",
+      "slug": "claire",
+      "nom": "Claire",
+      "nomSource": "Claire",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 40,
+      "stock": 10,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Croissants sculptés à la finition dorée mate, qui épousent le lobe.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/claire/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-012",
+      "slug": "mete",
+      "nom": "Mété",
+      "nomSource": "Mété (marie-thérèse)",
+      "collection": "eclatantes",
+      "type": "pendantes",
+      "prix": 71,
+      "stock": 4,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, plaqué or",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Créoles nouées pavées de zircons, au tombé effilé.",
+      "personnalite": "Pour celle qui aime briller.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/mete/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/mete/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/mete/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-013",
+      "slug": "cataleya",
+      "nom": "Cataleya",
+      "nomSource": "Cataleya",
+      "collection": "essentielles",
+      "type": "grimpantes",
+      "prix": 44,
+      "stock": 5,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, acier inoxydable doré",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau"
+      ],
+      "description": "Grimpantes fines et lisses, une ligne d'or discrète.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/cataleya/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/cataleya/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/cataleya/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-014",
+      "slug": "mande",
+      "nom": "Mande",
+      "nomSource": "Crazy Mande",
+      "collection": "audacieuses",
+      "type": "statement",
+      "prix": 85,
+      "stock": 5,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré, perles",
+      "pierre": "perle",
+      "couleurs": [
+        "or",
+        "perle",
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement",
+        "cadeau"
+      ],
+      "description": "Soleil d'or et rayons de perles en gouttes, très graphique.",
+      "personnalite": "Une présence qui se remarque, avec élégance.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/mande/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-015",
+      "slug": "daniela",
+      "nom": "Daniela",
+      "nomSource": "Daniela/Camila",
+      "collection": "audacieuses",
+      "type": "creoles",
+      "prix": 85,
+      "stock": 8,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton cuivré",
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "cuivre"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Créoles ajourées à la texture de dentelle, finition cuivrée.",
+      "personnalite": "Une présence qui se remarque, avec élégance.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/daniela/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/daniela/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/daniela/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-016",
+      "slug": "eva",
+      "nom": "Eva",
+      "nomSource": "Eva",
+      "collection": "audacieuses",
+      "type": "statement",
+      "prix": 93,
+      "stock": 0,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Coques filigranées en forme de feuille, ciselées de motifs fins.",
+      "personnalite": "Pour celle qui ose.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/eva/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/eva/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/eva/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-017",
+      "slug": "fabiola",
+      "nom": "Fabiola",
+      "nomSource": "Fabio - Fabiola",
+      "collection": "audacieuses",
+      "type": "creoles",
+      "prix": 71,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "cuivre"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Anneaux ajourés en maille de métal, montés sur tige.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/fabiola/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/fabiola/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/fabiola/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-018",
+      "slug": "fifi",
+      "nom": "Fifi",
+      "nomSource": "Fifi",
+      "collection": "audacieuses",
+      "type": "puces",
+      "prix": 69,
+      "stock": 0,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Dômes striés d'une spirale dorée, effet sculpture.",
+      "personnalite": "Pour celle qui ose.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/fifi/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/fifi/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/fifi/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-019",
+      "slug": "felicia",
+      "nom": "Felicia",
+      "nomSource": "Felicia",
+      "collection": "audacieuses",
+      "type": "statement",
+      "prix": 89,
+      "stock": 9,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré, cristaux",
+      "pierre": "cristal",
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Éventail doré dont la cascade de cristaux épouse l'oreille.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/felicia/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-020",
+      "slug": "gihene",
+      "nom": "Gihene",
+      "nomSource": "Gihene",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 44,
+      "stock": 11,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, argent 925",
+      "pierre": "zircon",
+      "couleurs": [
+        "argent",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Puces papillon serties de zircons taille marquise.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/gihene/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/gihene/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/gihene/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-021",
+      "slug": "hermes",
+      "nom": "Hermès",
+      "nomSource": "Hermès",
+      "collection": "eclatantes",
+      "type": "pendantes",
+      "prix": 79,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon bleu, plaqué or",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "bleu"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Huggies dorées et gouttes de zircon bleu, mobiles.",
+      "personnalite": "La lumière, toujours avec elle.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/hermes/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/hermes/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/hermes/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-022",
+      "slug": "hinda",
+      "nom": "Hinda",
+      "nomSource": "Hinda",
+      "collection": "audacieuses",
+      "type": "pendantes",
+      "prix": 74,
+      "stock": 12,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "cuivre"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Carrés de métal ajourés, motif de cellules vivantes.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/hinda/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/hinda/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/hinda/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-023",
+      "slug": "javi",
+      "nom": "Javi",
+      "nomSource": "Javi",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 28,
+      "stock": 7,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, argent 925",
+      "pierre": "zircon",
+      "couleurs": [
+        "argent",
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Huggies fleur : un cœur de zircons entouré de pétales.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/javi/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/javi/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/javi/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-024",
+      "slug": "jessica",
+      "nom": "Jessica",
+      "nomSource": "Jessica",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 32,
+      "stock": 11,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, argent 925",
+      "pierre": "zircon",
+      "couleurs": [
+        "argent",
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Huggies en triangle portant un zircon solitaire.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/jessica/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/jessica/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/jessica/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-025",
+      "slug": "kathy",
+      "nom": "Kathy",
+      "nomSource": "Kathy",
+      "collection": "audacieuses",
+      "type": "statement",
+      "prix": 93,
+      "stock": 4,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Ailes de feuilles ajourées en filigrane, légères et graphiques.",
+      "personnalite": "Pour celle qui ose.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/kathy/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/kathy/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/kathy/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-026",
+      "slug": "catherine",
+      "nom": "Catherine",
+      "nomSource": "Kathy Udps - catherine",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 41,
+      "stock": 11,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Argent 925, zircons",
+      "pierre": "zircon",
+      "couleurs": [
+        "argent",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien",
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Puces croix étoilées en argent 925, zircons.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/catherine/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/catherine/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/catherine/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-027",
+      "slug": "laura",
+      "nom": "Laura",
+      "nomSource": "Laura - Camila",
+      "collection": "audacieuses",
+      "type": "puces",
+      "prix": 83,
+      "stock": 12,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "cuivre"
+      ],
+      "occasions": [
+        "quotidien",
+        "evenement"
+      ],
+      "description": "Cônes de métal à la texture grenée, très architecturaux.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/laura/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/laura/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/laura/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-028",
+      "slug": "lucette",
+      "nom": "Lucette",
+      "nomSource": "Lucette",
+      "collection": "audacieuses",
+      "type": "pendantes",
+      "prix": 75,
+      "stock": 4,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Pierre bleue, argent plaqué or 14 k, zircon",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "bleu"
+      ],
+      "occasions": [
+        "cadeau",
+        "evenement",
+        "soiree"
+      ],
+      "description": "Pierre bleue sertie d'un zircon, argent plaqué or 14 carats.",
+      "personnalite": "Pour celle qui ose.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/lucette/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-029",
+      "slug": "lucie",
+      "nom": "Lucie",
+      "nomSource": "Lucie Lake Parade",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 33,
+      "stock": 12,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Argent 925, zircons",
+      "pierre": "zircon",
+      "couleurs": [
+        "argent",
+        "blanc"
+      ],
+      "occasions": [
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Huggies feuilles de laurier en argent 925, zircons.",
+      "personnalite": "Celle qu’on porte du matin au soir.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/lucie/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/lucie/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/lucie/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-030",
+      "slug": "patricia",
+      "nom": "Patricia",
+      "nomSource": "Patricia",
+      "collection": "precieuses",
+      "type": "pendantes",
+      "prix": 101,
+      "stock": 10,
+      "nouveau": true,
+      "vedette": true,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Argent plaqué or 14 k, zircons",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "cadeau",
+        "evenement",
+        "soiree"
+      ],
+      "description": "Huggies argent plaqué or 14 carats, pendant ovale.",
+      "personnalite": "Pour celle qui aime les belles choses qui durent.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/patricia/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/patricia/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/patricia/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-031",
+      "slug": "magali",
+      "nom": "Magali",
+      "nomSource": "Magali",
+      "collection": "precieuses",
+      "type": "pendantes",
+      "prix": 125,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Argent plaqué or 14 k",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "cadeau",
+        "quotidien"
+      ],
+      "description": "Étoile de mer texturée, argent plaqué or 14 carats.",
+      "personnalite": "Pour celle qui aime les belles choses qui durent.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/magali/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-032",
+      "slug": "nadine",
+      "nom": "Nadine",
+      "nomSource": "Nadine Mundeba",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 37,
+      "stock": 4,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "provisoire": true,
+      "matiere": "Laiton cuivré",
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "cuivre"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Créoles ajourées à la texture de dentelle, finition cuivrée.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/nadine/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-033",
+      "slug": "natacha",
+      "nom": "Natacha",
+      "nomSource": "Nacho - Natacha",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 28,
+      "stock": 10,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Argent 925, zircons",
+      "pierre": "zircon",
+      "couleurs": [
+        "argent",
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Huggies double rang en argent 925, solitaire de zircon.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/natacha/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/natacha/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/natacha/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-034",
+      "slug": "natalia",
+      "nom": "Natalia",
+      "nomSource": "Natalia (Eva)",
+      "collection": "precieuses",
+      "type": "pendantes",
+      "prix": 105,
+      "stock": 9,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Argent plaqué or 14 k, zircon",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "cadeau",
+        "quotidien"
+      ],
+      "description": "Trèfle à quatre feuilles serti d'un zircon, argent plaqué or 14 carats.",
+      "personnalite": "La noblesse des matières vraies.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/natalia/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-035",
+      "slug": "ornella",
+      "nom": "Ornella",
+      "nomSource": "Ornella Daye",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 41,
+      "stock": 8,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Argent 925, zircons",
+      "pierre": "zircon",
+      "couleurs": [
+        "argent",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Huggies croisées en argent 925, rail de zircons.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/ornella/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/ornella/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/ornella/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-036",
+      "slug": "pascaline",
+      "nom": "Pascaline",
+      "nomSource": "Pascaline",
+      "collection": "nomades",
+      "type": "statement",
+      "prix": 81,
+      "stock": 11,
+      "nouveau": true,
+      "vedette": true,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement",
+        "cadeau"
+      ],
+      "description": "Deux éventails plissés joints en S, aux reflets dorés éclatants.",
+      "personnalite": "Pour celle qui porte ses racines avec fierté.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/pascaline/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/pascaline/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/pascaline/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-037",
+      "slug": "ramatou",
+      "nom": "Ramatou",
+      "nomSource": "Ramatou",
+      "collection": "audacieuses",
+      "type": "pendantes",
+      "prix": 83,
+      "stock": 9,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Sphères de fil doré ajourées, légères comme des lanternes.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/ramatou/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-038",
+      "slug": "reyhan",
+      "nom": "Reyhan",
+      "nomSource": "Reyhan",
+      "collection": "nomades",
+      "type": "pendantes",
+      "prix": 83,
+      "stock": 4,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": "cristal",
+      "couleurs": [
+        "or",
+        "rouge",
+        "bleu"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement",
+        "cadeau"
+      ],
+      "description": "Disques floraux ajourés coiffés d'un dôme miroir et de petits cristaux colorés.",
+      "personnalite": "Pour celle qui porte ses racines avec fierté.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/reyhan/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/reyhan/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/reyhan/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-039",
+      "slug": "romnea",
+      "nom": "Romnea",
+      "nomSource": "Romnea",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 43,
+      "stock": 7,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircons multicolores, plaqué or",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "multicolore",
+        "rose",
+        "vert",
+        "jaune",
+        "lilas"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Créoles fines ornées de zircons multicolores : rose, vert, jaune, lilas.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/romnea/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/romnea/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/romnea/vue-2.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-040",
+      "slug": "solange",
+      "nom": "Solange",
+      "nomSource": "Solange - Seli",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 38,
+      "stock": 11,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "cuivre"
+      ],
+      "occasions": [
+        "quotidien",
+        "evenement"
+      ],
+      "description": "Cônes de métal à la texture grenée, très architecturaux.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/solange/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-041",
+      "slug": "soraia",
+      "nom": "Soraia",
+      "nomSource": "Soraia",
+      "collection": "audacieuses",
+      "type": "statement",
+      "prix": 95,
+      "stock": 12,
+      "nouveau": true,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Coques filigranées en forme de feuille, ciselées de motifs fins.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/soraia/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-042",
+      "slug": "sofia",
+      "nom": "Sofia",
+      "nomSource": "Soso - Sofia Malea",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 38,
+      "stock": 5,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Perle nacrée, acier inoxydable doré",
+      "pierre": "perle",
+      "couleurs": [
+        "or",
+        "perle",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "Puces perle nacrée, nichées dans une courbe dorée.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/sofia/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-043",
+      "slug": "agnie",
+      "nom": "Agnie",
+      "nomSource": "Tantine Agnie",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 41,
+      "stock": 5,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, acier inoxydable doré",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "Puces fleur de zircons sur tige dorée.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/agnie/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-044",
+      "slug": "tecla",
+      "nom": "Tecla",
+      "nomSource": "Tecla",
+      "collection": "essentielles",
+      "type": "statement",
+      "prix": 25,
+      "stock": 7,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Ailes de feuilles ajourées en filigrane, légères et graphiques.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/tecla/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-045",
+      "slug": "triana",
+      "nom": "Triana",
+      "nomSource": "Triana Calame",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 26,
+      "stock": 8,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Acier inoxydable doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "Huggies bombées à la finition dorée brillante.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/triana/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-046",
+      "slug": "vale",
+      "nom": "Vale",
+      "nomSource": "Vale - Jimmy",
+      "collection": "audacieuses",
+      "type": "creoles",
+      "prix": 91,
+      "stock": 5,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "cuivre"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Anneaux ajourés en maille de métal, montés sur tige.",
+      "personnalite": "Une présence qui se remarque, avec élégance.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/vale/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-047",
+      "slug": "nat",
+      "nom": "Nat",
+      "nomSource": "Nat W",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 30,
+      "stock": 9,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, argent 925",
+      "pierre": "zircon",
+      "couleurs": [
+        "argent",
+        "blanc"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Puces papillon serties de zircons taille marquise.",
+      "personnalite": "Celle qu’on porte du matin au soir.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/nat/ensemble.webp"
+        }
+      ]
+    },
+    {
+      "ref": "MG-048",
+      "slug": "yara",
+      "nom": "Yara",
+      "nomSource": "Yara",
+      "collection": "eclatantes",
+      "type": "creoles",
+      "prix": 60,
+      "stock": 11,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon, plaqué or",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Huggies torsadées en infini, bandeau de zircons sertis.",
+      "personnalite": "Un éclat qui suit chaque mouvement.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/yara/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/yara/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/yara/vue-2.webp"
+        }
+      ]
+    }
+  ],
+  "_comment": "Prénoms et catégories : ta liste (Liste et nom boucles_d_oreilles.xlsx). Prix, stocks, textes et photos : provisoires."
+}

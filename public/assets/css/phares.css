@@ -1,0 +1,151 @@
+/* ==========================================================================
+   La Maison de MAGALAÏ — « Pièces phares » : slider d'ouverture éditorial
+   Composition asymétrique : texte à gauche, une arche-photo qui lévite, une carte inclinée et un médaillon rond qui la chevauchent.
+   Profondeur : perspective + parallaxe au pointeur (souris), lévitation lente, ombre portée qui respire.
+   Transitions : l'arche se dévoile du bas (ou du haut en revenant), les lignes de texte sortent d'un masque, le fond change de teinte.
+   Charte conservée : bordeaux #6E1423, or #F1D682 (filets en or foncé), ivoire, Cormorant Garamond + Josefin Slab.
+   ========================================================================== */
+.phares { --ph-bg: #F6EFE2; --px: 0; --py: 0; --dir: 1; position: relative; isolation: isolate; overflow: hidden; background: var(--ph-bg); color: var(--encre);
+  height: clamp(620px, calc(100svh - var(--h-header) - var(--h-annonce)), 900px); touch-action: pan-y; transition: background-color 1.4s var(--ease); }
+.phares::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;      /* lumière douce, venue du haut à droite */
+  background: radial-gradient(60% 70% at 78% 18%, rgba(255, 255, 255, .55), transparent 70%), radial-gradient(40% 50% at 8% 100%, rgba(241, 214, 130, .22), transparent 70%); }
+.ph-stage { position: absolute; inset: 0; }
+.ph-slide { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); visibility: hidden; pointer-events: none; }
+.ph-slide.is-active { visibility: visible; pointer-events: auto; z-index: 2; }
+.ph-slide.is-leaving { visibility: visible; z-index: 1; }
+
+/* ---------- texte ---------- */
+.ph-txt { position: relative; z-index: 3; align-self: center; justify-self: end; width: 100%; max-width: 720px; display: grid; gap: 1.15rem; justify-items: start;
+  padding: clamp(2rem, 4vw, 4rem) clamp(1.4rem, 4vw, 4.5rem) clamp(6rem, 12vh, 8rem) max(1.5rem, calc((100vw - 1360px) / 2)); }
+.ph-l { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
+.ph-l > span { display: block; transform: translateY(108%); }
+.ph-kicker { margin: 0; font-size: .68rem; font-weight: 600; letter-spacing: .32em; text-transform: uppercase; color: var(--or-ink); }
+.ph-titre { font-size: clamp(2rem, 3.9vw, 3.9rem); font-weight: 300; font-style: italic; line-height: 1.02; letter-spacing: -.012em; color: var(--bordeaux); }
+.ph-cap { margin: 0; font-family: var(--f-titre); font-weight: 400; font-size: clamp(1.05rem, 1.35vw, 1.3rem); line-height: 1.25; color: var(--encre); max-width: 26ch; }
+.ph-desc { margin: 0; max-width: 40ch; color: var(--gris); line-height: 1.65; font-size: .95rem; }
+.ph-puces { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; }
+.ph-puces li { padding: .32rem .9rem; border: 1px solid rgba(184, 146, 58, .55); border-radius: 999px; font-size: .64rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--or-ink); background: rgba(255, 255, 255, .35); }
+.ph-cta { margin-top: .5rem; }
+.ph-desc, .ph-puces, .ph-cta { opacity: 0; transform: translateY(22px); }
+
+/* ---------- scène : calques en profondeur ---------- */
+.ph-scene { position: relative; min-width: 0; min-height: 0; perspective: 1500px; transform-style: preserve-3d; }
+.ph-scene > * { position: absolute; margin: 0; }
+.ph-orbe { left: 50%; top: 46%; width: min(86%, 640px); aspect-ratio: 1; margin: calc(min(86%, 640px) / -2) 0 0 calc(min(86%, 640px) / -2); border-radius: 50%; pointer-events: none;
+  border: 1px solid rgba(184, 146, 58, .55); background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .55), rgba(241, 214, 130, .12) 55%, transparent 72%);
+  transform: translate3d(calc(var(--px) * -22px), calc(var(--py) * -16px), 0); opacity: 0; scale: .62; }
+.ph-orbe::after { content: ''; position: absolute; inset: 7%; border-radius: 50%; border: 1px dashed rgba(184, 146, 58, .35); animation: phTourne 60s linear infinite; }
+
+.ph-main { left: 50%; top: 50%; height: 84%; aspect-ratio: 4 / 5; translate: -50% -50%; transform: translate3d(calc(var(--px) * 12px), calc(var(--py) * 9px), 40px) rotateY(calc(var(--px) * 4deg)) rotateX(calc(var(--py) * -3deg)); }
+.ph-arche { position: absolute; inset: 0; clip-path: inset(100% 0 0 0 round 999px 999px 0 0); }
+.ph-main::after { content: ''; position: absolute; inset: -11px -11px 0; border: 1px solid var(--or-deep); border-bottom: 0; border-radius: 999px 999px 0 0; pointer-events: none; opacity: 0; }
+.ph-arche img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; border-radius: 999px 999px 0 0; scale: 1.3; }
+.ph-ombre { left: 12%; right: 12%; bottom: -5.5%; height: 5%; border-radius: 50%; background: radial-gradient(closest-side, rgba(61, 10, 19, .42), transparent); filter: blur(7px); opacity: 0; }
+
+.ph-duo { width: clamp(130px, 17vw, 270px); aspect-ratio: 4 / 5; left: 3%; bottom: 8%; border: 5px solid var(--ivoire); box-shadow: var(--ombre-carte);
+  transform: translate3d(calc(var(--px) * -30px), calc(var(--py) * -18px), 110px); rotate: -4deg; opacity: 0; background: var(--ivoire); }
+.ph-duo img { width: 100%; height: 100%; object-fit: cover; }
+.ph-rond { width: clamp(96px, 12vw, 190px); aspect-ratio: 1; right: 4%; top: 13%; border-radius: 50%; overflow: hidden; border: 5px solid var(--ivoire); box-shadow: var(--ombre-carte);
+  transform: translate3d(calc(var(--px) * 18px), calc(var(--py) * 16px), 90px); opacity: 0; background: var(--ivoire); }
+.ph-rond img { width: 100%; height: 100%; object-fit: cover; scale: 1.18; }
+
+.ph-num { position: absolute; left: max(1rem, calc((100vw - 1360px) / 2 - .06em)); bottom: -.12em; z-index: 1; font-family: var(--f-titre); font-weight: 300; font-size: clamp(6rem, 13vw, 12rem); line-height: .8; letter-spacing: -.04em;
+  color: transparent; -webkit-text-stroke: 1px rgba(184, 146, 58, .3); pointer-events: none; user-select: none; opacity: 0; translate: -60px 0; }
+
+/* ---------- état actif : entrée « cinéma » ---------- */
+.is-active .ph-l > span { transform: none; transition: transform 1.05s var(--ease-out); }
+.is-active .ph-kicker .ph-l > span { transition-delay: .25s; } .is-active .ph-titre .ph-l > span { transition-delay: .38s; } .is-active .ph-cap .ph-l > span { transition-delay: .52s; }
+.is-active .ph-desc, .is-active .ph-puces, .is-active .ph-cta { opacity: 1; transform: none; transition: opacity .9s var(--ease-out), transform .9s var(--ease-out); }
+.is-active .ph-desc { transition-delay: .65s; } .is-active .ph-puces { transition-delay: .76s; } .is-active .ph-cta { transition-delay: .88s; }
+.is-active .ph-arche { clip-path: inset(0 0 0 0 round 999px 999px 0 0); transition: clip-path 1.5s var(--ease-out) .12s; }
+.is-active .ph-arche img { scale: 1; transition: scale 2.4s var(--ease-out) .12s; }
+.is-active .ph-main::after { opacity: .8; transition: opacity 1s ease 1.1s; }
+.is-active .ph-ombre { opacity: 1; transition: opacity 1.2s ease .9s; }
+.is-active .ph-orbe { opacity: 1; scale: 1; transition: opacity 1.4s ease .05s, scale 1.8s var(--ease-out) .05s; }
+.is-active .ph-duo { opacity: 1; transition: opacity 1s ease .7s; }
+.is-active .ph-rond { opacity: 1; transition: opacity 1s ease .9s; }
+.is-active .ph-num { opacity: 1; translate: 0 0; transition: opacity 1.2s ease .3s, translate 1.4s var(--ease-out) .3s; }
+.phares:not([data-dir="1"]) .ph-arche { clip-path: inset(0 0 100% 0 round 999px 999px 0 0); }      /* retour en arrière : l'arche se dévoile du haut */
+.phares:not([data-dir="1"]) .is-active .ph-arche { clip-path: inset(0 0 0 0 round 999px 999px 0 0); }
+/* la carte et le médaillon arrivent du côté d'où l'on vient */
+.ph-slide:not(.is-active):not(.is-leaving) .ph-duo { translate: calc(var(--dir) * 80px) 30px; }
+.ph-slide:not(.is-active):not(.is-leaving) .ph-rond { translate: calc(var(--dir) * 110px) -30px; }
+.is-active .ph-duo, .is-active .ph-rond { translate: 0 0; transition: opacity 1s ease .7s, translate 1.4s var(--ease-out) .7s; }
+.is-active .ph-rond { transition-delay: .9s; }
+
+/* lévitation : la propriété individuelle « translate » flotte, « transform » porte la parallaxe — pas de conflit */
+.is-active .ph-main, .is-leaving .ph-main { animation: phFlotte 7.5s ease-in-out 1.6s infinite; }
+.is-active .ph-duo, .is-leaving .ph-duo { animation: phFlotte2 6.2s ease-in-out 1.8s infinite; }
+.is-active .ph-rond, .is-leaving .ph-rond { animation: phFlotte3 5.4s ease-in-out 2s infinite; }
+.is-active .ph-ombre, .is-leaving .ph-ombre { animation: phOmbre 7.5s ease-in-out 1.6s infinite; }
+@keyframes phFlotte { 0%, 100% { translate: -50% -50%; } 50% { translate: -50% calc(-50% - 11px); } }
+@keyframes phFlotte2 { 0%, 100% { translate: 0 0; rotate: -4deg; } 50% { translate: 0 -9px; rotate: -2.6deg; } }
+@keyframes phFlotte3 { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@keyframes phOmbre { 0%, 100% { scale: 1; opacity: 1; } 50% { scale: .86 1; opacity: .7; } }
+@keyframes phTourne { to { rotate: 360deg; } }
+
+/* ---------- état sortant ---------- */
+.is-leaving .ph-l > span { transform: translateY(-108%); transition: transform .7s var(--ease) ; }
+.is-leaving .ph-desc, .is-leaving .ph-puces, .is-leaving .ph-cta { opacity: 0; transition: opacity .45s ease; }
+.is-leaving .ph-arche { clip-path: inset(0 0 100% 0 round 999px 999px 0 0); transition: clip-path .9s var(--ease) ; }
+.phares:not([data-dir="1"]) .is-leaving .ph-arche { clip-path: inset(100% 0 0 0 round 999px 999px 0 0); }
+.is-leaving .ph-arche img { scale: 1.12; transition: scale .9s var(--ease); }
+.is-leaving .ph-orbe, .is-leaving .ph-ombre { opacity: 0; transition: opacity .5s ease; }
+.is-leaving .ph-main { opacity: 1; }
+.is-leaving .ph-main::after, .is-leaving .ph-duo, .is-leaving .ph-rond, .is-leaving .ph-num { opacity: 0; transition: opacity .5s ease; }
+
+/* ---------- commandes ---------- */
+.ph-ctrl { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; width: var(--w); margin-inline: auto; padding: 0 0 clamp(1rem, 2.4vh, 1.6rem); display: flex; align-items: center; gap: clamp(.8rem, 2vw, 1.6rem); }
+.ph-fl { display: flex; gap: .5rem; flex: none; }
+.ph-btn { width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(110, 20, 35, .35); background: rgba(255, 255, 255, .5); backdrop-filter: blur(6px); transition: background .35s var(--ease), border-color .35s, color .35s, transform .35s var(--ease); }
+.ph-btn:hover { background: var(--bordeaux); border-color: var(--bordeaux); color: #fff; }
+.ph-btn:active { transform: scale(.94); }
+.ph-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.ph-pause .i-play { display: none; } .phares.is-user-paused .ph-pause .i-pause { display: none; } .phares.is-user-paused .ph-pause .i-play { display: block; }
+.ph-segs { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.5rem, 1.4vw, 1.2rem); max-width: 620px; }
+.ph-seg { display: grid; gap: .5rem; text-align: left; padding: .5rem 0; }
+.ph-seg b { display: flex; align-items: baseline; gap: .5rem; font-weight: 500; font-size: .76rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gris-clair); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .4s, font-size .3s; }
+.ph-seg b em { font-style: normal; font-family: var(--f-titre); font-size: .95em; letter-spacing: .04em; color: var(--or-deep); opacity: .8; }
+.ph-seg[aria-current="true"] b { color: var(--bordeaux); font-weight: 700; }
+.ph-seg[aria-current="true"] b em { opacity: 1; }
+.ph-seg:hover b { color: var(--bordeaux); }
+.ph-seg[aria-current="true"] span { height: 3px; }
+.ph-seg span { position: relative; display: block; height: 2px; background: rgba(110, 20, 35, .18); overflow: hidden; }
+.ph-seg i { position: absolute; inset: 0; background: var(--bordeaux); transform: scaleX(0); transform-origin: left; }
+.ph-seg[aria-current="true"] i { animation: phProg var(--ph-dur, 8s) linear forwards; }
+.phares.is-paused .ph-seg[aria-current="true"] i { animation-play-state: paused; }
+.phares.is-static .ph-seg[aria-current="true"] i { animation: none; transform: scaleX(1); }
+@keyframes phProg { to { transform: scaleX(1); } }
+.ph-compte { margin-left: auto; font-family: var(--f-titre); font-size: 1rem; letter-spacing: .06em; color: var(--bordeaux); white-space: nowrap; }
+.ph-compte small { color: var(--gris); font-size: .95rem; }
+
+/* ---------- smartphone & tablette portrait : la scène passe au-dessus du texte ---------- */
+@media (max-width: 860px) {
+  .phares { height: auto; min-height: calc(100svh - var(--h-header) - var(--h-annonce)); display: flex; flex-direction: column; }
+  .ph-stage { position: relative; inset: auto; display: grid; flex: 1; }
+  .ph-slide { position: relative; inset: auto; grid-area: 1 / 1; grid-template-columns: 1fr; grid-template-rows: clamp(280px, 44svh, 460px) auto; }
+  .ph-slide { padding-top: 58px; }                       /* l'en-tête transparent flotte au-dessus : on lui laisse sa place */
+  .ph-scene { grid-row: 1; } .ph-txt { grid-row: 2; }
+  .ph-txt { justify-self: stretch; max-width: none; gap: .8rem; padding: 1.4rem 1.5rem 1.2rem; }
+  .ph-titre { font-size: clamp(2rem, 8.5vw, 2.7rem); } .ph-cap { font-size: 1.05rem; max-width: none; }
+  .ph-desc { display: none; }
+  .ph-cta .btn { min-height: 48px; padding: .8rem 1.5rem; }
+  .ph-main { height: 88%; } .ph-orbe { top: 50%; width: 92%; margin: calc(92% / -2) 0 0 calc(92% / -2); }
+  .ph-duo { width: 30%; left: 2%; bottom: 3%; } .ph-rond { width: 22%; right: 3%; top: 3%; }
+  .ph-num { font-size: 5.5rem; left: auto; right: 1.1rem; bottom: auto; top: calc(clamp(280px, 44svh, 460px) - 4.2rem); z-index: 0; }
+  .ph-ctrl { position: relative; padding: .4rem 0 1.1rem; width: calc(100% - 3rem); }
+  .ph-ctrl { flex-wrap: wrap; }
+  .ph-segs { order: -1; flex: 1 0 100%; max-width: none; gap: .6rem; padding-right: 4.4rem; }   /* laisse la place aux boutons d'assistance, en bas à droite */
+  .ph-seg { padding: .35rem 0 .2rem; gap: .4rem; } .ph-seg b { font-size: .7rem; letter-spacing: .1em; }
+  .ph-btn { width: 46px; height: 46px; } .ph-compte { display: none; }
+}
+@media (max-width: 520px) { .ph-puces li { font-size: .68rem; padding: .28rem .7rem; } .ph-fl .ph-btn:not(.ph-pause) { width: 44px; height: 44px; } }
+@media (min-width: 861px) and (max-height: 700px) { .ph-puces, .ph-desc { display: none; } }
+
+/* ---------- accessibilité : pas d'animation si l'utilisateur la refuse ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .phares, .phares * { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  .phares { --px: 0 !important; --py: 0 !important; }
+  .ph-seg[aria-current="true"] i { transform: scaleX(1); }
+}
+.phares.is-pre .ph-slide { visibility: hidden; }

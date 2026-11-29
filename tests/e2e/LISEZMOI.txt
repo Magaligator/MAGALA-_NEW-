@@ -1,0 +1,17 @@
+Tests de bout en bout (vrai Chrome, format téléphone) — vente privée
+====================================================================
+Ils ne font PAS partie de « npm test » : le projet n'a volontairement aucune dépendance npm, et ces scripts ont besoin de puppeteer-core.
+
+Installation (une seule fois) :
+    cd tests/e2e && npm init -y && npm install puppeteer-core
+
+Lancement (Google Chrome installé ; sinon CHROME_PATH="/chemin/vers/chrome") :
+    node event-e2e.mjs      parcours complet cliente ↔ préparation ↔ caisse ↔ administration, QR décodé, scan caméra (caméra factice),
+                            caméra refusée, lecteur de repli jsQR (sans / avec BarcodeDetector défaillant),
+                            connexion de l'équipe, 3 sessions isolées                                       → 29 vérifications
+    node event-e2e2.mjs     disponibilité en direct, conflit sur la dernière paire, rappel 35 min, expiration, hors ligne,
+                            flux temps réel coupé (repli par interrogation), actions d'administration       → 30 vérifications
+
+Chaque script démarre son propre serveur sur une base temporaire (le stock réel de la boutique n'est jamais touché), joue le scénario,
+affiche OK / KO pour chaque vérification et enregistre des captures d'écran dans ./captures.
+Dernier contrôle : 29 OK / 0 KO et 30 OK / 0 KO. (Les messages « 401 / 403 / 409 / 422 / ERR_… » en console sont provoqués volontairement par le scénario.)

@@ -1,0 +1,21 @@
+{
+  "name": "magalai-boutique",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MAGALAÏ — boutique en ligne de boucles d’oreilles (visite 3D, stock, e-mails, SEO). Aucune dépendance npm.",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "dev": "node --watch server/server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "build": "node tools/build_public.mjs && node tools/build_seo.mjs",
+    "seo": "node tools/audit_seo.mjs http://127.0.0.1:8800",
+    "staff": "node tools/staff.mjs",
+    "event:demo": "node tools/event-demo.mjs",
+    "event:demo-lie": "DB_FILE=data/demo-stock-lie.db node tools/event-demo.mjs --lie",
+    "event:qr": "node tools/qr-public.mjs",
+    "event:purge": "node tools/event-purge.mjs",
+    "test:e2e": "node tests/e2e/event-e2e.mjs && node tests/e2e/event-e2e2.mjs"
+  }
+}

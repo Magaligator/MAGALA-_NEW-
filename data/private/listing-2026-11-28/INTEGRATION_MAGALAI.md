@@ -1,0 +1,10 @@
+# MAGALAI — intégration au site existant
+
+Ne pas créer un nouveau site. Inspecter le projet actuel (framework, routes, composants, base de données, SKU, styles et gestion de stock) avant tout changement. Sauvegarder ou créer une branche Git. 
+
+1. Copier uniquement le dossier public/magalai-bijoux dans le répertoire statique réel du projet. Ne pas publier private-import.
+2. Placer le contenu de homepage-fragment.html en haut de l'accueil, après le header. Adapter les chemins au framework et remplacer les cinq ancres par les routes de collection réelles (ou créer les sections correspondantes dans le catalogue existant).
+3. Importer private-import/catalogue.json ou stock.csv côté serveur, jamais les deux. Faire une simulation, comparer les références avec les SKU existants, ne pas écraser les ventes ou stocks plus récents. Utiliser une transaction et une clé stable après rapprochement. Les quantités nulles ne valent pas zéro. Ne pas ajouter les stocks aux quantités existantes : il s'agit d'un inventaire fourni, à valider avant mise à jour.
+4. Conserver les 57 références, 54 quantités renseignées (194 unités), cinq collections et quatre références non classées. Ligne 16 absente. Ne pas répartir arbitrairement les quantités par couleur. Prix et matières manquantes à valider. Produits inactifs par défaut dans la source, ne pas désactiver les produits déjà en vente automatiquement.
+5. Les 9 WebP sont les images retouchées précédemment : trois par modèle. Hermès et Daniela/Camila : correspondances proposées, à confirmer ; spirale argentée uniquement. Constellation : nom éditorial, référence inconnue, aucune création de stock. Les images génératives peuvent modifier des détails : vérifier avant publication. Le slider est une vitrine éditoriale, pas un panier. Vérifier les matières nommées ivoire avant vente.
+6. Tester mobile, clavier, chargement des images, routes, accessibilité, import et absence de doublons. Préserver logo, navigation, panier, paiement, identité visuelle et fonctionnalités existantes.

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="fr-CH" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MAGALAÏ — Les Alcôves · maquette 2</title>
+<meta name="description" content="Maquette 2 de la boutique MAGALAÏ : une expérience immersive en 3D. Cinq alcôves, cinq mondes, une boucle d’oreilles pour chacune.">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#0d0509">
+<link rel="icon" href="/assets/img/logo/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/josefin-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/cormorant-garamond-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/atelier.css">
+<script type="importmap">{"imports":{"three":"/assets/vendor/three/three.module.js","three/addons/":"/assets/vendor/three/addons/"}}</script>
+<script>document.documentElement.classList.replace('no-js', 'js');</script>
+</head>
+<body class="at" data-page="atelier">
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<!-- ===== Chargement : une micro-histoire, pas un spinner ===== -->
+<div class="ld" id="loader" role="status" aria-live="polite">
+  <div class="ld-in">
+    <svg class="ld-logo" id="ld-logo" viewBox="0 0 10 10" aria-label="MAGALAÏ" role="img"></svg>
+    <p class="ld-line" id="ld-line">Chaque boucle d’oreilles porte un prénom.</p>
+    <div class="ld-bar" aria-hidden="true"><i id="ld-prog"></i></div>
+    <p class="ld-pct lbl" id="ld-pct">00</p>
+  </div>
+  <div class="ld-rideau g" aria-hidden="true"></div><div class="ld-rideau d" aria-hidden="true"></div>
+</div>
+
+<!-- ===== Scène 3D (fixe, derrière tout) ===== -->
+<div class="gl" id="gl" aria-hidden="true"><canvas id="gl-canvas"></canvas></div>
+<div class="voile-vignette" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div>
+
+<!-- ===== En-tête ===== -->
+<header class="hd" id="hd">
+  <a class="hd-logo" href="/atelier" aria-label="MAGALAÏ — accueil de la maquette 2"><svg id="hd-logo" viewBox="0 0 10 10" aria-hidden="true"></svg></a>
+  <nav class="hd-nav" aria-label="Chapitres">
+    <a href="#hall" data-nav="hall"><i>I</i><span>Les alcôves</span></a>
+    <a href="#histoire" data-nav="histoire"><i>II</i><span>Histoire</span></a>
+    <a href="#ecrin" data-nav="ecrin"><i>III</i><span>L’écrin</span></a>
+    <a href="#vente-privee" data-nav="vente-privee" class="hd-vp" hidden><i>IV</i><span>Vente privée</span></a>
+  </nav>
+  <div class="hd-act">
+    <button type="button" class="hd-btn" id="b-son" aria-pressed="false" aria-label="Activer le son"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="son-on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="son-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span class="hd-lbl">Son</span></button>
+    <button type="button" class="hd-btn" id="b-rech" aria-label="Rechercher un prénom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span class="hd-lbl">Rechercher</span></button>
+    <button type="button" class="hd-btn" id="b-panier" aria-label="Ouvrir le panier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span class="hd-lbl">Panier</span><b class="hd-n" id="n-panier" hidden>0</b></button>
+  </div>
+</header>
+<div class="curseur" id="curseur" aria-hidden="true"><i></i><span id="curseur-txt"></span></div>
+
+<main id="contenu">
+
+  <!-- ===== Prologue ===== -->
+  <section class="sec prologue" id="prologue" aria-labelledby="pr-titre">
+    <div class="pr-in">
+      <p class="lbl pr-kicker" data-split-in>Boucles d’oreilles fantaisies &amp; précieuses</p>
+      <h1 class="pr-h1" id="pr-titre"><span class="ln"><span>Every earring</span></span><span class="ln"><em>tells her story</em></span></h1>
+      <p class="pr-sub">Cinq alcôves, cinq mondes. <em>Entrez.</em></p>
+    </div>
+    <a class="pr-defiler lbl" href="#hall" data-go="hall"><span>Faites défiler</span><i></i></a>
+  </section>
+
+  <!-- ===== Bandeau défilant ===== -->
+  <div class="marquee" aria-hidden="true"><div class="marquee-in" id="marquee"></div></div>
+
+  <!-- ===== I — Le hall des alcôves ===== -->
+  <section class="sec hall" id="hall" aria-labelledby="hl-titre">
+    <div class="stage" id="hall-stage">
+      <div class="hl-top"><h2 class="lbl" id="hl-titre"><i>I</i> Le hall des alcôves</h2><span class="lbl hl-count" id="hl-count">01 / 05</span></div>
+      <div class="hl-info" id="hl-info" aria-live="polite"></div>
+      <div class="hl-dots" id="hl-dots" role="group" aria-label="Choisir une alcôve"></div>
+      <p class="hl-hint lbl" id="hl-hint">Défilez pour tourner autour du hall · cliquez une arche pour entrer</p>
+    </div>
+  </section>
+
+  <!-- ===== II — Notre histoire ===== -->
+  <section class="sec story" id="histoire" aria-labelledby="st-titre">
+    <div class="st-stage">
+      <h2 class="lbl st-num" id="st-titre"><i>II</i> Notre histoire</h2>
+      <div class="st-lines" id="st-lines">
+        <p>MAGALAÏ était un <em>surnom</em> d’adolescence.</p>
+        <p>Il est devenu une <em>signature</em>.</p>
+        <p>Chaque boucle d’oreilles porte un <em>prénom</em> de femme —</p>
+        <p>un caractère, une histoire,</p>
+        <p>et la <em>vôtre</em>, qui continue en la portant.</p>
+      </div>
+      <figure class="st-fig" id="st-fig"><div class="arche"><img src="/assets/img/photos/histoire.webp" alt="Portrait d’une femme portant de longues boucles d’oreilles dorées" width="1200" height="1500" loading="lazy"></div></figure>
+    </div>
+  </section>
+
+  <!-- ===== III — L'écrin ===== -->
+  <section class="sec gift" id="ecrin" aria-labelledby="gf-titre">
+    <div class="gf-stage">
+      <div class="gf-txt">
+        <h2 class="lbl" id="gf-titre"><i>III</i> L’écrin</h2>
+        <p class="gf-h">Offrir, c’est <em>raconter</em></p>
+        <ul class="gf-list"><li>Écrin signature &amp; pochette en velours bordeaux</li><li>Un message personnel qui accompagne la pièce</li><li>Livraison <b>Express</b> : le jour même</li></ul>
+        <a class="btn-at" href="/occasions#cadeaux" data-magnet>Idées cadeaux <i></i></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== IV — Vente privée (affichée seulement si l'événement existe) ===== -->
+  <section class="sec vp" id="vente-privee" aria-labelledby="vp-titre" hidden>
+    <div class="vp-in">
+      <h2 class="lbl" id="vp-titre"><i>IV</i> Vente privée</h2>
+      <p class="vp-h">Une soirée, <em>une sélection</em></p>
+      <p class="vp-date" id="vp-date"></p>
+      <div class="vp-compte" id="vp-compte" role="timer" aria-label="Temps restant avant la vente privée"></div>
+      <a class="btn-at gros" href="/event" id="vp-bouton" data-magnet>Accéder à la vente privée <i></i></a>
+      <p class="vp-note">Une interface dédiée, <b>reliée à la boutique</b> : le stock est le même, mis à jour en direct sur le site et sur place.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="ft" id="ft">
+  <div class="ft-geant" aria-hidden="true"><svg id="ft-logo" viewBox="0 0 10 10"></svg></div>
+  <div class="ft-grille">
+    <div><h3 class="lbl">Boutique</h3><ul id="ft-col"></ul></div>
+    <div><h3 class="lbl">Aide</h3><ul><li><a href="/livraison">Livraison Express, Rapide, Standard</a></li><li><a href="/occasions">Occasions &amp; cadeaux</a></li><li><a href="/contact">Contact</a></li><li><a href="/infos">Informations légales</a></li></ul></div>
+    <div><h3 class="lbl">MAGALAÏ</h3><ul><li><a href="/histoire">Notre histoire</a></li><li><a href="https://www.instagram.com/magalai_bouclesdoreilles" target="_blank" rel="noopener">@magalai_bouclesdoreilles</a></li><li><a href="mailto:info@magalai.ch">info@magalai.ch</a></li></ul></div>
+    <div><h3 class="lbl">Les deux maquettes</h3><ul><li><a href="/">Maquette 1 · Maison (épurée)</a></li><li><a href="/atelier">Maquette 2 · Alcôves (3D)</a></li><li><a href="/maquettes">Comparer</a></li></ul></div>
+  </div>
+  <p class="ft-bas lbl">© <span id="ft-an"></span> MAGALAÏ — Every earring tells her story</p>
+</footer>
+
+<!-- ===== Alcôve : un monde 3D autonome ===== -->
+<section class="alc" id="alcove" role="dialog" aria-modal="true" aria-label="Alcôve" hidden>
+  <header class="alc-top">
+    <button type="button" class="lien-at" id="alc-retour"><i>←</i> Le hall</button>
+    <span class="lbl alc-pos" id="alc-pos"></span>
+    <div class="alc-nav"><button type="button" class="rond" id="alc-prec" aria-label="Alcôve précédente"><svg viewBox="0 0 24 24"><path d="M19.5 12h-15M10.5 6l-6 6 6 6"/></svg></button><button type="button" class="rond" id="alc-suiv" aria-label="Alcôve suivante"><svg viewBox="0 0 24 24"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></svg></button></div>
+  </header>
+  <div class="alc-intro" id="alc-intro"></div>
+  <div class="alc-gal" id="alc-gal" hidden></div>
+</section>
+
+<!-- ===== Fiche pièce ===== -->
+<aside class="spot" id="spot" role="dialog" aria-modal="true" aria-label="Fiche de la pièce" hidden>
+  <button type="button" class="spot-x" id="spot-x" aria-label="Fermer la fiche"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="spot-grille">
+    <div class="spot-vis"><div class="spot-scene" id="spot-scene"><img id="spot-img" alt=""><span class="spot-halo" aria-hidden="true"></span></div><div class="spot-vues" id="spot-vues" role="group" aria-label="Vues de la pièce"></div></div>
+    <div class="spot-txt" id="spot-txt"></div>
+  </div>
+</aside>
+
+<!-- ===== Panier ===== -->
+<div class="at-voile" id="at-voile" hidden></div>
+<aside class="at-tiroir" id="tiroir" role="dialog" aria-modal="true" aria-label="Panier" hidden>
+  <header><h2>Mon panier</h2><button type="button" class="spot-x" id="tiroir-x" aria-label="Fermer le panier"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="at-tiroir-corps" id="tiroir-corps"></div><div class="at-tiroir-pied" id="tiroir-pied"></div>
+</aside>
+
+<!-- ===== Recherche (geste caché : taper n'importe où sur le clavier) ===== -->
+<div class="rech" id="rech" role="dialog" aria-modal="true" aria-label="Rechercher une boucle d’oreilles" hidden>
+  <button type="button" class="spot-x" id="rech-x" aria-label="Fermer la recherche"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <form class="rech-champ" id="rech-form" role="search"><label for="rech-q" class="sr-only">Retrouver une création par son prénom</label><input id="rech-q" type="search" autocomplete="off" spellcheck="false" placeholder="Un prénom…"></form>
+  <p class="rech-info lbl" id="rech-info">Retrouvez une création par son prénom</p>
+  <div class="rech-res" id="rech-res"></div>
+</div>
+
+<noscript><div class="noscript">Cette expérience 3D demande JavaScript. <a href="/">Voir la maquette 1</a> ou <a href="/boutique">toute la boutique</a>.</div></noscript>
+<script src="/assets/vendor/gsap/gsap.min.js"></script>
+<script src="/assets/vendor/gsap/ScrollTrigger.min.js"></script>
+<script src="/assets/vendor/gsap/SplitText.min.js"></script>
+<script src="/assets/vendor/lenis/lenis.min.js"></script>
+<script type="module" src="/assets/js/atelier/main.js"></script>
+</body>
+</html>

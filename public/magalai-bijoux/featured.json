@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Magali",
+    "slug": "magali",
+    "caption": "Une constellation à portée de lumière.",
+    "images": ["images/BO-001-1.webp", "images/BO-001-2.webp", "images/BO-001-3.webp"]
+  },
+  {
+    "name": "Hermès",
+    "slug": "hermes",
+    "caption": "Trois anneaux, un mouvement infini.",
+    "images": ["images/BO-002-1.webp", "images/BO-002-2.webp", "images/BO-002-3.webp"]
+  },
+  {
+    "name": "Daniela",
+    "slug": "daniela",
+    "caption": "Le mouvement sculpté dans le métal.",
+    "images": ["images/BO-003-1.webp", "images/BO-003-2.webp", "images/BO-003-3.webp"]
+  }
+]

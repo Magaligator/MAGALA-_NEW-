@@ -1,0 +1,58 @@
+// Pages d'information : livraison, histoire, contact, occasions, légales, 404
+import { initLayout } from '../layout.js';
+import * as S from '../store.js';
+import { envoyerContact, asset } from '../api.js';
+import { icon } from '../icons.js';
+import { esc, $, $$, money, nom, colNom, carte, urlPage, urlBoutique, urlCollection, urlProduit, reveal, toast } from '../ui.js';
+
+const page = document.body.dataset.page;
+await initLayout({ active: page });
+
+// liens relatifs → bonnes URLs (serveur ou aperçu statique)
+$$('main a[href]').forEach((a) => {
+  const h = a.getAttribute('href'); const m = /^(\.\/|boutique|livraison|histoire|contact|infos|occasions)(\?[^#]*)?(#.*)?$/.exec(h || '');
+  if (m) a.href = urlPage(m[1] === './' ? 'index' : m[1], (m[2] || '') + (m[3] || ''));
+});
+
+const ico = { express: 'bolt', rapide: 'clock', standard: 'truck' };
+const COLTINT = { essentielles: '#F3EBDD', eclatantes: '#F6E6E4', precieuses: '#F1E9D6', nomades: '#EFDCC8', audacieuses: '#F2E1DA' };
+const colSvg = colNom;
+const dispo = (arr) => arr.filter((p) => p.stock > 0);
+const best = (arr, n) => dispo(arr).sort((a, b) => (b.vedette - a.vedette) || (b.nouveau - a.nouveau)).slice(0, n);
+
+if (page === 'livraison') {
+  $('#liv-cartes').innerHTML = S.livraisons().map((m) => `<div class="liv-grand${m.vedette ? ' vedette' : ''}">${m.vedette ? '<span class="ruban">Le jour même</span>' : ''}${icon(ico[m.id] || 'truck')}<h3>${esc(m.nom)}</h3><p><b>${esc(m.delai)}</b></p><div class="px">${money(m.prix)}</div><p>${esc(m.note || '')}</p></div>`).join('');
+}
+if (page === 'histoire') {
+  $('#histoire-cols').innerHTML = S.collections().map((c, i) => { const p = S.produits().find((x) => x.collection === c.id && x.vedette) || S.parCollection(c.id)[0];
+    return `<a class="col-carte rev d${i}" href="${urlCollection(c.id)}" style="--tint:${COLTINT[c.id]}"><div class="arche">${p ? `<img src="${asset(p.images[0].src)}" alt="Boucles d’oreilles ${esc(p.nom)}" loading="lazy">` : ''}</div><div>${colSvg(c, 'clamp(1.8rem,2.6vw,2.4rem)')}<small>${esc(c.accroche)}</small></div><p>${esc(c.texte)}</p></a>`; }).join('');
+}
+if (page === 'contact') {
+  const c = S.state.cat.contact || {};
+  if (c.email) { const a = $('#c-mail-lien'); a.href = 'mailto:' + c.email; a.textContent = c.email; }
+  $('#form-contact').addEventListener('submit', async (e) => {
+    e.preventDefault(); const v = (id) => $('#' + id).value.trim(); let ok = true;
+    for (const [id, test, msg] of [['c-nom', (x) => x, 'Votre nom, s’il vous plaît'], ['c-mail', (x) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x), 'E-mail invalide'], ['c-msg', (x) => x, 'Écrivez-nous quelques mots']]) {
+      const f = $(`[data-champ="${id}"]`); const good = test(v(id)); f.classList.toggle('invalide', !good); f.querySelector('.err').textContent = good ? '' : msg; ok &&= !!good;
+    }
+    if (!ok) return;
+    try { await envoyerContact({ nom: v('c-nom'), email: v('c-mail'), sujet: v('c-sujet'), message: v('c-msg') }); $('#c-retour').textContent = 'Merci, votre message est bien parti. Nous vous répondons très vite.'; e.target.reset(); } catch { $('#c-retour').textContent = 'Une erreur est survenue. Écrivez-nous directement à info@magalai.ch.'; }
+  });
+}
+if (page === 'occasions') {
+  const prod = S.produits();
+  const sel = (occ, n = 10) => dispo(prod.filter((p) => (p.occasions || []).includes(occ))).sort((a, b) => (b.nouveau - a.nouveau) || (b.vedette - a.vedette)).slice(0, n);
+  $('#sel-cadeau').innerHTML = sel('cadeau').map((p) => carte(p)).join(''); $('#sel-soiree').innerHTML = sel('soiree').map((p) => carte(p)).join(''); $('#sel-evenement').innerHTML = sel('evenement').map((p) => carte(p)).join('');
+  $('#budgets').innerHTML = [['Moins de 40', { occasion: 'cadeau', max: 40 }], ['Moins de 70', { occasion: 'cadeau', max: 70 }], ['Moins de 100', { occasion: 'cadeau', max: 100 }], ['Pièces d’exception', { occasion: 'cadeau', tri: 'prix-desc' }]].map(([l, q]) => `<a class="puce" href="${urlBoutique(q)}">${l}</a>`).join('');
+  const SC = [
+    { t: 'Le dîner d’anniversaire', k: 'Soirée', x: 'Une table, des bougies, des rires : des pièces qui accrochent la lumière sans voler la vedette.', occ: 'soiree', f: (p) => ['eclatantes', 'precieuses'].includes(p.collection) },
+    { t: 'La grande soirée', k: 'Soirée', x: 'Quand on veut être regardée : volumes sculptés, éventails et éclats de zircon.', occ: 'soiree', f: (p) => ['statement', 'pendantes'].includes(p.type) },
+    { t: 'Le mariage d’une amie', k: 'Événement', x: 'Élégantes, précieuses, photogéniques : de l’argent 925 ou du plaqué or 14 carats.', occ: 'evenement', f: (p) => p.collection === 'precieuses' || p.pierre === 'perle' },
+    { t: 'Le cocktail professionnel', k: 'Événement', x: 'Discrètes et soignées : elles disent le détail sans le crier.', occ: 'bureau', f: (p) => ['essentielles', 'precieuses'].includes(p.collection) },
+    { t: 'Le cadeau de dernière minute', k: 'Cadeau', x: 'Une pochette en velours, un mot de votre main, la livraison Express : l’oubli devient un geste.', occ: 'cadeau', f: (p) => p.prix <= 70 },
+    { t: 'Le week-end au soleil', k: 'Au quotidien', x: 'Légères, solaires, faciles à glisser dans un sac : les pièces nomades font le voyage avec vous.', occ: 'quotidien', f: (p) => p.collection === 'nomades' || p.type === 'creoles' },
+  ];
+  $('#scenarios-grille').innerHTML = SC.map((s, i) => { const ps = best(prod.filter((p) => (p.occasions || []).includes(s.occ) && s.f(p)), 3);
+    return `<article class="scenario rev d${i % 3}"><div class="ph">${ps.map((p) => `<img src="${S.img(p, 0, 'mini')}" alt="${esc(p.nom)}" loading="lazy">`).join('')}</div><div class="tx"><span class="kicker">${esc(s.k)}</span><h3>${esc(s.t)}</h3><p>${esc(s.x)}</p><p style="font-size:.9rem">${ps.map((p) => `<a class="lien" style="font-size:.72rem;margin-right:.9rem" href="${urlProduit(p.slug)}">${esc(p.nom)}</a>`).join('')}</p></div></article>`; }).join('');
+}
+reveal();

@@ -1,0 +1,110 @@
+// Briques communes des écrans du personnel : session, barre d'état, temps réel (SSE + repli par interrogation), son, libellés opérationnels
+import { asset } from '../api.js';
+import { api, ApiError, syncClock, serverNow, mmss, esc, $, logoSvg } from './common.js';
+import { chf, heure } from './textes.js';
+
+export { api, ApiError, serverNow, syncClock, mmss, esc, $, chf, heure };
+
+export const METHODE = { card: 'Carte bancaire', twint: 'TWINT', cash: 'Espèces' };
+export const ETAT_PREP = { pending: 'À préparer', preparing: 'En préparation', ready: 'Paquet prêt', return_required: 'À déballer / remettre en stock', returned: 'Remis en stock' };
+export const ETAT_PAIE = { unpaid: 'Non payée', in_progress: 'Encaissement en cours', paid: 'Payée', failed: 'Échec', refunded: 'Remboursée' };
+export const ETAT_RESA = { active: 'Réservation active', expired: 'Expirée', cancelled: 'Annulée', consumed: 'Consommée (payée)' };
+export const ETAT_REMISE = { pending: 'Non remise', handed_over: 'Remise' };
+export const ROLES = { preparation: 'Préparation', caisse: 'Caisse', administration: 'Administration' };
+export const hasRole = (user, roles) => user.roles.includes('administration') || roles.some((r) => user.roles.includes(r));
+
+// ------------------------------------------------------------------ session
+export async function boot({ roles, titre, active }) {
+  let me;
+  try { me = await api('staff/session'); if (!me.user) { location.replace(`/event/staff?next=${encodeURIComponent(location.pathname + location.search)}`); return new Promise(() => {}); } }
+  catch (e) {
+    document.body.innerHTML = `<main class="st-main"><div class="st-login"><h2>Connexion impossible</h2><p class="st-erreur">${esc(e.message)}</p><p><a class="st-btn contour" href="/event/staff">Retour</a></p></div></main>`;
+    return new Promise(() => {});
+  }
+  if (roles?.length && !hasRole(me.user, roles)) {
+    document.body.innerHTML = `<main class="st-main"><div class="st-login"><h2>Accès non autorisé</h2><p>Votre compte (${esc(me.user.displayName)}) n’a pas le rôle requis pour cet écran.</p><p><a class="st-btn contour" href="/event/staff">Retour</a></p></div></main>`;
+    return new Promise(() => {});
+  }
+  syncClock(me.event?.serverNow);
+  drawBar(me.user, titre, active);
+  return me;
+}
+function drawBar(user, titre, active) {
+  const liens = [['/event/staff/preparation', 'Préparation', 'preparation', ['preparation']], ['/event/staff/caisse', 'Caisse', 'caisse', ['caisse']], ['/event/admin', 'Admin', 'admin', ['administration']]]
+    .filter(([, , , roles]) => hasRole(user, roles)).map(([href, label, key]) => `<a href="${href}"${active === key ? ' class="actif" aria-current="page"' : ''}>${label}</a>`);
+  const bar = document.createElement('header'); bar.className = 'st-bar';
+  bar.innerHTML = `<a class="logo-mini" href="/event/staff" aria-label="MAGALAÏ — équipe">${logoSvg()}</a><h1>${esc(titre)}</h1><span class="st-etat-co"><i class="st-dot" id="st-dot"></i><span id="st-co">connexion…</span></span><span class="espace"></span>
+    <span class="qui">${esc(user.displayName)}</span><button type="button" class="lien" id="st-sortir">Déconnexion</button>
+    ${liens.length > 1 ? `<nav class="st-nav" aria-label="Écrans">${liens.join('')}</nav>` : ''}`;
+  const off = document.createElement('div'); off.className = 'st-hors'; off.id = 'st-hors'; off.hidden = true; off.setAttribute('role', 'status');
+  document.body.prepend(bar); document.body.prepend(off);
+  $('#st-sortir').addEventListener('click', async () => { try { await api('staff/logout', { method: 'POST', body: {}, staff: true }); } catch { /* */ } location.assign('/event/staff'); });
+}
+export function setConnexion(status) {
+  const d = $('#st-dot'); const c = $('#st-co'); if (!d) return;
+  d.className = `st-dot ${status}`; c.textContent = { live: 'temps réel', poll: 'reconnexion…', off: 'hors ligne' }[status] || status;
+}
+export function watchHors(message) {
+  const bar = $('#st-hors'); const upd = () => { bar.hidden = navigator.onLine; bar.textContent = message; if (!navigator.onLine) setConnexion('off'); };
+  addEventListener('online', upd); addEventListener('offline', upd); upd();
+}
+
+// ------------------------------------------------------------------ temps réel : SSE, avec interrogation régulière si le flux est coupé
+export function connectLive({ onRaw = () => {}, onRefresh = () => {}, pollMs = 4000 } = {}) {
+  let es = null; let poll = null; let t = null;
+  const refresh = (sig) => { clearTimeout(t); t = setTimeout(() => onRefresh(sig), 120); };
+  const startPoll = () => { if (!poll) poll = setInterval(() => { if (!document.hidden) refresh({ kind: 'poll' }); }, pollMs); };
+  const stopPoll = () => { clearInterval(poll); poll = null; };
+  function open() {
+    try { es = new EventSource('/event/api/staff/stream'); } catch { setConnexion('poll'); startPoll(); return; }
+    es.onopen = () => { setConnexion('live'); stopPoll(); refresh({ kind: 'open' }); };
+    es.addEventListener('change', (e) => { let s = { kind: 'change' }; try { s = JSON.parse(e.data); } catch { /* */ } onRaw(s); refresh(s); });
+    es.onerror = () => { setConnexion(navigator.onLine ? 'poll' : 'off'); startPoll(); };   // EventSource se reconnecte seul ; en attendant : interrogation
+  }
+  open();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh({ kind: 'visible' }); });
+  addEventListener('online', () => refresh({ kind: 'online' }));
+  return { close() { es?.close(); stopPoll(); } };
+}
+
+// ------------------------------------------------------------------ son (activable après une interaction, comme l'exigent les navigateurs)
+let actx = null; let wanted = (() => { try { return localStorage.getItem('mg.staff.son') === '1'; } catch { return false; } })();
+const ensureCtx = async () => { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') await actx.resume(); };
+export const son = {
+  get actif() { return wanted && !!actx && actx.state === 'running'; },
+  get voulu() { return wanted; },
+  async basculer() { wanted = !wanted; try { localStorage.setItem('mg.staff.son', wanted ? '1' : '0'); } catch { /* */ } if (wanted) { await ensureCtx(); this.bip(); } return wanted; },
+  reprendre() { if (wanted) ensureCtx().catch(() => {}); },
+  bip(urgent = false) {
+    if (!wanted || !actx || actx.state !== 'running') return;
+    const t0 = actx.currentTime; const notes = urgent ? [880, 660, 880] : [660, 880];
+    notes.forEach((f, i) => { const o = actx.createOscillator(); const g = actx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + i * 0.18); g.gain.exponentialRampToValueAtTime(0.35, t0 + i * 0.18 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.18 + 0.16); o.connect(g).connect(actx.destination); o.start(t0 + i * 0.18); o.stop(t0 + i * 0.18 + 0.18); });
+  },
+};
+document.addEventListener('pointerdown', () => son.reprendre(), { once: true });
+
+// ------------------------------------------------------------------ rendus partagés
+export const vignette = (i) => `<div class="vig">${i.image ? `<img src="${asset(i.image)}" alt="" loading="lazy" decoding="async">` : '<span>Photo<br>à venir</span>'}</div>`;
+export const articlesHtml = (items) => `<div class="st-articles">${items.map((i) => `<div class="st-article">${vignette(i)}<div><b>${esc(i.name)}</b><small>${esc(i.sku)} · ${chf(i.unitCents)}</small></div><span class="st-qte">× ${i.qty}</span></div>`).join('')}</div>`;
+export const chip = (txt, cls = '') => `<span class="st-chip ${cls}">${esc(txt)}</span>`;
+export function chipsHtml(r) {
+  const c = [];
+  if (r.timing === 'now') c.push(chip('Règle maintenant', 'or')); else if (r.timing === 'later') c.push(chip('Profite de la soirée')); if (r.helpRequested) c.push(chip('Demande d’aide', 'rouge'));
+  c.push(chip(ETAT_PREP[r.prepState], r.prepState === 'ready' ? 'vert' : r.prepState === 'return_required' ? 'rouge' : r.prepState === 'preparing' ? 'bord' : ''));
+  c.push(chip(ETAT_PAIE[r.payState], r.payState === 'paid' ? 'vert' : r.payState === 'in_progress' ? 'or' : r.payState === 'refunded' ? 'gris' : ''));
+  if (r.handoverState === 'handed_over') c.push(chip('Remise', 'vert'));
+  if (r.state === 'expired' || r.state === 'cancelled') c.push(chip(ETAT_RESA[r.state], 'gris'));
+  if (r.source === 'manual_backup') c.push(chip('Saisie de secours', 'gris'));
+  return `<div class="st-chips">${c.join('')}</div>`;
+}
+/** Temps restant calculé avec l'horloge du serveur ; le serveur reste seul juge de l'échéance */
+export const reste = (r) => r.expiresAt - serverNow();
+export const tempsHtml = (r) => {
+  if (r.state !== 'active') return `<div class="st-temps"><small>${ETAT_RESA[r.state] || ''}</small></div>`;
+  const ms = reste(r); return `<div class="st-temps${ms < 300000 ? ' court' : ''}" data-expire="${r.expiresAt}"><b>${r.payState === 'in_progress' ? 'En cours' : mmss(ms)}</b><small>limite ${heure(r.expiresAt)}${r.extendedCount ? ' · prolongée' : ''}</small></div>`;
+};
+/** Rafraîchit uniquement les compteurs affichés (sans redessiner la liste) */
+export function tickTemps(root = document) {
+  for (const el of root.querySelectorAll('[data-expire]')) { const ms = Number(el.dataset.expire) - serverNow(); const b = el.querySelector('b'); if (b && b.textContent !== 'En cours') b.textContent = mmss(ms); el.classList.toggle('court', ms < 300000); }
+}
+export function handle401(e) { if (e instanceof ApiError && e.status === 401) { location.replace(`/event/staff?next=${encodeURIComponent(location.pathname + location.search)}`); return true; } return false; }

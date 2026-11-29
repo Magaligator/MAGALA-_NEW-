@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /event
+Disallow: /commande
+Disallow: /merci
+
+Sitemap: https://www.magalai.ch/sitemap.xml

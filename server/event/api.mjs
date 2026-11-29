@@ -1,0 +1,189 @@
+// API de la vente privée : /event/api/*   (public : catalogue, réservation, pass · personnel : préparation, caisse, administration)
+import { gzipSync } from 'node:zlib';
+import { json } from '../api.mjs';
+import { config } from '../config.mjs';
+import { getDb, getCollections, rowToProduct } from '../db.mjs';
+import { nomSvg } from '../catalogue.mjs';
+import * as mail from '../mail.mjs';
+import * as D from './domain.mjs';
+import * as A from './auth.mjs';
+import { qrSvg, qrPng } from './qr.mjs';
+import * as N from './notify.mjs';
+
+const { EventError } = D;
+const COOKIE_RE = new RegExp(`(?:^|;\\s*)${A.COOKIE}=([^;]+)`);
+const secureCookie = () => !config.dev && config.siteUrl.startsWith('https://');
+
+// Lecture du corps JSON. Un corps trop gros est consommé puis jeté (jamais de socket coupée en cours d'échange : le client
+// recevrait une erreur réseau au lieu d'un 413) ; au-delà d'un plafond absolu, la connexion est fermée.
+const HARD_CAP = 2_000_000;
+async function readJson(req, limit = 100_000) {
+  const chunks = []; let size = 0; let big = false;
+  for await (const c of req) {
+    size += c.length;
+    if (size > HARD_CAP) { req.destroy(); throw new EventError('too_large', 'Requête trop volumineuse', { status: 413 }); }
+    if (size > limit) { big = true; chunks.length = 0; } else if (!big) chunks.push(c);
+  }
+  if (big) throw new EventError('too_large', 'Requête trop volumineuse', { status: 413 });
+  const raw = Buffer.concat(chunks);
+  if (!raw.length) return {};
+  try { return JSON.parse(raw.toString('utf8')); } catch { throw new EventError('bad_json', 'JSON invalide', { status: 400 }); }
+}
+// Limiteur de débit. Au salon, toutes les invitées peuvent partager la même connexion (même IP) :
+// les limites par IP ne servent qu'à stopper un flot anormal ; la finesse se fait par jeton (id).
+const hits = new Map();
+function limited(req, key, max, windowMs, id = '') {
+  const k = `${key}:${id || req.socket.remoteAddress || '?'}`; const t = Date.now();
+  const arr = (hits.get(k) || []).filter((x) => t - x < windowMs); arr.push(t); hits.set(k, arr);
+  if (hits.size > 5000) for (const [kk, v] of hits) if (!v.length || t - v[v.length - 1] > windowMs * 2) hits.delete(kk);
+  return arr.length > max;
+}
+const staffOf = (req) => A.sessionUser(COOKIE_RE.exec(req.headers.cookie || '')?.[1]);
+/** Vérifie la session ET le rôle (côté serveur). Les écritures exigent l'en-tête X-MG-Staff (anti requêtes intersites). */
+function guard(req, roles, { write = false } = {}) {
+  const u = staffOf(req); A.requireRole(u, ...roles);
+  if (write && req.headers['x-mg-staff'] !== '1') throw new EventError('csrf', 'Requête non autorisée', { status: 403 });
+  return u;
+}
+/** Ajoute le dessin Brown Sugar du prénom de chaque création (affichage du pass) — omis si la page le possède déjà (interrogations répétées) */
+const withSvg = (pass, svg = true) => (svg ? { ...pass, items: pass.items.map((i) => ({ ...i, nomSvg: nomSvg(i.name) })) } : pass);
+const showProvisional = () => D.showProvisionalImages(D.currentEvent());
+/** Réponse JSON compressée (gzip) quand elle est volumineuse et que le client l'accepte : indispensable sur un Wi-Fi partagé */
+function jsonZ(req, res, status, body) {
+  const s = JSON.stringify(body);
+  if (s.length < 1200 || !/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) return json(res, status, body);
+  const z = gzipSync(s, { level: 6 });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Content-Length': z.length });
+  return res.end(z);
+}
+
+// ------------------------------------------------------------------ temps réel (SSE) : les signaux ne contiennent aucune donnée personnelle
+const sse = new Set();
+D.bus.on('change', (s) => { const msg = `event: change\ndata: ${JSON.stringify(s)}\n\n`; for (const r of sse) { try { r.write(msg); } catch { sse.delete(r); } } });
+setInterval(() => { for (const r of sse) { try { r.write(': ♥\n\n'); } catch { sse.delete(r); } } }, 25000).unref();
+
+function fail(res, e) {
+  const close = e?.status === 413 ? { Connection: 'close' } : {};   // la connexion ne doit pas être réutilisée après un corps rejeté
+  if (e instanceof EventError) return json(res, e.status, { erreur: e.message, code: e.code, details: e.details }, close);
+  if (e && Number.isInteger(e.status) && e.status >= 400 && e.status < 500) return json(res, e.status, { erreur: e.message, code: 'bad_request' }, close);   // corps trop gros, JSON invalide…
+  console.error('[event]', e);
+  return json(res, 500, { erreur: 'Erreur interne', code: 'internal' });
+}
+
+/** Retourne true si la route a été traitée */
+export async function handleEventApi(req, res, url) {
+  const sub = url.pathname.replace(/^\/event\/api\//, '');
+  const route = `${req.method} ${sub}`;
+  try {
+    // ---------------------------------------------------------------- public
+    if (route === 'GET state') { const ev = D.currentEvent(); return json(res, 200, { event: D.publicEvent(ev) }); }
+    if (route === 'GET availability') return json(res, 200, D.availability());
+    if (route === 'GET catalogue') {
+      const c = D.eventCatalogue(showProvisional());
+      return jsonZ(req, res, 200, { ...c, collections: getCollections().map((x) => ({ id: x.id, nom: x.nom, nomSvg: nomSvg(x.nom) })), products: c.products.map((p) => ({ ...p, nomSvg: nomSvg(p.nom) })) });
+    }
+    if (route === 'POST reservations') {
+      if (limited(req, 'resa', 300, 60_000)) throw new EventError('rate_limited', 'Trop de tentatives, réessayez dans un instant.', { status: 429 });
+      const b = await readJson(req);
+      const r = D.createReservation({ firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, requireContact: true, timing: b.timing, method: b.method, items: b.items, idemKey: b.idemKey });
+      if (!r.replay) { try { N.reservationCreated(r.reservationId); } catch (e) { console.error('[event] e-mail de réservation', e.message); } }
+      return json(res, r.replay ? 200 : 201, { token: r.token, replay: r.replay, pass: withSvg(D.getPass(r.token)) });
+    }
+    if (route === 'POST pass') {
+      const b = await readJson(req); const tk = String(b.token || '');
+      if (limited(req, 'pass-ip', 6000, 60_000) || limited(req, 'pass', 60, 60_000, tk.slice(0, 16) || 'x')) throw new EventError('rate_limited', 'Trop de requêtes.', { status: 429 });
+      return jsonZ(req, res, 200, { pass: withSvg(D.getPass(tk), b.svg !== false) });
+    }
+    if (route === 'POST pass/cancel') {
+      if (limited(req, 'cancel', 120, 60_000)) throw new EventError('rate_limited', 'Trop de requêtes.', { status: 429 });
+      const b = await readJson(req); return json(res, 200, { pass: withSvg(D.customerCancel(b.token)) });
+    }
+
+    // ---------------------------------------------------------------- personnel : session
+    if (route === 'POST staff/login') {
+      if (limited(req, 'login', 12, 60_000)) throw new EventError('rate_limited', 'Trop de tentatives.', { status: 429 });
+      const b = await readJson(req); const s = A.login(b.username, b.password);
+      res.setHeader('Set-Cookie', `${A.COOKIE}=${s.cookie}; HttpOnly; SameSite=Strict; Path=/event; Max-Age=${s.maxAge}${secureCookie() ? '; Secure' : ''}`);
+      return json(res, 200, { user: A.publicUser(s.user) });
+    }
+    if (route === 'POST staff/logout') { A.logout(COOKIE_RE.exec(req.headers.cookie || '')?.[1]); res.setHeader('Set-Cookie', `${A.COOKIE}=; HttpOnly; SameSite=Strict; Path=/event; Max-Age=0`); return json(res, 200, { ok: true }); }
+    if (route === 'GET staff/session') { const u = staffOf(req); return json(res, 200, u ? { user: A.publicUser(u), event: D.publicEvent(D.currentEvent()) } : { user: null }); }   // sans session : 200 « user: null » (pas d'erreur dans la console du navigateur)
+    if (route === 'GET staff/me') { const u = A.requireRole(staffOf(req), 'preparation', 'caisse', 'administration'); return json(res, 200, { user: A.publicUser(u), event: D.publicEvent(D.currentEvent()) }); }
+    if (route === 'GET staff/stream') {
+      guard(req, ['preparation', 'caisse', 'administration']);
+      res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      res.write('retry: 3000\n\n'); sse.add(res); req.on('close', () => sse.delete(res)); return true;
+    }
+
+    // ---------------------------------------------------------------- préparation
+    if (route === 'GET staff/queue') { guard(req, ['preparation', 'caisse']); return jsonZ(req, res, 200, D.listQueue()); }
+    if (route === 'POST staff/claim') { const u = guard(req, ['preparation'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.claim(Number(b.id), u) }); }
+    if (route === 'POST staff/ready') { const u = guard(req, ['preparation'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.markReady(Number(b.id), b.location, u) }); }
+    if (route === 'POST staff/unready') { const u = guard(req, ['preparation'], { write: true }); const b = await readJson(req); D.unmarkReady(Number(b.id), u); return json(res, 200, { ok: true }); }
+    if (route === 'POST staff/return') { const u = guard(req, ['preparation'], { write: true }); const b = await readJson(req); D.returnToStock(Number(b.id), u); return json(res, 200, { ok: true }); }
+
+    // ---------------------------------------------------------------- caisse
+    if (route === 'POST staff/reservation') { guard(req, ['caisse', 'preparation'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.getStaffView(b.id) }); }
+    if (route === 'POST staff/resolve') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.resolve({ token: b.token, id: b.id }, u) }); }
+    if (route === 'POST staff/scan') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.scan({ ref: b.ref, token: b.token, id: b.id }, u) }); }
+    if (route === 'GET staff/order-qr.svg') {           // QR du numéro de commande : le scanner avec un téléphone ouvre la commande à la caisse
+      guard(req, ['caisse', 'preparation', 'administration']); const r = getDb().prepare('SELECT ref FROM reservations WHERE id = ?').get(Number(url.searchParams.get('id')));
+      if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+      const origin = process.env.EVENT_PUBLIC_URL ? N.baseUrl() : `http://${req.headers.host || 'localhost'}`;
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }); return res.end(qrSvg(`${origin}/event/staff/caisse?o=${encodeURIComponent(r.ref)}`));
+    }
+    if (route === 'GET staff/invoice') { guard(req, ['caisse', 'preparation', 'administration']); const inv = N.invoiceFor(url.searchParams.get('id')); return json(res, 200, { invoice: { number: inv.number, ref: inv.ref, totalCents: inv.totalCents, methode: inv.methode, client: inv.client, html: inv.html, text: inv.text } }); }
+    if (route === 'POST staff/invoice/send') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: N.sendInvoice(Number(b.id), u, { resend: !!b.resend }), mailMode: config.mailMode }); }
+    if (route === 'POST staff/search') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { results: D.searchReservations(b.q, u) }); }
+    if (route === 'POST staff/cashin/start') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.startCashin(Number(b.id), u) }); }
+    if (route === 'POST staff/cashin/confirm') {
+      const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req);
+      const r = D.confirmPayment({ id: Number(b.id), method: b.method, amountCents: b.amountCents, reference: b.reference, idemKey: b.idemKey }, u);
+      if (!r.replay && D.currentEvent()?.mode === 'live') for (const sku of r.soldOut) {   // « plus en stock » : e-mail à la boutique si plus rien nulle part
+        const p = getDb().prepare('SELECT * FROM produits WHERE ref = ?').get(sku); if (p && p.stock === 0) mail.send(mail.templates.stockEpuise(rowToProduct(p), { enAttente: 0 }));
+      }
+      return json(res, 200, { reservation: r.reservation, replay: r.replay, soldOut: r.soldOut });
+    }
+    if (route === 'POST staff/cashin/fail') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.failPayment(Number(b.id), b.reason, u) }); }
+    if (route === 'POST staff/handover') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.handover(Number(b.id), u) }); }
+    if (route === 'POST staff/extend') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.extend(Number(b.id), u) }); }
+
+    // ---------------------------------------------------------------- administration (rôle « administration » uniquement)
+    if (sub.startsWith('admin/')) return await handleAdmin(req, res, url, route, sub);
+    return json(res, 404, { erreur: 'Route inconnue', code: 'not_found' });
+  } catch (e) { return fail(res, e); }
+}
+
+async function handleAdmin(req, res, url, route, sub) {
+  const write = req.method !== 'GET'; const u = guard(req, [], { write });   // hasRole(user) sans rôle requis → administration seulement
+  A.requireRole(u, 'administration');
+  const ev = D.currentEvent();
+  if (route === 'GET admin/overview') return jsonZ(req, res, 200, { ...D.overview(), user: A.publicUser(u), qrPublicUrl: process.env.EVENT_PUBLIC_URL || null });
+  if (route === 'GET admin/journal') return json(res, 200, { journal: D.journal(300) });
+  if (route === 'GET admin/users') return json(res, 200, { users: A.listStaff() });
+  if (route === 'POST admin/users') { const b = await readJson(req); if (b.id) { A.updateStaff(Number(b.id), b, u); } else A.createStaff(b, u); return json(res, 200, { users: A.listStaff() }); }
+  if (route === 'POST admin/event/create') { const b = await readJson(req); return json(res, 201, { id: D.createEvent(b, u) }); }
+  if (route === 'POST admin/event/update') { const b = await readJson(req); D.updateEvent(Number(b.id || ev?.id), b, u); return json(res, 200, D.overview()); }
+  if (route === 'POST admin/event/open') { const b = await readJson(req); D.openEvent(Number(b.id || ev?.id), u, { allocation: b.allocation || null }); return json(res, 200, D.overview()); }
+  if (route === 'POST admin/event/close') { const b = await readJson(req); const r = D.closeEvent(Number(b.id || ev?.id), u, { force: !!b.force }); return json(res, 200, { ...r, overview: D.overview() }); }
+  if (route === 'POST admin/event/reset-rehearsal') { const b = await readJson(req); D.resetRehearsal(Number(b.id || ev?.id), u); return json(res, 200, D.overview()); }
+  if (route === 'POST admin/allocate') { const b = await readJson(req); return json(res, 200, { stock: D.setAllocation(ev.id, String(b.sku), b.qty, u) }); }
+  if (route === 'POST admin/cancel') { const b = await readJson(req); D.cancelReservation(Number(b.id), b.reason, u, { force: !!b.force }); return json(res, 200, D.overview()); }
+  if (route === 'POST admin/refund') { const b = await readJson(req); D.refund(Number(b.id), b.reason, u); return json(res, 200, D.overview()); }
+  if (route === 'POST admin/restock') { const b = await readJson(req); if (b.restock === false) D.writeOffAfterRefund(Number(b.id), b.note, u); else D.restockAfterRefund(Number(b.id), u); return json(res, 200, D.overview()); }
+  if (route === 'POST admin/manual-sale') { const b = await readJson(req); D.manualSale(b, u); return json(res, 200, D.overview()); }
+  if (route === 'POST admin/anonymize') { const b = await readJson(req); return json(res, 200, { anonymized: D.anonymizeOlderThan(Number(b.days ?? 0), u) }); }
+  if (route === 'POST admin/purge-tokens') { const b = await readJson(req); return json(res, 200, { purged: D.purgeTokens(Number(b.id || ev?.id), u) }); }
+  let m;
+  if ((m = /^admin\/export\/([a-z]+)\.csv$/.exec(sub))) {
+    const csv = D.exportCsv(m[1]);
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="magalai-${m[1]}.csv"`, 'Cache-Control': 'no-store' }); return res.end(csv);
+  }
+  if ((m = /^admin\/qr-public\.(svg|png)$/.exec(sub))) {
+    const target = url.searchParams.get('url') || process.env.EVENT_PUBLIC_URL || '';
+    if (!/^https:\/\/[^\s]+$/.test(target) && !(config.dev && /^http:\/\/(localhost|127\.0\.0\.1)/.test(target))) throw new EventError('url_required', 'Renseignez l’URL HTTPS définitive du site événementiel (elle n’est pas encore connue)', { status: 422 });
+    if (m[1] === 'svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Content-Disposition': 'attachment; filename="magalai-qr-public.svg"' }); return res.end(qrSvg(target)); }
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Disposition': 'attachment; filename="magalai-qr-public.png"' }); return res.end(qrPng(target, { minSize: 2400 }));
+  }
+  return json(res, 404, { erreur: 'Route inconnue', code: 'not_found' });
+}

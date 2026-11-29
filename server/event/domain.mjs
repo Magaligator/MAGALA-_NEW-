@@ -1,0 +1,721 @@
+// MAGALAÏ — vente privée : règles métier (stock, réservations, préparation, caisse, administration).
+// Tout passe par des transactions SQLite (BEGIN IMMEDIATE) : aucune double vente, aucun stock négatif.
+//   physique = allocated - sold          (unités non vendues de l'allocation événementielle)
+//   réservé  = réservations actives      (y compris encaissement en cours)
+//   disponible = physique - réservé
+// Les états sont séparés : réservation · préparation · paiement · remise. Montants en centimes entiers.
+import { EventEmitter } from 'node:events';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { getDb } from '../db.mjs';
+import { config } from '../config.mjs';
+
+export const bus = new EventEmitter(); bus.setMaxListeners(200);
+let clock = () => Date.now();
+export const setClock = (fn) => { clock = fn || (() => Date.now()); };
+export const nowMs = () => clock();
+
+export class EventError extends Error {
+  constructor(code, message, { status = 409, details = null } = {}) { super(message || code); this.code = code; this.status = status; this.details = details; }
+}
+export const ROLES = ['preparation', 'caisse', 'administration'];
+export const METHODS = ['card', 'twint', 'cash'];
+export const TIMINGS = ['now', 'later', 'help'];
+
+const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
+export const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+// ------------------------------------------------------------------ transactions + signaux
+let pending = [];
+export function tx(fn) {
+  const d = getDb();
+  d.exec('BEGIN IMMEDIATE');
+  let out;
+  try { out = fn(d); d.exec('COMMIT'); } catch (e) { pending = []; try { d.exec('ROLLBACK'); } catch { /* */ } throw e; }
+  const q = pending; pending = [];
+  for (const s of q) bus.emit('change', s);
+  return out;
+}
+const signal = (kind, id = null) => pending.push({ kind, id, at: nowMs() });
+
+export function audit(d, actor, action, entity = null, entityId = null, details = null, eventId = null) {
+  d.prepare('INSERT INTO audit_log (at, event_id, actor_type, actor_id, actor_name, action, entity, entity_id, details) VALUES (?,?,?,?,?,?,?,?,?)')
+    .run(nowMs(), eventId, actor?.type || 'system', actor?.id ?? null, actor?.name ?? null, action, entity, entityId, details == null ? null : JSON.stringify(details));
+}
+const SYSTEM = { type: 'system', name: 'système' };
+const asStaff = (u) => ({ type: 'staff', id: u.id, name: u.display_name || u.name || u.username });
+
+// ------------------------------------------------------------------ événement
+export const eventRow = (d, id) => d.prepare('SELECT * FROM events WHERE id = ?').get(id);
+export function mustEvent(d, id) { const e = eventRow(d, id); if (!e) throw new EventError('no_event', 'Événement introuvable', { status: 404 }); return e; }
+/** Événement courant : l'ouvert, sinon le prochain brouillon, sinon le dernier */
+export function currentEvent(d = getDb()) {
+  return d.prepare("SELECT * FROM events WHERE status = 'open'").get()
+    || d.prepare("SELECT * FROM events WHERE status = 'draft' ORDER BY starts_at LIMIT 1").get()
+    || d.prepare('SELECT * FROM events ORDER BY id DESC LIMIT 1').get() || null;
+}
+/** Phase vue par le public : none | draft | before | open | closed */
+export function phase(ev, t = nowMs()) {
+  if (!ev) return 'none';
+  if (ev.status === 'draft') return 'draft';
+  if (ev.status === 'closed') return 'closed';
+  if (ev.mode === 'rehearsal') return 'open';
+  return t < ev.starts_at ? 'before' : t > ev.ends_at ? 'closed' : 'open';
+}
+export function publicEvent(ev, t = nowMs()) {
+  if (!ev) return { phase: 'none', serverNow: t };
+  return { id: ev.id, name: ev.name, venue: ev.venue, timezone: ev.timezone, startsAt: ev.starts_at, endsAt: ev.ends_at, phase: phase(ev, t), rehearsal: ev.mode === 'rehearsal',
+    holdMinutes: ev.hold_minutes, readyMinutes: ev.ready_minutes ?? 10, reminderMinutes: ev.reminder_minutes, helpOption: !!ev.help_option, serverNow: t };
+}
+export function ensureDefaultEvent() {
+  return tx((d) => {
+    if (d.prepare('SELECT 1 FROM events LIMIT 1').get()) return null;
+    const r = d.prepare("INSERT INTO events (slug, name, venue, starts_at, ends_at, mode, status, created_at) VALUES (?,?,?,?,?,?,?,?)")
+      .run('vente-privee-2026-12-11', 'Vente privée Magalaï', 'Salle Faguillon, Cologny (Suisse)', Date.parse('2026-12-11T20:00:00+01:00'), Date.parse('2026-12-12T01:00:00+01:00'), 'live', 'draft', nowMs());
+    d.prepare("UPDATE events SET stock_mode = 'shared' WHERE id = ?").run(Number(r.lastInsertRowid));   // événement réel : stock lié à la boutique
+    audit(d, SYSTEM, 'event.create_default', 'event', Number(r.lastInsertRowid), null, Number(r.lastInsertRowid));
+    return Number(r.lastInsertRowid);
+  });
+}
+export function createEvent(f, actor) {
+  return tx((d) => {
+    const slug = String(f.slug || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-') || `evenement-${nowMs()}`;
+    const mode = f.mode === 'rehearsal' ? 'rehearsal' : 'live';
+    const stockMode = mode === 'rehearsal' ? 'isolated' : (f.stockMode === 'isolated' ? 'isolated' : 'shared');   // répétition : jamais le stock réel
+    const r = d.prepare('INSERT INTO events (slug, name, venue, starts_at, ends_at, mode, stock_mode, status, hold_minutes, reminder_minutes, extension_minutes, max_extensions, help_option, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(slug, String(f.name || 'Vente privée Magalaï').slice(0, 80), String(f.venue || '').slice(0, 120), Number(f.startsAt), Number(f.endsAt), mode, stockMode, 'draft',
+        Number(f.holdMinutes || 45), Number(f.reminderMinutes || 35), Number(f.extensionMinutes ?? 15), Number(f.maxExtensions ?? 1), f.helpOption === false ? 0 : 1, nowMs());
+    audit(d, asStaff(actor), 'event.create', 'event', Number(r.lastInsertRowid), { slug, mode, stockMode }, Number(r.lastInsertRowid));
+    return Number(r.lastInsertRowid);
+  });
+}
+export function updateEvent(id, f, actor) {
+  return tx((d) => {
+    const ev = mustEvent(d, id); if (ev.status === 'closed') throw new EventError('closed', 'Événement clôturé');
+    const num = (v, dflt, min = 0) => (v == null || v === '' ? dflt : Math.max(min, Math.floor(Number(v))));
+    d.prepare('UPDATE events SET name=?, venue=?, starts_at=?, ends_at=?, hold_minutes=?, reminder_minutes=?, extension_minutes=?, max_extensions=?, help_option=?, cashin_alert_minutes=?, pickup_zones=? WHERE id=?')
+      .run(String(f.name ?? ev.name).slice(0, 80), String(f.venue ?? ev.venue ?? '').slice(0, 120), num(f.startsAt, ev.starts_at), num(f.endsAt, ev.ends_at), num(f.holdMinutes, ev.hold_minutes, 1),
+        num(f.reminderMinutes, ev.reminder_minutes, 1), num(f.extensionMinutes, ev.extension_minutes), num(f.maxExtensions, ev.max_extensions), f.helpOption == null ? ev.help_option : (f.helpOption ? 1 : 0),
+        num(f.cashinAlertMinutes, ev.cashin_alert_minutes, 1), Array.isArray(f.pickupZones) ? JSON.stringify(f.pickupZones.map((z) => String(z).slice(0, 30)).filter(Boolean)) : ev.pickup_zones, id);
+    if (f.readyMinutes != null) d.prepare('UPDATE events SET ready_minutes = ? WHERE id = ?').run(num(f.readyMinutes, 10, 1), id);
+    if (f.stockMode && ev.status === 'draft' && ev.mode === 'live' && ['shared', 'isolated'].includes(f.stockMode)) d.prepare('UPDATE events SET stock_mode = ? WHERE id = ?').run(f.stockMode, id);   // modifiable seulement avant l'ouverture
+    audit(d, asStaff(actor), 'event.update', 'event', id, f, id); signal('event', id);
+    return eventRow(d, id);
+  });
+}
+
+// ------------------------------------------------------------------ inventaire
+/** Stock LIÉ : physique = stock de la boutique (en direct) ; réservé = réservations actives de l'événement ; vendu = ventes de l'événement (information) */
+function sharedAvailability(d, eventId) {
+  const rows = d.prepare(`SELECT p.ref AS sku, p.stock AS pool,
+      COALESCE((SELECT SUM(ri.qty) FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = :e AND ri.sku = p.ref AND r.state = 'active'), 0) AS reserved,
+      COALESCE((SELECT SUM(ri.qty) FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = :e AND ri.sku = p.ref AND r.pay_state = 'paid'), 0) AS sold
+    FROM produits p WHERE p.actif = 1`).all({ e: eventId });
+  const m = new Map();
+  for (const r of rows) m.set(r.sku, { allocated: r.pool + r.sold, sold: r.sold, reserved: r.reserved, physical: r.pool, available: Math.max(0, r.pool - r.reserved) });
+  return m;
+}
+export function availabilityMap(d, eventId) {
+  if (eventRow(d, eventId)?.stock_mode === 'shared') return sharedAvailability(d, eventId);
+  const rows = d.prepare(`SELECT i.sku, i.allocated, i.sold,
+      COALESCE((SELECT SUM(ri.qty) FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id
+                WHERE r.event_id = i.event_id AND ri.sku = i.sku AND r.state = 'active'), 0) AS reserved
+    FROM event_inventory i WHERE i.event_id = ?`).all(eventId);
+  const m = new Map();
+  for (const r of rows) { const physical = r.allocated - r.sold; m.set(r.sku, { allocated: r.allocated, sold: r.sold, reserved: r.reserved, physical, available: Math.max(0, physical - r.reserved) }); }
+  return m;
+}
+const productBySku = (d, sku) => d.prepare('SELECT ref, slug, nom, collection, type, prix, stock, images, actif, provisoire, couleurs, matiere, pierre FROM produits WHERE ref = ?').get(sku);
+const imgOf = (p) => { try { const im = JSON.parse(p.images || '[]')[0]; return im ? im.src.replace('ensemble.webp', 'mini.webp') : null; } catch { return null; } };
+const cents = (prix) => Math.round(Number(prix) * 100);
+
+/** Allocation à l'ouverture : live = unités retirées du stock de la boutique ; répétition = copie sans toucher au stock réel */
+export function openEvent(id, actor, { allocation = null } = {}) {
+  return tx((d) => {
+    const ev = mustEvent(d, id);
+    if (ev.status !== 'draft') throw new EventError('bad_state', 'Cet événement n’est pas en brouillon');
+    if (d.prepare("SELECT 1 FROM events WHERE status = 'open'").get()) throw new EventError('already_open', 'Un autre événement est déjà ouvert');
+    for (const p of ev.stock_mode === 'shared' ? [] : d.prepare('SELECT ref, stock FROM produits WHERE actif = 1').all()) {   // stock lié : rien à allouer, la boutique et l'événement partagent le même stock
+      const want = allocation ? Math.max(0, Math.min(Math.floor(Number(allocation[p.ref] ?? 0)), p.stock)) : p.stock;
+      d.prepare('INSERT INTO event_inventory (event_id, sku, allocated) VALUES (?,?,?) ON CONFLICT(event_id, sku) DO UPDATE SET allocated = excluded.allocated').run(id, p.ref, want);
+      if (ev.mode === 'live' && want > 0) {
+        d.prepare('UPDATE produits SET stock = stock - ? WHERE ref = ?').run(want, p.ref);
+        d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) SELECT slug, ?, stock, ?, ?, ? FROM produits WHERE ref = ?').run(-want, 'allocation événement', ev.slug, new Date().toISOString(), p.ref);
+      }
+    }
+    d.prepare("UPDATE events SET status = 'open', opened_at = ? WHERE id = ?").run(nowMs(), id);
+    audit(d, asStaff(actor), 'event.open', 'event', id, { mode: ev.mode, stockMode: ev.stock_mode }, id); signal('event', id);
+    return eventRow(d, id);
+  });
+}
+export function setAllocation(id, sku, qty, actor) {
+  return tx((d) => {
+    const ev = mustEvent(d, id); if (ev.status !== 'open') throw new EventError('bad_state', 'L’événement doit être ouvert');
+    if (ev.stock_mode === 'shared') throw new EventError('shared_stock', 'Le stock est lié à la boutique : modifiez-le dans l’administration de la boutique (il est partagé en direct)');
+    const p = productBySku(d, sku); if (!p) throw new EventError('unknown_sku', 'SKU inconnu', { status: 404 });
+    const inv = d.prepare('SELECT allocated, sold FROM event_inventory WHERE event_id = ? AND sku = ?').get(id, sku) || { allocated: 0, sold: 0 };
+    const av = availabilityMap(d, id).get(sku) || { reserved: 0 };
+    const target = Math.floor(Number(qty));
+    if (!(target >= 0)) throw new EventError('invalid', 'Quantité invalide', { status: 422 });
+    if (target < inv.sold + av.reserved) throw new EventError('below_committed', `Impossible de descendre sous ${inv.sold + av.reserved} (vendues + réservées)`, { details: { min: inv.sold + av.reserved } });
+    const delta = target - inv.allocated;
+    if (ev.mode === 'live' && delta !== 0) {
+      if (delta > 0 && p.stock < delta) throw new EventError('web_stock_short', 'Stock boutique insuffisant pour cette allocation', { details: { webStock: p.stock } });
+      d.prepare('UPDATE produits SET stock = stock - ? WHERE ref = ?').run(delta, sku);
+      d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) SELECT slug, ?, stock, ?, ?, ? FROM produits WHERE ref = ?').run(-delta, 'ajustement allocation', ev.slug, new Date().toISOString(), sku);
+    }
+    d.prepare('INSERT INTO event_inventory (event_id, sku, allocated) VALUES (?,?,?) ON CONFLICT(event_id, sku) DO UPDATE SET allocated = excluded.allocated').run(id, sku, target);
+    audit(d, asStaff(actor), 'stock.allocate', 'sku', null, { sku, from: inv.allocated, to: target }, id); signal('stock', id);
+    return availabilityMap(d, id).get(sku);
+  });
+}
+export function closeEvent(id, actor, { force = false } = {}) {
+  return tx((d) => {
+    const ev = mustEvent(d, id); if (ev.status !== 'open') throw new EventError('bad_state', 'L’événement n’est pas ouvert');
+    if (d.prepare("SELECT 1 FROM reservations WHERE event_id = ? AND pay_state = 'in_progress'").get(id)) throw new EventError('cashin_in_progress', 'Un encaissement est en cours : confirmez-le ou annulez-le à la caisse avant de clôturer (même en forçant)');
+    if (d.prepare('SELECT 1 FROM reservations WHERE event_id = ? AND restock_pending = 1').get(id)) throw new EventError('restock_pending', 'Un remboursement attend son contrôle physique : remettez les articles en stock ou constatez l’écart avant de clôturer');
+    const active = d.prepare("SELECT * FROM reservations WHERE event_id = ? AND state = 'active'").all(id);
+    if (active.length && !force) throw new EventError('active_reservations', `${active.length} réservation(s) active(s) : résolvez-les ou forcez la clôture`, { details: { count: active.length } });
+    for (const r of active) finishReservation(d, r, 'cancelled', nowMs(), asStaff(actor), 'clôture de l’événement');
+    const returned = [];
+    for (const i of d.prepare('SELECT sku, allocated, sold FROM event_inventory WHERE event_id = ?').all(id)) {
+      const left = i.allocated - i.sold;
+      if (left > 0 && ev.mode === 'live') {
+        d.prepare('UPDATE produits SET stock = stock + ? WHERE ref = ?').run(left, i.sku);
+        d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) SELECT slug, ?, stock, ?, ?, ? FROM produits WHERE ref = ?').run(left, 'retour événement', ev.slug, new Date().toISOString(), i.sku);
+        d.prepare('UPDATE event_inventory SET returned_to_web = ? WHERE event_id = ? AND sku = ?').run(left, id, i.sku);
+        returned.push({ sku: i.sku, qty: left });
+      }
+    }
+    d.prepare("UPDATE events SET status = 'closed', closed_at = ? WHERE id = ?").run(nowMs(), id);
+    audit(d, asStaff(actor), 'event.close', 'event', id, { returned: returned.length, forced: force }, id); signal('event', id);
+    return { returned };
+  });
+}
+/** Répétition générale : efface toutes les données de test (le stock réel n'a jamais été touché) */
+export function resetRehearsal(id, actor) {
+  return tx((d) => {
+    const ev = mustEvent(d, id); if (ev.mode !== 'rehearsal') throw new EventError('not_rehearsal', 'Réservé aux répétitions');
+    d.prepare('DELETE FROM payments WHERE reservation_id IN (SELECT id FROM reservations WHERE event_id = ?)').run(id);
+    d.prepare('DELETE FROM reservation_items WHERE reservation_id IN (SELECT id FROM reservations WHERE event_id = ?)').run(id);
+    d.prepare('DELETE FROM reservations WHERE event_id = ?').run(id);
+    d.prepare('UPDATE event_inventory SET sold = 0 WHERE event_id = ?').run(id);
+    audit(d, asStaff(actor), 'rehearsal.reset', 'event', id, null, id); signal('event', id);
+    return true;
+  });
+}
+
+// ------------------------------------------------------------------ catalogue de l'événement (côté public)
+/** Photos « provisoires » : jamais montrées en mode réel (pas d'images fictives pour des produits réels) ; visibles en répétition */
+export const showProvisionalImages = (ev) => { const m = process.env.EVENT_PROVISIONAL_IMAGES || 'auto'; return m === 'show' || (m === 'auto' && ev?.mode === 'rehearsal'); };
+/** Révision du catalogue : change si la liste des créations, un prix, une photo ou l'état de l'événement change → le client recharge alors le catalogue complet */
+const revOf = (ev, rows) => createHash('sha1').update(JSON.stringify([ev?.id ?? null, ev?.status ?? null, ev?.mode ?? null, rows])).digest('hex').slice(0, 12);
+/** Disponibilités seules (≈ 1 Ko) : interrogées toutes les 15 s par les invitées, à la place du catalogue complet */
+export function availability() {
+  const d = getDb(); const ev = currentEvent(d);
+  if (!ev || ev.status === 'draft') return { event: publicEvent(ev), available: {}, rev: revOf(ev, []) };
+  expireDue();
+  const av = availabilityMap(d, ev.id); const hide = (p) => p.provisoire && !showProvisionalImages(ev);
+  const rows = d.prepare('SELECT ref, prix, images, provisoire FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all().filter((p) => (av.get(p.ref)?.allocated || 0) > 0).map((p) => [p.ref, cents(p.prix), hide(p) ? 0 : (imgOf(p) ? 1 : 0)]);
+  const available = {}; for (const [sku] of rows) available[sku] = av.get(sku).available;
+  return { event: publicEvent(ev), available, rev: revOf(ev, rows) };
+}
+export function eventCatalogue(showProvisional) {
+  const d = getDb(); const ev = currentEvent(d);
+  if (!ev || ev.status === 'draft') return { products: [], event: publicEvent(ev), rev: revOf(ev, []) };
+  const av = availabilityMap(d, ev.id);
+  const rows = d.prepare('SELECT ref, slug, nom, collection, type, prix, images, provisoire, couleurs, matiere, pierre, description FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all();
+  const products = [];
+  for (const p of rows) {
+    const a = av.get(p.ref); if (!a || a.allocated === 0) continue;
+    const hide = p.provisoire && !showProvisional;
+    products.push({ sku: p.ref, slug: p.slug, nom: p.nom, collection: p.collection, type: p.type, priceCents: cents(p.prix), matiere: p.matiere, pierre: p.pierre, description: p.description,
+      image: hide ? null : imgOf(p), available: a.available });
+  }
+  return { products, event: publicEvent(ev), rev: revOf(ev, products.map((p) => [p.sku, p.priceCents, p.image ? 1 : 0])) };
+}
+
+// ------------------------------------------------------------------ réservations
+const NAME_RE = /^[\p{L}][\p{L}\p{M}'’.\- ]{0,39}$/u;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const cleanTxt = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+const IDEM_RE = /^[A-Za-z0-9_-]{16,64}$/;
+const deriveToken = (idemKey, salt) => createHmac('sha256', config.sessionSecret).update(`mg-pass|${idemKey}|${salt}`).digest('base64url');
+const tokenHash = (t) => sha(`tok|${t}`);
+
+function finishReservation(d, r, newState, t, actor, reason) {
+  const prep = r.prep_state === 'pending' ? 'returned' : (['preparing', 'ready'].includes(r.prep_state) ? 'return_required' : r.prep_state);
+  d.prepare('UPDATE reservations SET state = ?, prep_state = ?, ended_at = ?, lock_until = NULL, version = version + 1 WHERE id = ?').run(newState, prep, t, r.id);
+  if (r.pay_state === 'in_progress') d.prepare("UPDATE payments SET status = 'failed', note = COALESCE(note, ?) WHERE reservation_id = ? AND status = 'in_progress'").run(reason || newState, r.id);
+  if (r.pay_state === 'in_progress') d.prepare("UPDATE reservations SET pay_state = 'failed' WHERE id = ?").run(r.id);
+  audit(d, actor, `reservation.${newState}`, 'reservation', r.id, { reason: reason || null, ref: r.ref, prep }, r.event_id);
+  signal(prep === 'return_required' ? 'return_required' : 'reservation', r.id);
+}
+/** Libère les réservations échues (horloge serveur). Ne touche jamais à un encaissement en cours ni à un verrou de consultation actif. */
+export function expireInTx(d, t = nowMs()) {
+  const due = d.prepare(`SELECT * FROM reservations WHERE state = 'active' AND expires_at <= ? AND pay_state <> 'in_progress' AND (lock_until IS NULL OR lock_until <= ?)`).all(t, t);
+  for (const r of due) finishReservation(d, r, 'expired', t, SYSTEM, 'délai de réservation écoulé');
+  return due.length;
+}
+export const expireDue = () => tx((d) => expireInTx(d));
+
+export function createReservation(input) {
+  return tx((d) => {
+    const t = nowMs(); expireInTx(d, t);
+    const ev = currentEvent(d); const ph = phase(ev, t);
+    if (!ev || ph === 'none' || ph === 'draft') throw new EventError('no_event', 'Aucun événement ouvert', { status: 404 });
+    if (ph === 'before') throw new EventError('not_started', 'La vente privée n’a pas encore commencé', { status: 403 });
+    if (ph === 'closed') throw new EventError('closed', 'La vente privée est terminée', { status: 403 });
+    const firstName = String(input.firstName || '').replace(/\s+/g, ' ').trim();
+    if (!NAME_RE.test(firstName)) throw new EventError('invalid_name', 'Prénom requis', { status: 422 });
+    const timing = TIMINGS.includes(input.timing) ? input.timing : 'later';
+    if (timing === 'help' && !ev.help_option) throw new EventError('invalid_timing', 'Option indisponible', { status: 422 });
+    const method = METHODS.includes(input.method) ? input.method : 'cash';   // espace réservé : le moyen de paiement RÉEL est choisi à la caisse, jamais présélectionné
+    const lastName = cleanTxt(input.lastName, 40), email = cleanTxt(input.email, 120).toLowerCase(), phone = cleanTxt(input.phone, 30);
+    if (input.requireContact || lastName) { if (!NAME_RE.test(lastName)) throw new EventError('invalid_last_name', 'Nom requis', { status: 422 }); }
+    if (input.requireContact || email) { if (!EMAIL_RE.test(email)) throw new EventError('invalid_email', 'E-mail invalide', { status: 422 }); }
+    if (input.requireContact || phone) { if (phone.replace(/\D/g, '').length < 9) throw new EventError('invalid_phone', 'Téléphone requis', { status: 422 }); }
+    if (!IDEM_RE.test(String(input.idemKey || ''))) throw new EventError('invalid_idem', 'Clé d’idempotence invalide', { status: 422 });
+    const merged = new Map();
+    for (const it of Array.isArray(input.items) ? input.items : []) {
+      const q = Math.floor(Number(it.qty)); if (!it.sku || !(q >= 1)) continue;
+      if (q > 10) throw new EventError('invalid_quantity', 'Quantité maximale : 10 paires par création', { status: 422 });   // jamais de troncature silencieuse
+      merged.set(it.sku, (merged.get(it.sku) || 0) + q);
+    }
+    if (!merged.size || merged.size > 20) throw new EventError('empty_selection', 'Sélection vide', { status: 422 });
+    const fingerprint = sha(JSON.stringify([norm(firstName), norm(lastName), email, phone.replace(/\D/g, ''), timing, method, [...merged.entries()].sort()]));
+
+    // double clic / nouvel envoi : même réservation, jamais une seconde
+    const same = d.prepare('SELECT * FROM reservations WHERE idem_key = ?').get(input.idemKey);
+    if (same) {
+      if (same.idem_fingerprint !== fingerprint) throw new EventError('idempotency_conflict', 'Cette clé a déjà servi pour une autre sélection', { status: 409 });
+      return { reservationId: same.id, token: deriveToken(input.idemKey, same.token_salt), replay: true };
+    }
+    const av = availabilityMap(d, ev.id); const lines = []; const unavailable = [];
+    for (const [sku, qty] of merged) {
+      const p = productBySku(d, sku); const a = av.get(sku);
+      if (!p || !p.actif || !a) { unavailable.push({ sku, name: p?.nom || sku, requested: qty, available: 0 }); continue; }
+      if (a.available < qty) { unavailable.push({ sku, name: p.nom, requested: qty, available: a.available }); continue; }
+      lines.push({ sku, name: p.nom, collection: p.collection, unit: cents(p.prix), qty, image: p.provisoire && !showProvisionalImages(ev) ? null : imgOf(p) });
+    }
+    if (unavailable.length) throw new EventError('unavailable', 'La disponibilité de certaines créations a changé', { status: 409, details: { unavailable } });   // aucune réservation partielle
+    const total = lines.reduce((s, l) => s + l.unit * l.qty, 0);
+    const seq = (d.prepare('SELECT COALESCE(MAX(seq), 0) AS m FROM reservations WHERE event_id = ?').get(ev.id).m) + 1;
+    const ref = `R-${String(seq).padStart(3, '0')}`;
+    const salt = randomBytes(16).toString('hex');   // aléa cryptographique : le jeton du pass est imprévisible
+    const token = deriveToken(input.idemKey, salt);
+    const res = d.prepare(`INSERT INTO reservations (event_id, seq, ref, first_name, first_name_norm, timing, payment_method_planned, help_requested, total_cents, created_at, expires_at, token_hash, token_salt, idem_key, idem_fingerprint)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ev.id, seq, ref, firstName, norm(firstName), timing, method, timing === 'help' ? 1 : 0, total, t, t + ev.hold_minutes * 60000, tokenHash(token), salt, input.idemKey, fingerprint);
+    const id = Number(res.lastInsertRowid);
+    for (const l of lines) d.prepare('INSERT INTO reservation_items (reservation_id, sku, name, collection, unit_cents, qty, image) VALUES (?,?,?,?,?,?,?)').run(id, l.sku, l.name, l.collection, l.unit, l.qty, l.image);
+    d.prepare('UPDATE reservations SET last_name = ?, last_name_norm = ?, email = ?, phone = ? WHERE id = ?').run(lastName || null, lastName ? norm(lastName) : null, email || null, phone || null, id);
+    audit(d, { type: 'customer', name: firstName }, 'reservation.create', 'reservation', id, { ref, totalCents: total, lines: lines.length, timing, method: input.method }, ev.id);
+    signal('new_reservation', id);
+    return { reservationId: id, token, replay: false };
+  });
+}
+
+// ------------------------------------------------------------------ vues
+function itemsOf(d, ids) {
+  const m = new Map(); if (!ids.length) return m;
+  for (const i of d.prepare(`SELECT reservation_id, sku, name, collection, unit_cents, qty, image FROM reservation_items WHERE reservation_id IN (${ids.map(() => '?').join(',')}) ORDER BY id`).all(...ids)) {
+    if (!m.has(i.reservation_id)) m.set(i.reservation_id, []);
+    m.get(i.reservation_id).push({ sku: i.sku, name: i.name, collection: i.collection, unitCents: i.unit_cents, qty: i.qty, image: i.image });
+  }
+  return m;
+}
+export function staffView(r, items, ev, t = nowMs()) {
+  const pay = ['paid', 'refunded'].includes(r.pay_state)
+    ? getDb().prepare("SELECT method, amount_cents, confirmed_at, reference, operator_name, source FROM payments WHERE reservation_id = ? AND status IN ('paid','refunded') ORDER BY id DESC LIMIT 1").get(r.id) : null;
+  return { payment: pay ? { method: pay.method, amountCents: pay.amount_cents, at: pay.confirmed_at, reference: pay.reference, operator: pay.operator_name, source: pay.source } : null, id: r.id, ref: r.ref, firstName: r.first_name, lastName: r.last_name || '', email: r.email || '', phone: r.phone || '', readyAt: r.created_at + (ev?.ready_minutes ?? 10) * 60000, readyNotifiedAt: r.ready_notified_at || null, invoiceNo: r.invoice_no || null, invoiceSentAt: r.invoice_sent_at || null, scannedAt: r.scanned_at || null, timing: r.timing, helpRequested: !!r.help_requested, plannedMethod: r.payment_method_planned, totalCents: r.total_cents,
+    state: r.state, prepState: r.prep_state, payState: r.pay_state, handoverState: r.handover_state, source: r.source, pickupLocation: r.pickup_location, claimedByName: r.claimed_by_name,
+    createdAt: r.created_at, expiresAt: r.expires_at, remainingMs: r.expires_at - t, extendedCount: r.extended_count, maxExtensions: ev?.max_extensions ?? 0, extensionMinutes: ev?.extension_minutes ?? 0,
+    lockUntil: r.lock_until, cashinStartedAt: r.cashin_started_at, paidAt: r.paid_at, handedOverAt: r.handed_over_at, restockPending: !!r.restock_pending, version: r.version, items: items || [], serverNow: t };
+}
+const payOf = (d, id) => d.prepare("SELECT method, amount_cents, confirmed_at, reference FROM payments WHERE reservation_id = ? AND status IN ('paid','refunded') ORDER BY id DESC LIMIT 1").get(id);
+/** Ce que la cliente voit : jamais la référence interne, jamais l'emplacement du paquet */
+export function customerView(d, r, ev, t = nowMs()) {
+  const items = itemsOf(d, [r.id]).get(r.id) || [];
+  const readyAt = r.created_at + (ev?.ready_minutes ?? 10) * 60000;
+  let display;
+  if (r.state === 'expired') display = 'expired';
+  else if (r.state === 'cancelled') display = 'cancelled';
+  else if (r.pay_state === 'refunded') display = 'refunded';
+  else if (r.handover_state === 'handed_over') display = 'handed_over';
+  else if (r.pay_state === 'paid') display = r.prep_state === 'ready' ? 'paid_ready' : 'paid';
+  else if (r.pay_state === 'in_progress') display = 'in_progress';
+  else display = (r.prep_state === 'ready' || (t >= readyAt && r.prep_state !== 'return_required')) ? 'ready' : r.prep_state === 'preparing' ? 'preparing' : 'reserved';   // « prêt » dès l'échéance (10 min), ou plus tôt si la préparation l'a marqué
+  const pay = payOf(d, r.id);
+  return { firstName: r.first_name, display, items: items.map((i) => ({ sku: i.sku, name: i.name, qty: i.qty, unitCents: i.unitCents, image: i.image })), totalCents: r.total_cents, plannedMethod: r.payment_method_planned, timing: r.timing,
+    createdAt: r.created_at, readyAt, readyMinutes: ev?.ready_minutes ?? 10, holdMinutes: ev?.hold_minutes ?? 45, expiresAt: r.expires_at, reminderAt: r.created_at + (ev?.reminder_minutes ?? 35) * 60000, state: r.state, prepState: ['preparing', 'ready'].includes(r.prep_state) ? r.prep_state : 'pending', payState: r.pay_state, handoverState: r.handover_state,
+    paid: pay ? { amountCents: pay.amount_cents, method: pay.method, at: pay.confirmed_at } : null, serverNow: t, event: publicEvent(ev, t) };
+}
+export function getPass(token) {
+  if (!token || typeof token !== 'string' || token.length < 20 || token.length > 120) throw new EventError('unknown_pass', 'Pass introuvable', { status: 404 });
+  return tx((d) => {
+    expireInTx(d);
+    const r = d.prepare('SELECT * FROM reservations WHERE token_hash = ?').get(tokenHash(token));
+    if (!r) throw new EventError('unknown_pass', 'Pass introuvable', { status: 404 });
+    return customerView(d, r, eventRow(d, r.event_id));
+  });
+}
+/** La cliente peut libérer sa sélection tant que rien n'est encaissé */
+export function customerCancel(token) {
+  return tx((d) => {
+    const t = nowMs(); expireInTx(d, t);
+    const r = d.prepare('SELECT * FROM reservations WHERE token_hash = ?').get(tokenHash(String(token || '')));
+    if (!r) throw new EventError('unknown_pass', 'Pass introuvable', { status: 404 });
+    if (r.state !== 'active' || r.pay_state !== 'unpaid') throw new EventError('not_cancellable', 'Cette réservation ne peut plus être annulée ici', { status: 409 });
+    finishReservation(d, r, 'cancelled', t, { type: 'customer', name: r.first_name }, 'annulée par la cliente');
+    return customerView(d, d.prepare('SELECT * FROM reservations WHERE id = ?').get(r.id), eventRow(d, r.event_id), t);
+  });
+}
+
+// ------------------------------------------------------------------ file de préparation
+export function listQueue(eventId = null) {
+  return tx((d) => {
+    const t = nowMs(); expireInTx(d, t);
+    const ev = eventId ? eventRow(d, eventId) : currentEvent(d); if (!ev) return { event: publicEvent(null), reservations: [] };
+    const rows = d.prepare(`SELECT * FROM reservations WHERE event_id = ? AND (prep_state = 'return_required' OR (state IN ('active','consumed') AND handover_state = 'pending' AND pay_state <> 'refunded')) AND source = 'customer'`).all(ev.id);
+    const items = itemsOf(d, rows.map((r) => r.id));
+    const prio = (r) => (r.prep_state === 'return_required' ? 0 : r.prep_state === 'ready' ? 90 : (r.expires_at - t < 600000 ? 5 : 10) + (r.timing === 'now' ? 0 : r.timing === 'help' ? 1 : 4));
+    rows.sort((a, b) => prio(a) - prio(b) || a.expires_at - b.expires_at || a.id - b.id);
+    return { event: publicEvent(ev, t), zones: JSON.parse(ev.pickup_zones || '[]'), reservations: rows.map((r) => staffView(r, items.get(r.id), ev, t)) };
+  });
+}
+export function claim(id, actor) {
+  return tx((d) => {
+    const t = nowMs(); expireInTx(d, t);
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    const u = d.prepare("UPDATE reservations SET prep_state = 'preparing', claimed_by = ?, claimed_by_name = ?, version = version + 1 WHERE id = ? AND prep_state = 'pending' AND state IN ('active','consumed')").run(actor.id, actor.display_name, id);
+    if (!u.changes) throw new EventError('already_claimed', r.prep_state === 'preparing' ? `Déjà prise en charge par ${r.claimed_by_name || 'un collègue'}` : 'Cette réservation ne peut plus être prise en charge', { details: { prepState: r.prep_state, claimedByName: r.claimed_by_name } });
+    audit(d, asStaff(actor), 'prep.claim', 'reservation', id, { ref: r.ref }, r.event_id); signal('reservation', id);
+    return staffView(d.prepare('SELECT * FROM reservations WHERE id = ?').get(id), itemsOf(d, [id]).get(id), eventRow(d, r.event_id), t);
+  });
+}
+export function markReady(id, location, actor) {
+  return tx((d) => {
+    const t = nowMs(); expireInTx(d, t);
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    const loc = String(location || '').trim().slice(0, 40); if (!loc) throw new EventError('location_required', 'Indiquez la zone de retrait', { status: 422 });
+    if (r.prep_state !== 'preparing') throw new EventError('bad_prep_state', 'Le paquet doit d’abord être en préparation');
+    if (!['active', 'consumed'].includes(r.state)) throw new EventError('not_active', 'La réservation n’est plus valide');
+    d.prepare("UPDATE reservations SET prep_state = 'ready', pickup_location = ?, version = version + 1 WHERE id = ?").run(loc, id);
+    audit(d, asStaff(actor), 'prep.ready', 'reservation', id, { ref: r.ref, location: loc }, r.event_id); signal('ready', id);
+    return staffView(d.prepare('SELECT * FROM reservations WHERE id = ?').get(id), itemsOf(d, [id]).get(id), eventRow(d, r.event_id), t);
+  });
+}
+export function unmarkReady(id, actor) {
+  return tx((d) => {
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r || r.prep_state !== 'ready' || r.handover_state === 'handed_over') throw new EventError('bad_prep_state', 'Action impossible');
+    d.prepare("UPDATE reservations SET prep_state = 'preparing', pickup_location = NULL, version = version + 1 WHERE id = ?").run(id);
+    audit(d, asStaff(actor), 'prep.unready', 'reservation', id, { ref: r.ref }, r.event_id); signal('reservation', id);
+    return true;
+  });
+}
+export function returnToStock(id, actor) {
+  return tx((d) => {
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+    const u = d.prepare("UPDATE reservations SET prep_state = 'returned', pickup_location = NULL, version = version + 1 WHERE id = ? AND prep_state = 'return_required'").run(id);
+    if (!r || !u.changes) throw new EventError('bad_prep_state', 'Ce paquet n’est pas à remettre en stock');
+    audit(d, asStaff(actor), 'prep.returned', 'reservation', id, { ref: r.ref }, r.event_id); signal('reservation', id);
+    return true;
+  });
+}
+
+// ------------------------------------------------------------------ caisse
+const VERROU_SCAN_MS = 120000;
+export function resolve({ token, id }, actor) {
+  return tx((d) => {
+    const t = nowMs(); expireInTx(d, t);
+    const r = token ? d.prepare('SELECT * FROM reservations WHERE token_hash = ?').get(tokenHash(String(token))) : d.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+    if (!r) throw new EventError('unknown_pass', 'Pass inconnu', { status: 404 });
+    if (r.state === 'active') d.prepare('UPDATE reservations SET lock_until = ? WHERE id = ?').run(t + VERROU_SCAN_MS, r.id);   // évite l'expiration en pleine manipulation
+    audit(d, asStaff(actor), 'scan', 'reservation', r.id, { by: token ? 'qr' : 'search' }, r.event_id);
+    const fresh = d.prepare('SELECT * FROM reservations WHERE id = ?').get(r.id);
+    return staffView(fresh, itemsOf(d, [r.id]).get(r.id), eventRow(d, r.event_id), t);
+  });
+}
+/** Lecture simple d'une réservation (actualisation de l'écran) : ne pose aucun verrou et n'écrit pas au journal */
+export function getStaffView(id) {
+  return tx((d) => {
+    const t = nowMs(); expireInTx(d, t);
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id)); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    return staffView(r, itemsOf(d, [r.id]).get(r.id), eventRow(d, r.event_id), t);
+  });
+}
+export function searchReservations(q, actor) {
+  return tx((d) => {
+    const t = nowMs(); expireInTx(d, t);
+    const ev = currentEvent(d); if (!ev) return [];
+    const s = String(q || '').trim(); if (!s) return [];
+    const ref = /^r-?(\d{1,4})$/i.exec(s);
+    const rows = ref ? d.prepare('SELECT * FROM reservations WHERE event_id = ? AND seq = ?').all(ev.id, Number(ref[1]))
+      : d.prepare("SELECT * FROM reservations WHERE event_id = ? AND (first_name_norm LIKE ? OR last_name_norm LIKE ? OR (first_name_norm || ' ' || COALESCE(last_name_norm, '')) LIKE ? OR (COALESCE(last_name_norm, '') || ' ' || first_name_norm) LIKE ?) ORDER BY created_at DESC LIMIT 20").all(ev.id, `%${norm(s)}%`, `%${norm(s)}%`, `%${norm(s)}%`, `%${norm(s)}%`);
+    const items = itemsOf(d, rows.map((r) => r.id));
+    return rows.map((r) => staffView(r, items.get(r.id), ev, t));
+  });
+}
+export function startCashin(id, actor) {
+  return tx((d) => {
+    const t = nowMs(); expireInTx(d, t);
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    if (r.state === 'expired') throw new EventError('expired', 'Réservation expirée : une nouvelle réservation valide est nécessaire avant tout encaissement');
+    if (r.state !== 'active') throw new EventError('not_active', 'Cette réservation n’est plus active');
+    if (r.pay_state === 'paid') throw new EventError('already_paid', 'Déjà payée');
+    if (r.pay_state !== 'in_progress') {
+      d.prepare("UPDATE reservations SET pay_state = 'in_progress', cashin_started_at = ?, lock_until = NULL, version = version + 1 WHERE id = ?").run(t, id);
+      d.prepare("INSERT INTO payments (reservation_id, method, amount_cents, status, operator_id, operator_name, started_at) VALUES (?,?,?,?,?,?,?)").run(id, r.payment_method_planned, r.total_cents, 'in_progress', actor.id, actor.display_name, t);
+      audit(d, asStaff(actor), 'cashin.start', 'reservation', id, { ref: r.ref, totalCents: r.total_cents }, r.event_id); signal('cashin', id);
+    }
+    return staffView(d.prepare('SELECT * FROM reservations WHERE id = ?').get(id), itemsOf(d, [id]).get(id), eventRow(d, r.event_id), t);
+  });
+}
+export function confirmPayment({ id, method, amountCents, reference, idemKey }, actor) {
+  return tx((d) => {
+    const t = nowMs();
+    if (!METHODS.includes(method)) throw new EventError('invalid_method', 'Moyen de paiement requis', { status: 422 });
+    if (!IDEM_RE.test(String(idemKey || ''))) throw new EventError('invalid_idem', 'Clé d’idempotence invalide', { status: 422 });
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    const dup = d.prepare('SELECT * FROM payments WHERE idem_key = ?').get(idemKey);
+    if (dup) { if (dup.reservation_id !== id) throw new EventError('idempotency_conflict', 'Clé déjà utilisée'); return { replay: true, soldOut: [], reservation: staffView(r, itemsOf(d, [id]).get(id), eventRow(d, r.event_id), t) }; }
+    if (r.pay_state === 'paid') throw new EventError('already_paid', 'Déjà payée : aucun second encaissement');
+    if (r.state !== 'active') throw new EventError(r.state === 'expired' ? 'expired' : 'not_active', 'Réservation non valide : encaissement impossible');
+    if (r.pay_state !== 'in_progress') throw new EventError('not_in_progress', 'Commencez d’abord l’encaissement');
+    if (Number(amountCents) !== r.total_cents) throw new EventError('amount_mismatch', `Le montant confirmé doit être exactement ${(r.total_cents / 100).toFixed(2)} CHF`, { status: 422 });
+    const items = itemsOf(d, [id]).get(id) || []; const soldOut = []; const evRow = eventRow(d, r.event_id);
+    for (const i of items) {
+      if (evRow.stock_mode === 'shared') {            // stock LIÉ : la vente baisse directement le stock de la boutique en ligne (même source de vérité)
+        const u = d.prepare('UPDATE produits SET stock = stock - ?, updated_at = ? WHERE ref = ? AND stock >= ?').run(i.qty, new Date().toISOString(), i.sku, i.qty);
+        if (!u.changes) throw new EventError('stock_inconsistent', `Stock physique insuffisant pour ${i.name} : contrôle manuel requis`, { status: 500 });
+        d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) SELECT slug, ?, stock, ?, ?, ? FROM produits WHERE ref = ?').run(-i.qty, 'vente privée', `${evRow.slug}:${r.ref}`, new Date().toISOString(), i.sku);
+        if (d.prepare('SELECT stock FROM produits WHERE ref = ?').get(i.sku).stock === 0) soldOut.push(i.sku);
+        continue;
+      }
+      const u = d.prepare('UPDATE event_inventory SET sold = sold + ? WHERE event_id = ? AND sku = ? AND allocated - sold >= ?').run(i.qty, r.event_id, i.sku, i.qty);
+      if (!u.changes) throw new EventError('stock_inconsistent', `Stock physique insuffisant pour ${i.name} : contrôle manuel requis`, { status: 500 });
+      const inv = d.prepare('SELECT allocated - sold AS physical FROM event_inventory WHERE event_id = ? AND sku = ?').get(r.event_id, i.sku);
+      if (inv.physical === 0) soldOut.push(i.sku);
+    }
+    d.prepare("UPDATE payments SET method = ?, status = 'paid', reference = ?, idem_key = ?, operator_id = ?, operator_name = ?, confirmed_at = ? WHERE reservation_id = ? AND status = 'in_progress'")
+      .run(method, reference ? String(reference).slice(0, 60) : null, idemKey, actor.id, actor.display_name, t, id);
+    d.prepare("UPDATE reservations SET pay_state = 'paid', state = 'consumed', paid_at = ?, lock_until = NULL, version = version + 1 WHERE id = ?").run(t, id);
+    audit(d, asStaff(actor), 'payment.confirm', 'reservation', id, { ref: r.ref, method, amountCents: r.total_cents }, r.event_id); signal('paid', id);
+    return { replay: false, soldOut, reservation: staffView(d.prepare('SELECT * FROM reservations WHERE id = ?').get(id), items, eventRow(d, r.event_id), t) };
+  });
+}
+export function failPayment(id, reason, actor) {
+  return tx((d) => {
+    const t = nowMs(); const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+    if (!r || r.pay_state !== 'in_progress') throw new EventError('not_in_progress', 'Aucun encaissement en cours');
+    d.prepare("UPDATE payments SET status = 'failed', note = ?, confirmed_at = ? WHERE reservation_id = ? AND status = 'in_progress'").run(String(reason || 'échec confirmé').slice(0, 120), t, id);
+    audit(d, asStaff(actor), 'payment.failed', 'reservation', id, { ref: r.ref, reason }, r.event_id);
+    if (r.expires_at > t) d.prepare("UPDATE reservations SET pay_state = 'unpaid', cashin_started_at = NULL, version = version + 1 WHERE id = ?").run(id);   // retour à la réservation si encore valide
+    else { d.prepare("UPDATE reservations SET pay_state = 'unpaid' WHERE id = ?").run(id); finishReservation(d, { ...r, pay_state: 'unpaid' }, 'expired', t, asStaff(actor), 'échec de paiement après échéance'); }
+    signal('reservation', id);
+    return staffView(d.prepare('SELECT * FROM reservations WHERE id = ?').get(id), itemsOf(d, [id]).get(id), eventRow(d, r.event_id), t);
+  });
+}
+export function handover(id, actor) {
+  return tx((d) => {
+    const t = nowMs(); const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    if (r.handover_state === 'handed_over') throw new EventError('already_handed_over', 'Déjà remise : aucune seconde remise');
+    if (r.pay_state !== 'paid') throw new EventError('not_paid', 'Paiement non confirmé');
+    if (r.prep_state !== 'ready') throw new EventError('not_ready', 'Le paquet n’est pas prêt');
+    const u = d.prepare("UPDATE reservations SET handover_state = 'handed_over', handed_over_at = ?, version = version + 1 WHERE id = ? AND handover_state = 'pending'").run(t, id);
+    if (!u.changes) throw new EventError('already_handed_over', 'Déjà remise');
+    audit(d, asStaff(actor), 'handover', 'reservation', id, { ref: r.ref }, r.event_id); signal('handover', id);
+    return staffView(d.prepare('SELECT * FROM reservations WHERE id = ?').get(id), itemsOf(d, [id]).get(id), eventRow(d, r.event_id), t);
+  });
+}
+export function extend(id, actor) {
+  return tx((d) => {
+    const t = nowMs(); expireInTx(d, t);
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    const ev = eventRow(d, r.event_id);
+    if (r.state !== 'active') throw new EventError('not_active', 'Seule une réservation active peut être prolongée');
+    if (r.extended_count >= ev.max_extensions) throw new EventError('extension_used', 'La prolongation a déjà été accordée');
+    d.prepare('UPDATE reservations SET expires_at = expires_at + ?, extended_count = extended_count + 1, version = version + 1 WHERE id = ?').run(ev.extension_minutes * 60000, id);
+    audit(d, asStaff(actor), 'reservation.extend', 'reservation', id, { ref: r.ref, minutes: ev.extension_minutes }, r.event_id); signal('reservation', id);
+    return staffView(d.prepare('SELECT * FROM reservations WHERE id = ?').get(id), itemsOf(d, [id]).get(id), ev, t);
+  });
+}
+
+// ------------------------------------------------------------------ administration
+export function cancelReservation(id, reason, actor, { force = false } = {}) {
+  return tx((d) => {
+    const t = nowMs(); const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    if (r.pay_state === 'paid') throw new EventError('use_refund', 'Réservation payée : utilisez la procédure de remboursement');
+    if (r.state !== 'active') throw new EventError('not_active', 'Réservation déjà terminée');
+    if (r.pay_state === 'in_progress' && !force) throw new EventError('cashin_in_progress', 'Encaissement en cours : vérifiez d’abord le paiement (ou forcez)');
+    finishReservation(d, r, 'cancelled', t, asStaff(actor), String(reason || 'annulation par l’administration').slice(0, 120));
+    return true;
+  });
+}
+/** Remboursement : le stock n'est PAS remis automatiquement (contrôle physique d'abord) */
+export function refund(id, reason, actor) {
+  return tx((d) => {
+    const t = nowMs(); const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+    if (!r || r.pay_state !== 'paid') throw new EventError('not_paid', 'Seule une réservation payée peut être remboursée');
+    d.prepare("UPDATE payments SET status = 'refunded', refunded_at = ?, note = ? WHERE reservation_id = ? AND status = 'paid'").run(t, String(reason || '').slice(0, 120), id);
+    // un paquet non encore remis ne doit plus l'être : « à déballer » s'il était préparé, sinon simplement retiré de la file
+    const prep = r.handover_state === 'handed_over' ? r.prep_state : (r.prep_state === 'pending' ? 'returned' : ['preparing', 'ready'].includes(r.prep_state) ? 'return_required' : r.prep_state);
+    d.prepare("UPDATE reservations SET pay_state = 'refunded', prep_state = ?, restock_pending = 1, version = version + 1 WHERE id = ?").run(prep, id);
+    audit(d, asStaff(actor), 'payment.refund', 'reservation', id, { ref: r.ref, reason }, r.event_id); signal(prep === 'return_required' && prep !== r.prep_state ? 'return_required' : 'reservation', id);
+    return true;
+  });
+}
+export function restockAfterRefund(id, actor) {
+  return tx((d) => {
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r || !r.restock_pending) throw new EventError('nothing_to_restock', 'Aucune remise en stock en attente');
+    const evRow = eventRow(d, r.event_id);
+    for (const i of itemsOf(d, [id]).get(id) || []) {
+      if (evRow.stock_mode === 'shared') {            // stock lié : les pièces reviennent dans le stock de la boutique (donc aussi à l'événement)
+        d.prepare('UPDATE produits SET stock = stock + ?, updated_at = ? WHERE ref = ?').run(i.qty, new Date().toISOString(), i.sku);
+        d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) SELECT slug, ?, stock, ?, ?, ? FROM produits WHERE ref = ?').run(i.qty, 'retour vente privée (contrôlé)', `${evRow.slug}:${r.ref}`, new Date().toISOString(), i.sku);
+      } else d.prepare('UPDATE event_inventory SET sold = MAX(0, sold - ?) WHERE event_id = ? AND sku = ?').run(i.qty, r.event_id, i.sku);
+    }
+    d.prepare('UPDATE reservations SET restock_pending = 0, version = version + 1 WHERE id = ?').run(id);
+    audit(d, asStaff(actor), 'stock.restock_after_refund', 'reservation', id, { ref: r.ref }, r.event_id); signal('stock', id);
+    return true;
+  });
+}
+/** Remboursement contrôlé : les articles ne reviennent PAS en stock (abîmés, non retournés…). L'écart est journalisé. */
+export function writeOffAfterRefund(id, note, actor) {
+  return tx((d) => {
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r || !r.restock_pending) throw new EventError('nothing_to_restock', 'Aucun contrôle de remise en stock en attente');
+    d.prepare('UPDATE reservations SET restock_pending = 0, version = version + 1 WHERE id = ?').run(id);
+    audit(d, asStaff(actor), 'stock.write_off_after_refund', 'reservation', id, { ref: r.ref, note: String(note || '').slice(0, 120) }, r.event_id); signal('stock', id);
+    return true;
+  });
+}
+/** Saisie de secours (papier) : à réconcilier avant la reprise du numérique */
+export function manualSale({ sku, qty, method, firstName, reference, note }, actor) {
+  return tx((d) => {
+    const t = nowMs(); const ev = currentEvent(d); if (!ev || ev.status !== 'open') throw new EventError('no_event', 'Aucun événement ouvert');
+    const p = productBySku(d, sku); const a = availabilityMap(d, ev.id).get(sku); const q = Math.floor(Number(qty));
+    if (!p || !a) throw new EventError('unknown_sku', 'SKU inconnu', { status: 404 });
+    if (!METHODS.includes(method)) throw new EventError('invalid_method', 'Moyen de paiement requis', { status: 422 });
+    if (!(q >= 1) || a.available < q) throw new EventError('unavailable', 'Quantité indisponible', { details: { available: a.available } });
+    const seq = (d.prepare('SELECT COALESCE(MAX(seq), 0) AS m FROM reservations WHERE event_id = ?').get(ev.id).m) + 1; const total = cents(p.prix) * q;
+    const fn = String(firstName || 'Vente de secours').slice(0, 40);
+    const res = d.prepare(`INSERT INTO reservations (event_id, seq, ref, first_name, first_name_norm, timing, payment_method_planned, total_cents, state, prep_state, pay_state, handover_state, source, created_at, expires_at, paid_at, handed_over_at, ended_at)
+      VALUES (?,?,?,?,?,?,?,?, 'consumed','returned','paid','handed_over','manual_backup', ?,?,?,?,?)`).run(ev.id, seq, `R-${String(seq).padStart(3, '0')}`, fn, norm(fn), 'later', method, total, t, t, t, t, t);
+    const id = Number(res.lastInsertRowid);
+    d.prepare('INSERT INTO reservation_items (reservation_id, sku, name, collection, unit_cents, qty, image) VALUES (?,?,?,?,?,?,?)').run(id, sku, p.nom, p.collection, cents(p.prix), q, p.provisoire && !showProvisionalImages(ev) ? null : imgOf(p));
+    d.prepare('INSERT INTO payments (reservation_id, method, amount_cents, status, operator_id, operator_name, reference, source, note, started_at, confirmed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(id, method, total, 'paid', actor.id, actor.display_name, reference || null, 'manual_backup', note || 'saisie de secours', t, t);
+    if (ev.stock_mode === 'shared') {
+      d.prepare('UPDATE produits SET stock = stock - ?, updated_at = ? WHERE ref = ? AND stock >= ?').run(q, new Date().toISOString(), sku, q);
+      d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) SELECT slug, ?, stock, ?, ?, ? FROM produits WHERE ref = ?').run(-q, 'vente privée (saisie de secours)', `${ev.slug}:${`R-${String(seq).padStart(3, '0')}`}`, new Date().toISOString(), sku);
+    } else d.prepare('UPDATE event_inventory SET sold = sold + ? WHERE event_id = ? AND sku = ?').run(q, ev.id, sku);
+    audit(d, asStaff(actor), 'manual_sale', 'reservation', id, { sku, qty: q, method, totalCents: total }, ev.id); signal('stock', id);
+    return id;
+  });
+}
+export function overview() {
+  return tx((d) => {
+    const t = nowMs(); expireInTx(d, t);
+    const ev = currentEvent(d); if (!ev) return { event: publicEvent(null), events: [] };
+    const av = availabilityMap(d, ev.id);
+    const names = new Map(d.prepare('SELECT ref, nom, stock FROM produits').all().map((p) => [p.ref, p]));
+    const stock = [...av.entries()].map(([sku, a]) => ({ sku, name: names.get(sku)?.nom || sku, webStock: names.get(sku)?.stock ?? 0, ...a })).sort((x, y) => x.sku.localeCompare(y.sku));
+    const counts = d.prepare('SELECT state, COUNT(*) AS n FROM reservations WHERE event_id = ? GROUP BY state').all(ev.id);
+    const rev = d.prepare(`SELECT p.method, SUM(p.amount_cents) AS cents, COUNT(*) AS n FROM payments p JOIN reservations r ON r.id = p.reservation_id WHERE r.event_id = ? AND p.status = 'paid' GROUP BY p.method`).all(ev.id);
+    const refunded = d.prepare(`SELECT COALESCE(SUM(p.amount_cents),0) AS cents, COUNT(*) AS n FROM payments p JOIN reservations r ON r.id = p.reservation_id WHERE r.event_id = ? AND p.status = 'refunded'`).get(ev.id);
+    const all = d.prepare('SELECT * FROM reservations WHERE event_id = ? ORDER BY id DESC LIMIT 300').all(ev.id);
+    const items = itemsOf(d, all.map((r) => r.id));
+    const alerts = [];
+    for (const r of all) {
+      if (r.pay_state === 'in_progress' && t - r.cashin_started_at > ev.cashin_alert_minutes * 60000) alerts.push({ type: 'cashin_long', id: r.id, ref: r.ref, firstName: r.first_name, minutes: Math.round((t - r.cashin_started_at) / 60000) });
+      if (r.prep_state === 'return_required') alerts.push({ type: 'return_required', id: r.id, ref: r.ref, firstName: r.first_name });
+      if (r.restock_pending) alerts.push({ type: 'restock_pending', id: r.id, ref: r.ref, firstName: r.first_name });
+    }
+    const events = d.prepare('SELECT id, name, slug, mode, stock_mode AS stockMode, status, starts_at AS startsAt, ends_at AS endsAt, venue, closed_at AS closedAt FROM events ORDER BY id').all();
+    const products = d.prepare('SELECT ref AS sku, nom AS name, collection, stock AS webStock, provisoire FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all();   // planification de l’allocation avant l’ouverture
+    return { events, products, event: publicEvent(ev, t), settings: { holdMinutes: ev.hold_minutes, reminderMinutes: ev.reminder_minutes, extensionMinutes: ev.extension_minutes, maxExtensions: ev.max_extensions, helpOption: !!ev.help_option, cashinAlertMinutes: ev.cashin_alert_minutes, pickupZones: JSON.parse(ev.pickup_zones), status: ev.status, mode: ev.mode, stockMode: ev.stock_mode },
+      stock, counts: Object.fromEntries(counts.map((c) => [c.state, c.n])), revenue: { byMethod: rev, totalCents: rev.reduce((s, x) => s + x.cents, 0), refunded }, alerts,
+      reservations: all.map((r) => staffView(r, items.get(r.id), ev, t)) };
+  });
+}
+
+// ------------------------------------------------------------------ exports, conservation des données
+const csvCell = (v) => { let s = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };   // neutralise les formules Excel
+export const toCsv = (rows) => '﻿' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
+const iso = (ms) => (ms ? new Date(ms).toISOString() : '');
+export function exportCsv(kind) {
+  const d = getDb(); const ev = currentEvent(d); if (!ev) return toCsv([['aucun événement']]);
+  if (kind === 'reservations') {
+    const rows = [['ref', 'prénom', 'créée', 'expire', 'réservation', 'préparation', 'paiement', 'remise', 'moyen prévu', 'total CHF', 'articles (SKU × qté)', 'zone', 'source']];
+    const all = d.prepare('SELECT * FROM reservations WHERE event_id = ? ORDER BY seq').all(ev.id); const items = itemsOf(d, all.map((r) => r.id));
+    for (const r of all) rows.push([r.ref, r.first_name, iso(r.created_at), iso(r.expires_at), r.state, r.prep_state, r.pay_state, r.handover_state, r.payment_method_planned, (r.total_cents / 100).toFixed(2), (items.get(r.id) || []).map((i) => `${i.sku}×${i.qty}`).join(' + '), r.pickup_location || '', r.source]);
+    return toCsv(rows);
+  }
+  if (kind === 'paiements') {
+    const rows = [['ref', 'prénom', 'moyen', 'montant CHF', 'statut', 'opérateur', 'référence transaction', 'confirmé', 'source']];
+    for (const p of d.prepare('SELECT p.*, r.ref, r.first_name FROM payments p JOIN reservations r ON r.id = p.reservation_id WHERE r.event_id = ? ORDER BY p.id').all(ev.id)) rows.push([p.ref, p.first_name, p.method, (p.amount_cents / 100).toFixed(2), p.status, p.operator_name, p.reference, iso(p.confirmed_at), p.source]);
+    return toCsv(rows);
+  }
+  if (kind === 'stock') {
+    const rows = [['SKU', 'création', 'allouées', 'vendues', 'réservées', 'physique', 'disponibles', 'retournées à la boutique']];
+    const names = new Map(d.prepare('SELECT ref, nom FROM produits').all().map((p) => [p.ref, p.nom])); const av = availabilityMap(d, ev.id);
+    const ret = new Map(d.prepare('SELECT sku, returned_to_web FROM event_inventory WHERE event_id = ?').all(ev.id).map((x) => [x.sku, x.returned_to_web]));
+    for (const [sku, a] of av) rows.push([sku, names.get(sku), a.allocated, a.sold, a.reserved, a.physical, a.available, ret.get(sku) || 0]);
+    return toCsv(rows);
+  }
+  if (kind === 'journal') {
+    const rows = [['date', 'acteur', 'type', 'action', 'entité', 'id', 'détails']];
+    for (const a of d.prepare('SELECT * FROM audit_log WHERE event_id = ? OR event_id IS NULL ORDER BY id').all(ev.id)) rows.push([iso(a.at), a.actor_name, a.actor_type, a.action, a.entity, a.entity_id, a.details]);
+    return toCsv(rows);
+  }
+  throw new EventError('unknown_export', 'Export inconnu', { status: 404 });
+}
+export function journal(limit = 200) {
+  const d = getDb(); const ev = currentEvent(d);
+  return d.prepare('SELECT at, actor_type, actor_name, action, entity, entity_id, details FROM audit_log WHERE event_id = ? OR event_id IS NULL ORDER BY id DESC LIMIT ?').all(ev?.id ?? -1, limit);
+}
+/** Supprime les jetons (les passes ne sont plus consultables) — à faire après la clôture */
+export function purgeTokens(eventId, actor) {
+  return tx((d) => {
+    const ev = mustEvent(d, eventId); if (ev.status !== 'closed') throw new EventError('bad_state', 'Clôturez d’abord l’événement');
+    const r = d.prepare('UPDATE reservations SET token_hash = NULL, token_salt = NULL, idem_key = NULL WHERE event_id = ?').run(eventId);
+    audit(d, actor ? asStaff(actor) : SYSTEM, 'privacy.purge_tokens', 'event', eventId, { count: r.changes }, eventId);
+    return r.changes;
+  });
+}
+/** Politique de conservation : remplace les prénoms des événements clôturés depuis plus de `days` jours */
+export function anonymizeOlderThan(days, actor) {
+  return tx((d) => {
+    const limit = nowMs() - Math.max(0, Number(days)) * 86400000;
+    const r = d.prepare("UPDATE reservations SET first_name = 'Anonyme', first_name_norm = '' WHERE event_id IN (SELECT id FROM events WHERE status = 'closed' AND closed_at < ?) AND first_name <> 'Anonyme'").run(limit);
+    d.prepare("UPDATE audit_log SET actor_name = 'Anonyme' WHERE actor_type = 'customer' AND actor_name <> 'Anonyme' AND event_id IN (SELECT id FROM events WHERE status = 'closed' AND closed_at < ?)").run(limit);
+    audit(d, actor ? asStaff(actor) : SYSTEM, 'privacy.anonymize', 'event', null, { days, count: r.changes });
+    return r.changes;
+  });
+}
+
+// ------------------------------------------------------------------ lien de stock boutique ↔ événement (chiffres seulement, aucune donnée personnelle)
+/** Vue en direct du stock partagé : ce que la boutique et l'événement voient, côte à côte (page « maquettes »). */
+export function stockLive() {
+  const d = getDb(); const ev = currentEvent(d); const open = ev && ev.status === 'open';
+  const rows = d.prepare('SELECT ref, slug, nom, stock FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all();
+  const av = open ? availabilityMap(d, ev.id) : null; const shared = open && ev.stock_mode === 'shared';
+  return {
+    at: nowMs(),
+    event: ev ? { name: ev.name, status: ev.status, mode: ev.mode, stockMode: ev.stock_mode, phase: phase(ev), startsAt: ev.starts_at } : null,
+    items: rows.map((r) => { const a = av?.get(r.ref); const retenu = shared ? (a?.reserved || 0) : 0;
+      return { sku: r.ref, slug: r.slug, nom: r.nom, stock: r.stock, retenu, vendu: a?.sold ?? 0, siteDisponible: Math.max(0, r.stock - retenu), eventDisponible: a ? a.available : null }; }),
+  };
+}
+
+
+// ------------------------------------------------------------------ parcours client : jeton du pass (recalculé pour les e-mails), scan d'un QR de commande, diffusion en direct
+/** Le jeton du pass est dérivé (jamais stocké en clair) : on le recalcule pour les liens des e-mails */
+export const tokenOf = (r) => deriveToken(r.idem_key, r.token_salt);
+export const announce = (kind, id = null) => bus.emit('change', { kind, id, at: nowMs() });
+/** Scan d'un QR de commande (numéro R-012) ou d'un pass : ouvre la commande, pose le verrou de consultation et la « pousse » à tous les écrans de caisse */
+export function scan({ ref, token, id }, actor) {
+  let rid = id ? Number(id) : null;
+  if (!rid && ref) { const ev = currentEvent(); const m = /^r-?(\d{1,4})$/i.exec(String(ref).trim()); const row = ev && m ? getDb().prepare('SELECT id FROM reservations WHERE event_id = ? AND seq = ?').get(ev.id, Number(m[1])) : null; rid = row?.id || null; }
+  const view = resolve(rid ? { id: rid } : { token }, actor);
+  tx((d) => { d.prepare('UPDATE reservations SET scanned_at = ? WHERE id = ?').run(nowMs(), view.id); signal('scan', view.id); });
+  return view;
+}

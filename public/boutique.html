@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr-CH">
+<head>
+<!--HEAD-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La boutique — boucles d’oreilles MAGALAÏ</title>
+<meta name="description" content="Les Essentiels, les Éclatantes (zircon), les Précieuses (argent, plaqué or 14 k) et les Nomades (pièces africaines) : boucles d’oreilles MAGALAÏ, livraison Express le jour même.">
+<meta name="theme-color" content="#6E1423">
+<link rel="icon" href="assets/img/logo/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/josefin-slab-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/shop.css">
+<link rel="stylesheet" href="assets/css/ambiance.css">
+</head>
+<body data-page="boutique">
+<main id="contenu">
+  <section class="page-tete" id="tete"><div class="wrap"><!--SSR:tete--></div></section>
+  <div class="wrap">
+    <div class="chips-collections" id="chips-col" role="tablist" aria-label="Collections"></div>
+    <div class="boutique">
+      <aside class="facettes" id="facettes" aria-label="Filtres"></aside>
+      <section aria-live="polite">
+        <div class="barre-outils">
+          <span class="compte" id="compte"></span>
+          <div style="display:flex;gap:.6rem;align-items:center">
+            <button class="btn contour petit btn-filtrer" id="btn-filtrer" type="button">Filtrer</button>
+            <label class="sr-only" for="tri">Trier</label>
+            <select class="tri" id="tri">
+              <option value="pertinence">Pertinence</option><option value="nouveautes">Nouveautés</option>
+              <option value="prix-asc">Prix croissant</option><option value="prix-desc">Prix décroissant</option><option value="nom">Prénom (A–Z)</option>
+            </select>
+          </div>
+        </div>
+        <div id="resume-recherche"></div>
+        <div class="grille" id="grille"><!--SSR:grille--></div>
+      </section>
+    </div>
+  </div>
+  <section class="wrap" id="seotexte"><!--SSR:seotexte--></section>
+  <section class="wrap" id="reco" style="margin-top:3rem"></section>
+</main>
+<script type="module" src="assets/js/pages/boutique.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+﻿sku,source_row,name,collection,stock,description,details,price,currency,active,review_required
+BO-L001,1,Mystère,Les Éclatantes,2,"Une spirale de lumière où le blanc, le rose et le bleu se rencontrent.","Zircon, spirale, blanc, rose, bleu",,CHF,False,False
+BO-L002,2,Alana,Les Essentiels,6,"Des angles adoucis, comme un dessin de lumière aux nuances tendres.","Carré arrondi, blanc, rose et doré",,CHF,False,False
+BO-L003,3,Aliah,Les Essentiels,1,"Un petit ours comme un talisman de tendresse, décliné en boucles et collier.","Ensemble ours, boucles et collier, acier inoxydable doré",,CHF,False,False
+BO-L004,4,Anais,Les Essentiels,11,Un petit cercle de lumière pour accompagner chaque journée.,"Mini-créoles, acier inoxydable, pierre synthétique",,CHF,False,False
+BO-L005,5,Angie - Jimmy,Les Nomades,1,Un souvenir de l'océan capturé dans un grand coquillage doré.,Grand coquillage doré,,CHF,False,False
+BO-L006,6,Anissa Jimmy,Les Essentiels,8,"La géométrie joue avec quatre harmonies de couleurs, entre douceur et contraste.","Géométrique; blanc, bleu, violet mélangé, noir mélangé",,CHF,False,False
+BO-L007,7,Blenda,Les Audacieuses,6,Une perle blanche suspendue comme une goutte de lune.,"Pendantes, perle blanche",,CHF,False,False
+BO-L008,8,Camila,Les Éclatantes,3,"Un ciel pastel où les éclats roses, violets et bleus se répondent.","Zircon, pierres claires roses, violettes et bleues",,CHF,False,False
+BO-L009,9,Christel - ma sœur,Les Audacieuses,6,Des rayons dorés qui encadrent le visage comme un soleil miniature.,"Soleil, métal doré",,CHF,False,False
+BO-L010,10,Kristel,Les Essentiels,6,"Deux palettes, l'une ardente, l'autre douce comme un paysage d'automne.",Fantaisie; rouge ou violet/beige/brun,,CHF,False,False
+BO-L011,11,Christiane,Les Essentiels,3,Un cercle de douceur où le rose rencontre le doré.,Petites créoles roses et dorées,,CHF,False,False
+BO-L012,12,Claire,Les Essentiels,2,"Un cercle doré, simple comme un rayon de soleil.",Créoles dorées,,CHF,False,False
+BO-L013,13,Cléopatre et Nefertiti,Les Nomades,2,"Deux silhouettes de cauris qui racontent le rivage, en version longue ou courte.","Cauris; longue 4 cauris, courte 3 cauris",,CHF,False,False
+BO-L014,14,Mété (marie-thérèse),Les Éclatantes,2,Un jardin de lumière où fleurissent des nuances fraîches et délicates.,"Zircon, fleurs, diamètre 35 mm, blanc, turquoise, rose, vert",,CHF,False,False
+BO-L015,15,Cataleya,Les Essentiels,6,Une goutte ovale aux couleurs d'un jardin en mouvement.,"Goutte ovale, vert, orange, violet",,CHF,False,False
+BO-L017,17,Crazy Mande,Les Audacieuses,2,,,,CHF,False,True
+BO-L018,18,Daniela/Camila,Les Audacieuses,2,"Une spirale sculpturale, comme un écho de la mer, en deux finitions métalliques.","Spirale coquillage, doré et argenté",,CHF,False,True
+BO-L019,19,Elisabeth,Les Précieuses,3,Le zircon capte la lumière comme une étincelle précieuse.,"Rhodium (orthographe source : Rodhum), zircon, 4 g",,CHF,False,True
+BO-L020,20,Eva,Les Audacieuses,6,"Une mosaïque de petites perles, comme une pluie de couleurs.","Fantaisie, petites perles multicolores",,CHF,False,False
+BO-L021,21,Fabio - Fabiola,Les Nomades,1,"Des fleurs dorées ponctuées d'éclats colorés, comme un jardin nomade.","Pendantes fantaisie, fleurs rondes dorées, petites pierres multicolores",,CHF,False,False
+BO-L022,22,Fifi,Les Audacieuses,3,Des formes rondes dorées qui dessinent un mouvement lumineux.,Pendantes fantaisie rondes dorées,,CHF,False,False
+BO-L023,23,Felicia,Les Audacieuses,2,Des ailes déployées qui donnent à la silhouette une allure aérienne.,"Grandes boucles, ailes d'ange",,CHF,False,False
+BO-L024,24,Gihene,Les Essentiels,6,"Un petit nœud turquoise, frais comme un souffle d'été.","Petites boucles turquoise, nœud papillon",,CHF,False,False
+BO-L025,25,Hermès,Les Éclatantes,4,"Trois anneaux dansent ensemble, comme des orbites parsemées de lumière blanche.","Zircon blanc, trois grands anneaux",,CHF,False,True
+BO-L026,26,Hinda,Les Audacieuses,6,"Une fleur au caractère affirmé, en rouge passion ou noir profond.",Fleurs rouges ou noires,,CHF,False,False
+BO-L027,27,Javi,Les Essentiels,6,"Une rondeur intemporelle, dorée comme la lumière du matin.","Rondes classiques dorées, acier inoxydable",,CHF,False,False
+BO-L028,28,Jessica,Les Essentiels,5,Un coquillage en spirale où le blanc et le doré évoquent le sable et l'écume.,Spirale coquillage blanc et doré,,CHF,False,False
+BO-L029,29,Kathy,Les Audacieuses,6,,,,CHF,False,True
+BO-L030,30,Kathy Udps - catherine,Les Essentiels,1,Des lignes croisées qui donnent au cercle classique un nouvel élan.,"Créoles moyennes dorées, motif croisé",,CHF,False,False
+BO-L031,31,Kimia,Les Nomades,1,"Une présence douce et singulière, à découvrir une fois sa matière confirmée.",Ivoire (nature à confirmer),,CHF,False,True
+BO-L032,32,Laura - Camila,Les Audacieuses,3,Une fleur métallique où le soleil doré rencontre un cœur argenté.,"Fleur ronde dorée, centre argenté",,CHF,False,False
+BO-L033,33,Lilianne,Les Nomades,1,La silhouette de l'Afrique comme un symbole à porter près du visage.,"Pierre en ivoire (nature à confirmer), carte de l'Afrique",,CHF,False,True
+BO-L034,34,Lucette,Les Audacieuses,2,Le cercle et le triangle dialoguent dans une composition dorée.,"Pendantes dorées, triangle et rond",,CHF,False,False
+BO-L035,35,Lucie Lake Parade,Les Essentiels,6,"Un petit cœur violet, comme une note de poésie au quotidien.","Petites boucles, cœur violet",,CHF,False,False
+BO-L036,36,Patricia,Les Précieuses,3,"Le noir du zircon contraste avec le doré, comme la nuit et la lumière.","Petites créoles, argent plaqué or, zircon noir, 2,8 g",,CHF,False,False
+BO-L037,37,Nayla,Les Précieuses,4,"Une perle comme une goutte de clarté, sur une finition dorée ou argentée.","Perle, argent plaqué or 14k ou argent, 6,2 g",,CHF,False,False
+BO-L038,38,Magali,Les Précieuses,5,Une palette de lumière aux nuances de ciel et de fleurs.,"Pendantes plates, zircon, pierres claires, blanc, rose, bleu, violet",,CHF,False,False
+BO-L039,39,Malaïka,Les Nomades,1,"Un grand cercle rencontre le cauri, comme un horizon au bord de l'océan.",Grandes créoles avec cauris,,CHF,False,False
+BO-L040,40,Nadine Mundeba,,,,,,CHF,False,True
+BO-L041,41,Nacho - Natacha,Les Essentiels,2,"Un éclat doré suspendu, pour une touche de lumière au quotidien.",Pendantes dorées,,CHF,False,False
+BO-L042,42,Natalia (Eva),Les Précieuses,6,"Des pointes rayonnent autour d'un cercle, comme un astre en trois finitions.","Ronde avec pics, argent, argent plaqué or 14k ou or rose 14k, 4 g",,CHF,False,False
+BO-L043,43,Ornella Daye,Les Essentiels,2,Des lignes en X composent un motif graphique au rythme affirmé.,"Pendantes, motif tribal en X",,CHF,False,False
+BO-L044,44,Pascaline,Les Nomades,1,"Un coquillage aux accents rouges et verts, comme un trésor de rivage.","Coquillage, pierres rouges et vertes",,CHF,False,False
+BO-L045,45,Ramatou,Les Audacieuses,2,Des feuilles dorées dessinent un cercle inspiré de la nature.,"Pendantes fantaisie rondes dorées, détails de feuilles",,CHF,False,False
+BO-L046,46,Reyhan,Les Nomades,1,"Une ligne dorée s'achève en G, comme une signature graphique.","Pendantes fantaisie dorées, extrémité en G",,CHF,False,False
+BO-L047,47,Rochelle,Les Nomades,1,Un cauri et une pierre évoquent les matières et les formes du rivage.,"Pierre en ivoire (nature à confirmer), cauri",,CHF,False,True
+BO-L048,48,Romnea,Les Essentiels,3,Une spirale dorée prolonge le mouvement comme un ruban de lumière.,"Pendantes fantaisie dorées, extrémité en spirale",,CHF,False,False
+BO-L049,49,Rose,,1,"Un cercle doré aux détails travaillés, comme un petit relief solaire.",Créoles travaillées dorées,,CHF,False,True
+BO-L050,50,Solange - Seli,,,,,,CHF,False,True
+BO-L051,51,Soraia,Les Audacieuses,9,"Trois harmonies de couleurs sur une base dorée, du contraste à la douceur.","Fantaisie, rouge, blanc ou noir/gris, support doré",,CHF,False,False
+BO-L052,52,Soso - Sofia Malea,Les Essentiels,7,De petits cercles aux couleurs d'un jardin lumineux.,"Petites créoles, vert, rose, violet et doré",,CHF,False,False
+BO-L053,53,Agnie (Tantine),Les Nomades,1,Un éventail doré s'ouvre comme un rayon de lumière.,"Éventail doré, pierre synthétique",,CHF,False,False
+BO-L054,54,Tecla,,,,,,CHF,False,True
+BO-L055,55,Triana Calame,Les Essentiels,6,"Deux lignes se croisent dans un dessin doré, net et graphique.","Plaqué or, forme X ou croix",,CHF,False,False
+BO-L056,56,Vale - Jimmy,Les Nomades,1,"Un rectangle argenté, comme un fragment d'architecture lumineuse.",Pendantes argentées rectangulaires,,CHF,False,False
+BO-L057,57,Nat W- Nathalie,Les Essentiels,3,Le rose et le doré se rencontrent dans un petit cercle délicat.,Petites créoles roses et dorées,,CHF,False,False
+BO-L058,58,Yara,Les Éclatantes,4,"Le serpent dessine une ligne de lumière, en couleurs ou dans un éclat blanc.","Zircon; serpent multicolore (vert, bleu, rose, violet, rouge, blanc) ou modèle pierres blanches",,CHF,False,False

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MAGALAÏ — Suspendues · maquette 4</title>
+<meta name="description" content="Maquette 4 de la boutique MAGALAÏ : des boucles d’oreilles suspendues qui se balancent, une recherche qui répond en direct, un mur de prénoms. Beau, vivant, simple.">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/assets/img/logo/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/josefin-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/shop.css">
+<link rel="stylesheet" href="/assets/css/suspendues.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body data-page="suspendues" class="sp">
+<main id="contenu">
+
+  <!-- ===== Bandeau d'information vivant ===== -->
+  <div class="sp-strip" role="region" aria-label="Informations de la boutique">
+    <span id="sp-express" class="sp-express"></span>
+    <span class="sp-strip-sep" aria-hidden="true"></span>
+    <span class="sp-strip-2" id="sp-franco"></span>
+    <a class="sp-strip-vp" id="sp-strip-vp" href="/event" hidden></a>
+  </div>
+
+  <!-- ===== Navigation flottante (verre) ===== -->
+  <header class="sp-nav" id="sp-nav">
+    <a class="sp-logo" href="/suspendues" aria-label="MAGALAÏ — accueil"><img src="/assets/img/logo/magalai-bordeaux.svg" alt="MAGALAÏ" width="150" height="36"></a>
+    <nav class="sp-links" aria-label="Navigation principale">
+      <a href="#trouver" data-spy="trouver">Trouver ma paire</a>
+      <a href="#prenoms" data-spy="prenoms">Les prénoms</a>
+      <a href="/boutique">Boutique</a>
+      <a href="/occasions">Occasions</a>
+      <a href="/livraison">Livraison</a>
+    </nav>
+    <div class="sp-act">
+      <button class="sp-search" id="sp-search" type="button" aria-label="Rechercher une paire, un prénom, une occasion"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Chercher…</span><kbd>/</kbd></button>
+      <a class="sp-ico" id="sp-favs" href="/boutique?favoris=1" aria-label="Mes favoris"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg><i class="sp-badge" id="sp-n-favs" hidden>0</i></a>
+      <button class="sp-ico" id="sp-cart" type="button" aria-label="Ouvrir le panier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1 11h-11z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg><i class="sp-badge" id="sp-n-cart" hidden>0</i></button>
+    </div>
+  </header>
+
+  <!-- ===== 1 · Arrivée : cinq paires suspendues, une question ===== -->
+  <section class="sp-hero" id="accueil" aria-labelledby="sp-h1">
+    <div class="sp-light" id="sp-light" aria-hidden="true"></div>
+    <div class="sp-hero-head">
+      <p class="sp-eyebrow">Every earring tells her story</p>
+      <h1 id="sp-h1">Laquelle <em>vous ressemble</em>&nbsp;?</h1>
+      <p class="sp-sub">Touchez une paire, nous faisons le reste. Ou effleurez-les : elles bougent.</p>
+    </div>
+    <div class="sp-stage" id="sp-stage">
+      <div class="sp-rail" aria-hidden="true"></div>
+      <div class="sp-back" id="sp-back" aria-hidden="true"></div>
+      <div class="sp-cols" id="sp-cols"></div>
+    </div>
+    <div class="sp-hero-cta">
+      <a class="sp-btn" href="#trouver" data-go>Trouver ma paire</a>
+      <button class="sp-btn ghost" type="button" data-surprise><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.7 5.3 5.3 1.7-5.3 1.7L12 17.5l-1.7-5.3L5 10.5l5.3-1.7z"/></svg>Surprends-moi</button>
+    </div>
+  </section>
+
+  <!-- ===== 2 · Trouver sa paire : les filtres répondent en direct ===== -->
+  <section class="sp-find" id="trouver" aria-labelledby="t-trouver">
+    <div class="sp-wrap">
+      <header class="sp-sechead rev">
+        <p class="sp-eyebrow">En quelques gestes</p>
+        <h2 id="t-trouver">Trouvez votre paire</h2>
+        <p class="sp-lead">Chaque choix met la sélection à jour sous vos yeux. Les nombres indiquent combien de paires vous attendent : jamais d’impasse.</p>
+      </header>
+      <div class="sp-filters" id="sp-filters"></div>
+      <div class="sp-sum" id="sp-sum" role="status" aria-live="polite"></div>
+      <div class="sp-grid" id="sp-grid"></div>
+      <div class="sp-vide" id="sp-vide" hidden>
+        <p class="sp-vide-t">Aucune paire ne répond à tout cela.</p>
+        <p>Assouplissez un critère, ou laissez le hasard choisir.</p>
+        <div class="sp-vide-a"><button class="sp-btn" type="button" data-reset>Tout réinitialiser</button><button class="sp-btn ghost" type="button" data-surprise>Surprends-moi</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 3 · Le mur des prénoms ===== -->
+  <section class="sp-wall" id="prenoms" aria-labelledby="t-prenoms">
+    <div class="sp-wrap">
+      <header class="sp-sechead sombre rev">
+        <p class="sp-eyebrow">Les prénoms</p>
+        <h2 id="t-prenoms">Chaque paire a <em>son prénom</em></h2>
+        <p class="sp-lead">Écrivez le vôtre, celui d’une amie, d’une mère. Les prénoms s’allument à mesure que vous tapez.</p>
+      </header>
+      <div class="sp-q-wrap">
+        <label class="sr-only" for="sp-q">Chercher un prénom</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input id="sp-q" type="search" placeholder="Votre prénom…" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search">
+      </div>
+      <p class="sp-q-msg" id="sp-q-msg" role="status" aria-live="polite"></p>
+      <div class="sp-names" id="sp-names"></div>
+    </div>
+  </section>
+
+  <!-- ===== 4 · Les promesses + vente privée ===== -->
+  <section class="sp-prom" aria-labelledby="t-prom">
+    <div class="sp-wrap">
+      <h2 class="sr-only" id="t-prom">Nos promesses</h2>
+      <div class="sp-prom-liste" id="sp-prom"></div>
+      <div class="sp-vp" id="sp-vp" hidden>
+        <div class="sp-vp-t">
+          <p class="sp-eyebrow clair">Vente privée</p>
+          <h3 id="sp-vp-titre">Une soirée, une sélection</h3>
+          <p id="sp-vp-date"></p>
+        </div>
+        <div class="sp-vp-c" id="sp-vp-compte" role="timer" aria-label="Temps restant avant la vente privée"></div>
+        <a class="sp-btn or" href="/event" id="sp-vp-bouton">Accéder à la vente privée</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== Barre du bas (téléphone) ===== -->
+<nav class="sp-dock" id="sp-dock" aria-label="Accès rapide">
+  <a href="#accueil" data-spy="accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></a>
+  <a href="#trouver" data-spy="trouver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.7 5.3 5.3 1.7-5.3 1.7L12 17.5l-1.7-5.3L5 10.5l5.3-1.7z"/></svg><span>Ma paire</span></a>
+  <a href="#prenoms" data-spy="prenoms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 10 5h1l5 14M7 14.5h8M19 8v11"/></svg><span>Prénoms</span></a>
+  <a href="/boutique?favoris=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg><span>Favoris</span><i class="sp-badge" id="sp-d-favs" hidden>0</i></a>
+  <button type="button" id="sp-d-cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1 11h-11z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg><span>Panier</span><i class="sp-badge" id="sp-d-n" hidden>0</i></button>
+</nav>
+
+<!-- ===== Aperçu flottant du mur des prénoms ===== -->
+<div class="sp-peek" id="sp-peek" aria-hidden="true"><div class="sp-peek-in"><img id="sp-peek-img" alt="" width="260" height="260"><div><b id="sp-peek-nom"></b><small id="sp-peek-col"></small><span id="sp-peek-px"></span></div></div></div>
+
+<!-- ===== Fiche rapide ===== -->
+<div class="sp-qv" id="sp-qv" role="dialog" aria-modal="true" aria-labelledby="sp-qv-t" hidden>
+  <div class="sp-qv-card" id="sp-qv-card">
+    <button class="sp-qv-x" type="button" data-qv-close aria-label="Fermer">✕</button>
+    <div class="sp-qv-vis">
+      <div class="sp-qv-main" id="sp-qv-main"><img id="sp-qv-img" alt="" width="640" height="640"></div>
+      <div class="sp-qv-thumbs" id="sp-qv-thumbs"></div>
+    </div>
+    <div class="sp-qv-info" id="sp-qv-info"></div>
+    <div class="sp-qv-nav"><button type="button" id="sp-qv-prev" aria-label="Paire précédente">←</button><button type="button" id="sp-qv-next" aria-label="Paire suivante">→</button></div>
+  </div>
+</div>
+
+<!-- ===== Surprends-moi ===== -->
+<div class="sp-rl" id="sp-rl" role="dialog" aria-modal="true" aria-label="Surprends-moi" hidden>
+  <button class="sp-rl-x" type="button" data-rl-close aria-label="Fermer">✕</button>
+  <div class="sp-rl-in">
+    <p class="sp-eyebrow clair" id="sp-rl-lab">Une paire pour vous…</p>
+    <div class="sp-rl-nom" id="sp-rl-nom" aria-live="polite"></div>
+    <div class="sp-rl-res" id="sp-rl-res" hidden></div>
+    <i class="sp-rl-etincelles" id="sp-rl-spk" aria-hidden="true"></i>
+  </div>
+</div>
+
+<script type="module" src="/assets/js/suspendues/main.js"></script>
+</body>
+</html>

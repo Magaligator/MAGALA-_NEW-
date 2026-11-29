@@ -1,0 +1,10 @@
+Bibliothèques tierces copiées en local (aucune requête vers un service externe)
+=============================================================================
+three (Three.js r187) ........ MIT ................ vendor/three/LICENSE  (three.module.js, three.core.js, addons/)
+GSAP 3.13 (gsap, ScrollTrigger,
+  SplitText) .................. licence GSAP « Standard » (sans frais) — termes : https://gsap.com/standard-license
+                                (en-tête de chaque fichier). Usage conforme : animation du site ; pas de redistribution comme outil concurrent.
+Lenis 1.3 ..................... MIT ................ vendor/lenis/LICENSE
+qrcode-generator .............. MIT ................ vendor/qrcode/
+jsQR .......................... Apache-2.0 ......... vendor/jsqr/
+Polices (assets/fonts) : Cormorant Garamond, Josefin Slab, Josefin Sans, Italiana — SIL Open Font License (licences à côté des fichiers).

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MAGALAÏ — Les Histoires · maquette 3</title>
+<meta name="description" content="Maquette 3 de la boutique MAGALAÏ : un récit à parcourir chapitre par chapitre, et une aide pour trouver la bonne paire en un geste.">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#6E1423">
+<link rel="icon" href="/assets/img/logo/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/josefin-slab-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/img/photos/histoire.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/shop.css">
+<link rel="stylesheet" href="/assets/css/maison.css">
+<link rel="stylesheet" href="/assets/css/histoires.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body data-page="histoires">
+<main id="contenu">
+
+  <!-- barre de progression, rail des chapitres, perle guide (décoratifs) -->
+  <div class="h-prog" aria-hidden="true"><i id="h-prog"></i></div>
+  <nav class="h-rail" id="h-rail" aria-label="Chapitres de la page"></nav>
+  <i class="perle guide" id="guide" aria-hidden="true" data-a="#FFFFFF" data-b="#E6CFC4"></i>
+
+  <!-- ===== 0 · Arrivée : le récit commence, l'aide est là tout de suite ===== -->
+  <section class="h-hero" id="accueil" aria-labelledby="h-titre">
+    <i class="perle" aria-hidden="true" style="--s:clamp(70px,9vw,128px);left:47%;top:11%" data-sp=".16" data-a="#FFFFFF" data-b="#E9D3C8"></i>
+    <i class="perle" aria-hidden="true" style="--s:clamp(26px,3vw,44px);left:4%;top:62%" data-sp=".30" data-a="#FBEFC0" data-b="#D2A93E"></i>
+    <i class="perle" aria-hidden="true" style="--s:clamp(34px,4vw,58px);right:3%;top:70%" data-sp="-.12" data-a="#D98A98" data-b="#6E1423"></i>
+    <div class="wrap h-hero-in">
+      <div class="h-hero-txt">
+        <p class="kicker h-in" style="--i:0">Boucles d’oreilles fantaisies &amp; précieuses · Genève</p>
+        <h1 id="h-titre"><span class="ln"><span style="--i:1">Every earring</span></span><span class="ln"><em><span style="--i:2">tells her story.</span></em></span></h1>
+        <p class="h-lead h-in" style="--i:3">Chaque pièce porte un prénom de femme&nbsp;: un caractère, une histoire. Retrouvez celle qui vous ressemble.</p>
+        <div class="h-cta h-in" style="--i:4"><a class="btn" href="#ch-essentielles" data-go>Commencer le récit</a><button class="lien" type="button" data-search>Chercher un prénom <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></svg></button></div>
+      </div>
+      <figure class="h-hero-fig">
+        <div class="h-arche"><img src="/assets/img/photos/histoire.webp" alt="Femme portant de grandes boucles d’oreilles dorées" width="1200" height="1500" fetchpriority="high"></div>
+        <figcaption class="h-citation"><span>«&nbsp;Un surnom, un prénom, un écrin.&nbsp;»</span></figcaption>
+      </figure>
+    </div>
+    <aside class="wrap h-aide" aria-labelledby="h-aide-t">
+      <p class="h-aide-t" id="h-aide-t">Comment pouvons-nous vous aider&nbsp;?</p>
+      <div class="h-aide-liste" id="h-aide"></div>
+    </aside>
+  </section>
+
+  <!-- ===== I · Le point de départ : un texte qui s'allume en défilant ===== -->
+  <section class="h-manif" id="manifeste" aria-label="Notre point de départ">
+    <div class="wrap">
+      <p class="kicker">Le point de départ</p>
+      <p class="h-manif-t" id="manif" data-t="Une boucle d’oreilles ne se choisit pas comme un objet : elle se retrouve, comme on retrouve quelqu’un. Chaque MAGALAÏ porte un prénom de femme, un caractère, une histoire, et *la vôtre*, qui continue en la portant.">Une boucle d’oreilles ne se choisit pas comme un objet : elle se retrouve, comme on retrouve quelqu’un. Chaque MAGALAÏ porte un prénom de femme, un caractère, une histoire, et la vôtre, qui continue en la portant.</p>
+    </div>
+  </section>
+
+  <!-- ===== II · Trois gestes, une signature ===== -->
+  <section class="h-gestes" id="gestes" aria-labelledby="t-gestes">
+    <div class="wrap">
+      <header class="h-tete rev"><span class="kicker">La signature MAGALAÏ</span><h2 id="t-gestes">Trois gestes, <em>une signature.</em></h2></header>
+      <div class="h-gestes-liste">
+        <article class="h-geste rev">
+          <p class="h-count">01 <span>/ 03</span></p>
+          <div class="h-arche petit"><img src="/assets/img/photos/histoire.webp" alt="" loading="lazy" width="600" height="750" style="object-position:50% 20%"></div>
+          <h3>Un <em>surnom</em></h3>
+          <p>MAGALAÏ était un surnom d’adolescence. Il est devenu une signature.</p>
+          <a class="lien" href="/histoire">Lire notre histoire <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></svg></a>
+        </article>
+        <article class="h-geste rev d1">
+          <p class="h-count">02 <span>/ 03</span></p>
+          <div class="h-arche petit nomme" id="geste-nom"></div>
+          <h3>Un <em>prénom</em></h3>
+          <p>Chaque boucle d’oreilles porte un prénom de femme. Un caractère, une histoire, et la vôtre.</p>
+          <button class="lien" type="button" data-search>Retrouver un prénom <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></svg></button>
+        </article>
+        <article class="h-geste rev d2">
+          <p class="h-count">03 <span>/ 03</span></p>
+          <div class="h-arche petit"><img src="/assets/img/packaging/ecrin.webp" alt="Écrin signature MAGALAÏ" loading="lazy" width="600" height="750"></div>
+          <h3>Un <em>écrin</em></h3>
+          <p>Sac cadeau, écrin texturé, pochette en velours bordeaux&nbsp;: offrir, c’est raconter.</p>
+          <a class="lien" href="/occasions#cadeaux">Idées cadeaux <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></svg></a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== III · Les cinq chapitres (une collection chacun) — construits depuis le catalogue ===== -->
+  <div id="chapitres"></div>
+
+  <!-- ===== IV · Des détails qui comptent ===== -->
+  <section class="h-pil" id="details" aria-labelledby="t-details">
+    <div class="wrap">
+      <header class="h-tete centre rev"><span class="kicker centre">Ce que vous pouvez attendre de nous</span><h2 id="t-details">Des détails <em>qui comptent</em></h2></header>
+      <div class="h-pil-liste" id="h-pil"></div>
+      <div class="h-stats" id="h-stats"></div>
+    </div>
+  </section>
+
+  <!-- ===== V · Les prénoms : retrouver celle qui vous ressemble ===== -->
+  <section class="h-prenoms" id="prenoms" aria-labelledby="t-prenoms">
+    <div class="wrap">
+      <header class="h-tete centre rev"><span class="kicker centre">Les prénoms</span><h2 id="t-prenoms">Celle qui <em>vous ressemble</em></h2></header>
+      <div class="gouts" id="h-chips" role="group" aria-label="Choisir une collection"></div>
+    </div>
+    <div class="car" data-car><div class="car-track" id="h-rangee" tabindex="0" role="region" aria-label="Les prénoms — faites défiler"></div></div>
+  </section>
+
+  <!-- ===== VI · Vente privée (seulement si l'événement existe : aucun lien mort) ===== -->
+  <section class="vp" id="vente-privee" aria-labelledby="t-vp" hidden>
+    <div class="wrap vp-in">
+      <div class="vp-txt">
+        <span class="kicker clair">Vente privée</span>
+        <h2 id="t-vp">Une soirée, <em>une sélection</em></h2>
+        <p class="vp-date" id="vp-date"></p>
+        <p class="vp-p">Retrouvez une création par son prénom, réservez vos coups de cœur depuis votre téléphone, puis rejoignez notre équipe sur place pour finaliser votre achat.</p>
+        <div class="vp-compte" id="vp-compte" role="timer" aria-label="Temps restant avant la vente privée"></div>
+        <p class="vp-cta"><a class="btn or" href="/event" id="vp-bouton">Accéder à la vente privée</a></p>
+        <p class="vp-note">Une interface dédiée, reliée à la boutique&nbsp;: <b>le stock est le même</b>, mis à jour en direct sur le site et sur place.</p>
+      </div>
+      <figure class="vp-fig"><div class="arche"><img src="/assets/img/photos/evenement.webp" alt="Portrait d’une femme portant de longues boucles d’oreilles dorées" width="800" height="1000" loading="lazy"></div></figure>
+    </div>
+  </section>
+
+</main>
+<script type="module" src="/assets/js/pages/histoires.js"></script>
+</body>
+</html>

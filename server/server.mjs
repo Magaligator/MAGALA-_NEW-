@@ -1,0 +1,173 @@
+// MAGALAÏ — serveur de la boutique (Node ≥ 22.13, aucune dépendance npm)
+//   Lancer : node server/server.mjs      (ou double-clic sur lancer.command)
+import http from 'node:http';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { config } from './config.mjs';
+import { startNotifier } from './event/notify.mjs';
+import { openDb, seedIfEmpty, seedGalerieIfEmpty, listProductsPublic as listProducts, getProductPublic as getProduct, getCollections } from './db.mjs';
+import { handleApi } from './api.mjs';
+import { sendFile, resolveSafe } from './static.mjs';
+import { flush } from './mail.mjs';
+import { publicProduct, nomSvg, OCCASIONS } from './catalogue.mjs';
+import * as seo from './seo.mjs';
+import { handleEventApi } from './event/api.mjs';
+import { ensureDefaultEvent, expireDue } from './event/domain.mjs';
+import { purgeExpiredSessions } from './event/auth.mjs';
+
+// ---- vente privée : pages privées (jamais indexées, jamais mises en cache, référent supprimé, pas de ressource externe)
+const EVENT_PAGES = {
+  '/event': 'event/index.html', '/event/selection': 'event/selection.html', '/event/pass': 'event/pass.html',
+  '/event/staff': 'event/staff/index.html', '/event/staff/preparation': 'event/staff/preparation.html', '/event/staff/caisse': 'event/staff/caisse.html', '/event/admin': 'event/admin.html',
+};
+const EVENT_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const eventEnabled = () => process.env.EVENT_ENABLED !== '0';
+
+const SECURITY = {
+  'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'X-Content-Type-Options': 'nosniff',
+};
+const PAGES = new Set(['boutique', 'occasions', 'livraison', 'histoire', 'contact', 'infos', 'commande', 'merci', 'visite']);
+
+/** Catalogue public (même forme que /api/catalogue) pour le rendu serveur */
+function catalogue() {
+  return { collections: getCollections().map((c) => ({ ...c, nomSvg: nomSvg(c.nom) })), produits: listProducts().map(publicProduct), occasions: OCCASIONS };
+}
+
+/** Lit un gabarit HTML, y injecte <head> SEO + contenu rendu côté serveur (SSR) */
+function renderPage(file, meta, ssr = {}, { base = false } = {}) {
+  let html = readFileSync(path.join(config.publicDir, file), 'utf8');
+  html = seo.injectHead(html, meta, { base });
+  for (const [k, v] of Object.entries(ssr)) html = html.replace(`<!--SSR:${k}-->`, v);
+  return html;
+}
+
+function redirect(res, to, code = 301) { res.writeHead(code, { Location: to, 'Cache-Control': 'public, max-age=3600' }); res.end(); }
+function sendHtml(req, res, html, status = 200, extra = {}) {
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...extra });
+  res.end(req.method === 'HEAD' ? undefined : html);
+}
+function sendText(req, res, body, type, extra = {}) {
+  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600', ...extra }); res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+export function createServer() {
+  return http.createServer(async (req, res) => {
+    for (const [k, v] of Object.entries(SECURITY)) res.setHeader(k, v);
+    if (!config.dev && config.siteUrl.startsWith('https://')) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    try {
+      const url = new URL(req.url, 'http://localhost');
+      let p = url.pathname;
+      if (p.startsWith('/api/')) { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); return await handleApi(req, res, url); }
+      if (p === '/event' || p.startsWith('/event/')) {
+        if (!eventEnabled()) return notFound(req, res);
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        if (p.startsWith('/event/api/')) return await handleEventApi(req, res, url);
+        const page = EVENT_PAGES[p.length > 1 ? p.replace(/\/+$/, '') : p];
+        if (page) {
+          res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('Content-Security-Policy', EVENT_CSP);
+          if (p.replace(/\/+$/, '') === '/event/staff/caisse') res.setHeader('Permissions-Policy', 'camera=(self)');   // scan des pass : caméra autorisée sur cet écran seulement
+          return sendHtml(req, res, readFileSync(path.join(config.publicDir, page), 'utf8'), 200, { 'Cache-Control': 'no-store' });
+        }
+      }
+      if (p.startsWith('/admin')) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+
+      // ---- adresses canoniques : une seule URL par page (301)
+      if (p === '/index.html') return redirect(res, '/' + url.search);
+      let m;
+      if ((m = /^\/(boutique|occasions|livraison|histoire|contact|infos|commande|merci|visite)\.html$/.exec(p))) return redirect(res, '/' + m[1] + url.search);
+      if (p === '/produit.html' && url.searchParams.get('p')) return redirect(res, '/produit/' + encodeURIComponent(url.searchParams.get('p')));
+      if (p.length > 1 && p.endsWith('/') && !p.startsWith('/admin')) return redirect(res, p.replace(/\/+$/, '') + url.search);
+
+      // ---- fichiers générés
+      if (p === '/sitemap.xml') { const cat = catalogue(); return sendText(req, res, seo.sitemapXml(cat), 'application/xml; charset=utf-8'); }
+      if (p === '/robots.txt') return sendText(req, res, seo.robotsTxt(), 'text/plain; charset=utf-8');
+      if (p === '/llms.txt') return sendText(req, res, seo.llmsTxt(catalogue()), 'text/plain; charset=utf-8');
+      if (p === '/site.webmanifest') return sendText(req, res, seo.manifestJson(), 'application/manifest+json; charset=utf-8');
+      if (p === '/favicon.ico') return sendFile(req, res, path.join(config.publicDir, 'favicon.ico'), { dev: config.dev }) || notFound(req, res);
+
+      // ---- pages rendues côté serveur
+      if (p === '/' || p === '/index') {
+        const cat = catalogue();
+        return sendHtml(req, res, renderPage('index.html', seo.metaFor({ page: 'home' }, { cat }), { collections: seo.ssrCollectionsHome(cat), modes: seo.ssrModesHome() }));
+      }
+      if ((m = /^\/produit\/([a-z0-9-]+)$/.exec(p))) {
+        const prod = getProduct(m[1]);
+        if (!prod || !prod.actif) return notFound(req, res);
+        const cat = catalogue(); const pp = publicProduct(prod);
+        return sendHtml(req, res, renderPage('produit.html', seo.metaFor({ page: 'produit', product: pp }, { cat }), { fiche: seo.ssrProduit(pp, cat) }, { base: true }));
+      }
+      if (p === '/boutique' || (m = /^\/boutique\/([a-z0-9-]+)$/.exec(p))) {
+        const cat = catalogue(); const col = m ? cat.collections.find((c) => c.id === m[1]) : null;
+        if (m && !col) return notFound(req, res);
+        const meta = seo.metaFor(col ? { page: 'collection', collection: col } : { page: 'boutique' }, { cat, query: url.searchParams });
+        return sendHtml(req, res, renderPage('boutique.html', meta, { tete: seo.ssrBoutiqueHead(cat, col), grille: seo.ssrGrille(cat, col), seotexte: seo.ssrSeoText(col) }, { base: !!col }));
+      }
+      if ((m = /^\/([a-z]+)$/.exec(p)) && PAGES.has(m[1])) {
+        const cat = catalogue();
+        return sendHtml(req, res, renderPage(m[1] + '.html', seo.metaFor({ page: m[1] }, { cat })));
+      }
+      // ---- maquettes de présentation (jamais indexées) : « Les Alcôves » (3D) et la page de comparaison
+      if (p === '/suspendues') { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); return sendHtml(req, res, readFileSync(path.join(config.publicDir, 'suspendues', 'index.html'), 'utf8')); }
+      if (p === '/histoires') { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); return sendHtml(req, res, readFileSync(path.join(config.publicDir, 'histoires', 'index.html'), 'utf8')); }
+      if (p === '/atelier') { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); return sendHtml(req, res, readFileSync(path.join(config.publicDir, 'atelier', 'index.html'), 'utf8')); }
+      if (p === '/maquettes') {
+        if (!(config.dev || process.env.HUB_ENABLED === '1')) return notFound(req, res);
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow'); return sendHtml(req, res, readFileSync(path.join(config.publicDir, 'maquettes', 'index.html'), 'utf8'), 200, { 'Cache-Control': 'no-store' });
+      }
+      if (p === '/admin') return sendFile(req, res, path.join(config.publicDir, 'admin', 'index.html'), { dev: true });
+      if (p === '/admin/') return redirect(res, '/admin', 302);
+
+      // ---- fichiers statiques
+      const file = resolveSafe(config.publicDir, p);
+      if (!file) { res.writeHead(400); return res.end('Bad request'); }
+      if (p.includes('/private/') || /\.(html|mjs)$/.test(p) && !p.startsWith('/assets/')) return notFound(req, res);
+      const ext = path.extname(file).toLowerCase();
+      const long = ['.woff2', '.woff'].includes(ext) || p.startsWith('/assets/vendor/');
+      const evAsset = p.startsWith('/assets/js/event/') || p === '/assets/css/event.css';   // vente privée : toujours revalider (correctif le soir même)
+      if (sendFile(req, res, file, { dev: config.dev, headers: evAsset ? { 'Cache-Control': 'no-cache' } : !config.dev && long ? { 'Cache-Control': 'public, max-age=31536000, immutable' } : {} })) return;
+      return notFound(req, res);
+    } catch (e) {
+      console.error('[serveur]', e);
+      if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Erreur interne');
+    }
+  });
+}
+
+function notFound(req, res) {
+  const cat = catalogue();
+  const meta = seo.metaFor({ page: '404' }, { cat });
+  const f = path.join(config.publicDir, '404.html');
+  if (existsSync(f)) return sendHtml(req, res, renderPage('404.html', meta, {}, { base: true }), 404, { 'X-Robots-Tag': 'noindex' });
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Introuvable');
+}
+
+export async function start({ port = config.port, host = config.host, quiet = false } = {}) {
+  if (!config.dev && eventEnabled() && config.sessionSecret === 'dev-secret-change-me') {
+    throw new Error('SESSION_SECRET doit être défini (valeur longue et secrète) en production : il signe les sessions du personnel et dérive les jetons des pass. Voir README-EVENEMENT.md.');
+  }
+  openDb();
+  const seeded = seedIfEmpty(); seedGalerieIfEmpty(); startNotifier();   // messages automatiques de la vente privée (« paquet prêt » à 10 min)
+  ensureDefaultEvent();
+  const server = createServer();
+  // expiration des réservations calculée par le serveur (même navigateur fermé) + contrôle transactionnel à chaque opération
+  const everyMs = Math.max(5, Number(process.env.EVENT_EXPIRY_INTERVAL_SECONDS) || 15) * 1000;
+  const timer = setInterval(() => { try { expireDue(); purgeExpiredSessions(); } catch (e) { console.error('[expiration]', e); } }, everyMs); timer.unref();
+  server.on('close', () => clearInterval(timer));
+  await new Promise((r) => server.listen(port, host, r));
+  const addr = server.address();
+  flush().catch(() => {});   // envoie les e-mails restés en attente (ex. boîte activée entre-temps)
+  if (!quiet) {
+    console.log(`\n  MAGALAÏ — boutique en ligne\n  ➜ http://${host === '0.0.0.0' ? 'localhost' : host}:${addr.port}`);
+    if (seeded) console.log(`  (${seeded} pièces de démonstration chargées)`);
+    console.log(`  e-mails : ${config.mailMode === 'smtp' ? 'envoi SMTP' : 'mode « outbox » (rangés dans le dossier outbox/ tant que la boîte ' + config.ownerEmail + ' n’est pas configurée)'}`);
+    console.log(`  admin : /admin  (mot de passe : ${config.adminPassword === 'magalai-demo' ? 'magalai-demo — À CHANGER' : '••••'})\n`);
+  }
+  return { server, port: addr.port };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  start().catch((e) => { console.error(e); process.exit(1); });
+}

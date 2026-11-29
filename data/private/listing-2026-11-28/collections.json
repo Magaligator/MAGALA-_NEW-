@@ -1,0 +1,32 @@
+{
+  "Les Éclatantes": {
+    "references": 5,
+    "stock_connu": 15,
+    "quantites_inconnues": 0
+  },
+  "Les Essentiels": {
+    "references": 19,
+    "stock_connu": 90,
+    "quantites_inconnues": 0
+  },
+  "Les Nomades": {
+    "references": 11,
+    "stock_connu": 12,
+    "quantites_inconnues": 0
+  },
+  "Les Audacieuses": {
+    "references": 13,
+    "stock_connu": 55,
+    "quantites_inconnues": 0
+  },
+  "Les Précieuses": {
+    "references": 5,
+    "stock_connu": 21,
+    "quantites_inconnues": 0
+  },
+  "Non classé": {
+    "references": 4,
+    "stock_connu": 1,
+    "quantites_inconnues": 3
+  }
+}

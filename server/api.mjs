@@ -1,0 +1,236 @@
+// API JSON : catalogue, commandes, alertes de stock, contact, administration
+import { createHmac, timingSafeEqual, randomBytes } from 'node:crypto';
+import { writeFileSync, mkdirSync, unlinkSync } from 'node:fs';
+import path from 'node:path';
+import { config, SHOP } from './config.mjs';
+import * as db from './db.mjs';
+import { publicProduct, nomSvg, slugify, OCCASIONS } from './catalogue.mjs';
+import * as mail from './mail.mjs';
+import * as ED from './event/domain.mjs';
+
+// ------------------------------------------------------------------ utilitaires
+export const json = (res, status, body, headers = {}) => {
+  const s = JSON.stringify(body);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(s), ...headers });
+  res.end(s);
+};
+export async function readBody(req, limit = 1_000_000) {
+  const chunks = []; let size = 0;
+  for await (const c of req) { size += c.length; if (size > limit) throw Object.assign(new Error('Requête trop volumineuse'), { status: 413 }); chunks.push(c); }
+  const raw = Buffer.concat(chunks);
+  return raw;
+}
+async function readJson(req, limit) {
+  const raw = await readBody(req, limit);
+  if (!raw.length) return {};
+  try { return JSON.parse(raw.toString('utf8')); } catch { throw Object.assign(new Error('JSON invalide'), { status: 400 }); }
+}
+
+// limiteur très simple (par IP et par route) pour les formulaires publics
+const hits = new Map();
+function limited(req, key, max, windowMs) {
+  const ip = req.socket.remoteAddress || '?';
+  const k = `${key}:${ip}`; const t = Date.now();
+  const arr = (hits.get(k) || []).filter((x) => t - x < windowMs);
+  arr.push(t); hits.set(k, arr);
+  return arr.length > max;
+}
+
+// session admin : cookie signé (HMAC)
+const sign = (v) => createHmac('sha256', config.sessionSecret).update(v).digest('hex');
+function makeSession() { const exp = Date.now() + 12 * 3600 * 1000; const v = `adm.${exp}`; return `${v}.${sign(v)}`; }
+function checkSession(req) {
+  const m = /(?:^|;\s*)mgadm=([^;]+)/.exec(req.headers.cookie || '');
+  if (!m) return false;
+  const [a, exp, sig] = m[1].split('.');
+  if (a !== 'adm' || !sig) return false;
+  const good = sign(`${a}.${exp}`);
+  try { if (!timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return false; } catch { return false; }
+  return Number(exp) > Date.now();
+}
+
+// ------------------------------------------------------------------ catalogue public
+export function catalogueResponse() {
+  return {
+    devise: SHOP.devise,
+    collections: db.getCollections().map((c) => ({ ...c, nomSvg: nomSvg(c.nom) })),
+    produits: db.listProductsPublic().map(publicProduct),
+    occasions: OCCASIONS,
+    livraison: SHOP.livraison,
+    retours: SHOP.retours,
+    ecrinCadeau: SHOP.ecrinCadeau,
+    contact: SHOP.contact,
+    paiement: config.paymentMode,
+    serveur: true,
+  };
+}
+
+/** Traite une commande : écrit en base, envoie les e-mails (cliente, boutique, ruptures) */
+export function processOrder(input) {
+  const { commande, epuises, bas } = db.createOrder(input);
+  ED.bus.emit('change', { kind: 'stock', id: null, at: Date.now() });   // les écrans de la vente privée voient aussitôt le stock mis à jour par cette commande
+  mail.send(mail.templates.commandeProprietaire(commande));
+  mail.send(mail.templates.commandeCliente(commande));
+  for (const p of epuises) {
+    const enAttente = db.pendingAlerts(p.slug).length;
+    mail.send(mail.templates.stockEpuise(p, { enAttente }));
+  }
+  for (const p of bas) mail.send(mail.templates.stockBas(p));
+  return { commande, epuises, bas };
+}
+
+/** Réapprovisionnement : passe le stock de 0 à n>0 → prévient les clientes en attente */
+export function afterStockChange(slug, avant, apres) {
+  if (avant === 0 && apres > 0) {
+    const p = db.getProduct(slug);
+    for (const a of db.pendingAlerts(slug)) { mail.send(mail.templates.retourEnStock(p, a.email)); db.markAlertNotified(a.id); }
+  }
+  if (avant > 0 && apres === 0) {
+    const p = db.getProduct(slug);
+    mail.send(mail.templates.stockEpuise(p, { enAttente: db.pendingAlerts(slug).length }));
+  }
+}
+
+const orderPublic = (o) => ({ numero: o.numero, statut: o.statut, livraison: o.livraison, sousTotal: o.sousTotal, frais: o.frais, total: o.total, lignes: o.lignes, ecrins: o.ecrins, ecrinPrix: o.ecrinPrix, cadeau: o.cadeau, createdAt: o.createdAt, client: { prenom: o.client.prenom }, paiement: o.paiement });
+
+// ------------------------------------------------------------------ routeur
+export async function handleApi(req, res, url) {
+  const route = `${req.method} ${url.pathname}`;
+  try {
+    // --- public
+    if (route === 'GET /api/catalogue') return json(res, 200, catalogueResponse());
+    if (route === 'GET /api/stock-live' && (config.dev || process.env.HUB_ENABLED === '1')) return json(res, 200, ED.stockLive());   // page « maquettes » : stock partagé site ↔ vente privée, en direct (chiffres seulement)
+    if (route === 'GET /api/galerie') {                 // page « Occasions spéciales » : photos portées, mise à jour en direct (la page compare la version toutes les 20 s)
+      const version = db.galerieVersion();
+      if (url.searchParams.get('v') === version) return json(res, 200, { version, inchange: true });
+      const items = db.listGalerie().map((p) => { const b = p.slug ? db.getProduct(p.slug) : null; return { id: p.id, src: p.src, titre: p.titre, legende: p.legende, evenement: p.evenement, date: p.date, w: p.w, h: p.h, boucle: b && b.actif ? { slug: b.slug, nom: b.nom } : null }; });
+      return json(res, 200, { version, items });
+    }
+    if (route === 'GET /api/sante') return json(res, 200, { ok: true, produits: db.listProducts().length, mail: config.mailMode });
+
+    if (route === 'POST /api/commandes') {
+      if (limited(req, 'order', 20, 60_000)) return json(res, 429, { erreur: 'Trop de tentatives, réessayez dans une minute.' });
+      const input = await readJson(req);
+      const { commande, epuises } = processOrder(input);
+      return json(res, 201, { commande: orderPublic(commande), token: commande.token, epuises: epuises.map((p) => p.slug), paiement: { mode: config.paymentMode, twint: config.twintNumber } });
+    }
+    if (route === 'GET /api/commandes') {
+      const o = db.getOrderByNumero(url.searchParams.get('n') || '');
+      if (!o || o.token !== url.searchParams.get('t')) return json(res, 404, { erreur: 'Commande introuvable' });
+      return json(res, 200, { commande: orderPublic(o), paiement: { mode: config.paymentMode, twint: config.twintNumber } });
+    }
+    if (route === 'POST /api/alerte-stock') {
+      if (limited(req, 'alert', 10, 60_000)) return json(res, 429, { erreur: 'Trop de demandes.' });
+      const b = await readJson(req);
+      const r = db.addStockAlert(String(b.slug || ''), b.email);
+      if (r.nouveau) mail.send(mail.templates.demandeRetour(r.produit, r.email));
+      return json(res, 201, { ok: true });
+    }
+    if (route === 'POST /api/contact') {
+      if (limited(req, 'contact', 5, 60_000)) return json(res, 429, { erreur: 'Trop de messages.' });
+      const b = await readJson(req);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(b.email || '')) || !String(b.message || '').trim()) return json(res, 422, { erreur: 'E-mail et message requis.' });
+      db.addMessage(b); mail.send(mail.templates.contact({ nom: String(b.nom || '').slice(0, 80), email: String(b.email).slice(0, 120), sujet: String(b.sujet || '').slice(0, 120), message: String(b.message).slice(0, 3000) }));
+      return json(res, 201, { ok: true });
+    }
+
+    // --- admin
+    if (url.pathname.startsWith('/api/admin/')) return await handleAdmin(req, res, url, route);
+    return json(res, 404, { erreur: 'Route inconnue' });
+  } catch (e) {
+    if (e instanceof db.OrderError) return json(res, e.status, { erreur: e.message, code: e.code, champs: e.fields });
+    const status = e.status || 500;
+    if (status >= 500) console.error('[api]', route, e);
+    return json(res, status, { erreur: status >= 500 ? 'Erreur interne' : e.message });
+  }
+}
+
+async function handleAdmin(req, res, url, route) {
+  if (route === 'POST /api/admin/connexion') {
+    if (limited(req, 'login', 8, 60_000)) return json(res, 429, { erreur: 'Trop de tentatives.' });
+    const b = await readJson(req);
+    const a = Buffer.from(String(b.motDePasse || '')), z = Buffer.from(config.adminPassword);
+    const ok = a.length === z.length && timingSafeEqual(a, z);
+    if (!ok) return json(res, 401, { erreur: 'Mot de passe incorrect' });
+    return json(res, 200, { ok: true }, { 'Set-Cookie': `mgadm=${makeSession()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200` });
+  }
+  if (route === 'POST /api/admin/deconnexion') return json(res, 200, { ok: true }, { 'Set-Cookie': 'mgadm=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
+  if (!checkSession(req)) return json(res, 401, { erreur: 'Connexion requise' });
+
+  if (route === 'GET /api/admin/tableau') {
+    const produits = db.listProducts({ all: true });
+    const commandes = db.listOrders(300);
+    return json(res, 200, {
+      produits: produits.map((p) => ({ ...p, nomSvg: nomSvg(p.nom) })), collections: db.getCollections(), commandes, galerie: db.listGalerie({ all: true }),
+      alertes: db.listAlerts(), emails: db.listEmails(200), mouvements: db.listMovements(100),
+      config: { ownerEmail: config.ownerEmail, mailMode: config.mailMode, smtp: !!config.smtp.host, paiement: config.paymentMode, livraison: SHOP.livraison },
+    });
+  }
+  if (route === 'POST /api/admin/produit') {
+    const b = await readJson(req, 2_000_000);
+    const prev = b.slug ? db.getProduct(b.slug) : null;
+    const slug = prev ? prev.slug : (b.slug || slugify(b.nom));
+    if (!prev && db.getProduct(slug)) return json(res, 409, { erreur: 'Un produit porte déjà ce prénom.' });
+    const saved = db.upsertProduct({ ...b, slug }, { keepStock: false });
+    if (prev && prev.stock !== saved.stock) afterStockChange(slug, prev.stock, saved.stock);
+    return json(res, 200, { produit: { ...saved, nomSvg: nomSvg(saved.nom) } });
+  }
+  if (route === 'POST /api/admin/stock') {
+    const b = await readJson(req);
+    const prev = db.getProduct(String(b.slug));
+    if (!prev) return json(res, 404, { erreur: 'Produit introuvable' });
+    const cible = b.stock != null ? Math.max(0, Math.floor(Number(b.stock))) : Math.max(0, prev.stock + Math.floor(Number(b.delta || 0)));
+    const { avant, apres } = db.adjustStock(prev.slug, cible - prev.stock, 'admin');
+    afterStockChange(prev.slug, avant, apres);
+    return json(res, 200, { produit: db.getProduct(prev.slug) });
+  }
+  // --- galerie « Occasions spéciales » (photos de la marque portées par des clientes ou lors d'événements)
+  if (route === 'POST /api/admin/galerie-ajouter') {
+    const b = await readJson(req, 9_000_000);
+    const raw = Buffer.from(String(b.data || ''), 'base64');
+    const ext = raw.subarray(0, 4).toString('latin1') === 'RIFF' && raw.subarray(8, 12).toString('latin1') === 'WEBP' ? 'webp' : (raw[0] === 0xff && raw[1] === 0xd8 ? 'jpg' : (raw.subarray(1, 4).toString('latin1') === 'PNG' ? 'png' : null));
+    if (!ext || raw.length < 200 || raw.length > 6_500_000) return json(res, 422, { erreur: 'Image non acceptée (WebP, JPEG ou PNG, 6 Mo maximum).' });
+    mkdirSync(config.galerieDir, { recursive: true });
+    const file = `${Date.now().toString(36)}-${randomBytes(3).toString('hex')}.${ext}`;
+    writeFileSync(path.join(config.galerieDir, file), raw);
+    const photo = db.addPhoto({ src: `assets/img/galerie/${file}`, titre: b.titre, legende: b.legende, evenement: b.evenement, date: b.date, slug: b.slug, w: b.w, h: b.h });
+    return json(res, 200, { photo });
+  }
+  if (route === 'POST /api/admin/galerie-modifier') {
+    const b = await readJson(req); const photo = db.updatePhoto(Number(b.id), { titre: b.titre, legende: b.legende, evenement: b.evenement, date: b.date, slug: b.slug, actif: b.actif, provisoire: false });
+    return photo ? json(res, 200, { photo }) : json(res, 404, { erreur: 'Photo introuvable' });
+  }
+  if (route === 'POST /api/admin/galerie-supprimer') {
+    const b = await readJson(req); const p = db.deletePhoto(Number(b.id)); if (!p) return json(res, 404, { erreur: 'Photo introuvable' });
+    if (p.src.startsWith('assets/img/galerie/')) { try { unlinkSync(path.join(config.galerieDir, path.basename(p.src))); } catch { /* fichier déjà absent */ } }
+    return json(res, 200, { ok: true });
+  }
+  if (route === 'POST /api/admin/galerie-ordre') { const b = await readJson(req); return json(res, 200, { ok: db.movePhoto(Number(b.id), Number(b.delta) < 0 ? -1 : 1) }); }
+  if (route === 'POST /api/admin/supprimer') { const b = await readJson(req); db.deleteProduct(String(b.slug)); return json(res, 200, { ok: true }); }
+  if (route === 'POST /api/admin/commande-statut') {
+    const b = await readJson(req);
+    const r = db.setOrderStatus(Number(b.id), String(b.statut));
+    for (const slug of r.restock) { const p = db.getProduct(slug); afterStockChange(slug, p.stock - r.commande.lignes.find((l) => l.slug === slug).qty, p.stock); }
+    return json(res, 200, { commande: r.commande });
+  }
+  if (route === 'POST /api/admin/image') {
+    // corps : { slug, nom: 'ensemble.webp', data: base64 } — l'admin redimensionne l'image avant l'envoi
+    const b = await readJson(req, 8_000_000);
+    const p = db.getProduct(String(b.slug));
+    if (!p) return json(res, 404, { erreur: 'Produit introuvable' });
+    const file = String(b.nom || '').toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    if (!/\.(webp|png|jpe?g)$/.test(file)) return json(res, 422, { erreur: 'Format d’image non accepté' });
+    const dir = path.join(config.uploadDir, p.slug);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, file), Buffer.from(String(b.data || ''), 'base64'));
+    const rel = `assets/img/produits/${p.slug}/${file}`;
+    const images = [...p.images.filter((i) => i.src !== rel), ...(b.id ? [{ id: String(b.id), label: String(b.label || b.id), src: rel }] : [])];
+    const order = ['ensemble', ...images.map((i) => i.id).filter((x) => x !== 'ensemble')];
+    images.sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id));
+    db.upsertProduct({ ...p, images }, { keepStock: true });
+    return json(res, 200, { produit: db.getProduct(p.slug) });
+  }
+  if (route === 'POST /api/admin/email-renvoyer') { const b = await readJson(req); const r = await mail.resend(Number(b.id)); return json(res, 200, r); }
+  if (route === 'POST /api/admin/emails-envoyer') return json(res, 200, await mail.flush());
+  return json(res, 404, { erreur: 'Route inconnue' });
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr-CH">
+<head>
+<!--HEAD-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Occasions spéciales — boucles d’oreilles MAGALAÏ portées</title>
+<meta name="description" content="Mariages, soirées, cadeaux : les boucles d’oreilles MAGALAÏ portées pour de vrai, dans une galerie mise à jour en direct. Découvrez l’univers de la marque.">
+<meta name="theme-color" content="#6E1423">
+<link rel="icon" href="assets/img/logo/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/josefin-slab-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/shop.css">
+<link rel="stylesheet" href="assets/css/home.css">
+<link rel="stylesheet" href="assets/css/ambiance.css">
+<link rel="stylesheet" href="assets/css/galerie.css">
+</head>
+<body data-page="occasions">
+<main id="contenu">
+<section class="page-tete"><div class="wrap">
+  <nav class="fil" aria-label="Fil d’Ariane"><a href="./">Accueil</a><span>/</span>Occasions spéciales</nav>
+  <span class="kicker centre">L’univers MAGALAÏ</span>
+  <h1>Occasions <em>spéciales</em></h1>
+  <p class="chapo">Mariages, soirées, cadeaux, journées ordinaires : voici MAGALAÏ portée pour de vrai, au fil des événements. Cette galerie vit avec la marque — de nouvelles photos arrivent régulièrement.</p>
+  <p class="gal-etat" id="gal-etat" aria-live="polite"><span class="gal-live"><i aria-hidden="true"></i>En direct</span><small id="gal-maj"></small></p>
+</div></section>
+
+<section class="section gal-section" aria-label="Galerie des occasions spéciales">
+  <div class="wrap">
+    <div class="gal-puces" id="gal-puces" role="group" aria-label="Filtrer par occasion"></div>
+    <div class="gal" id="gal-grille"></div>
+    <p class="gal-vide" id="gal-vide" hidden>Les premières photos arrivent bientôt.</p>
+    <aside class="gal-partage">
+      <h2>Vous portez <em>MAGALAÏ</em> ?</h2>
+      <p>Envoyez-nous votre photo — nous la publierons ici avec votre accord.</p>
+      <p class="gal-contact"><a class="lien lien-ct" id="gal-mail" href="mailto:info@magalai.ch"><svg class="ic-ct" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="1"/><path d="M4 7l8 6 8-6"/></svg>info@magalai.ch</a>
+      <a class="lien lien-ct" href="https://www.instagram.com/magalai_bouclesdoreilles" target="_blank" rel="noopener" aria-label="Instagram @magalai_bouclesdoreilles"><svg class="ic-ct" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17" cy="7" r=".7" fill="currentColor" stroke="none"/></svg>@magalai_bouclesdoreilles</a></p>
+      <a class="btn" href="boutique">Découvrir les boucles d’oreilles</a>
+    </aside>
+  </div>
+</section>
+
+<dialog class="gal-lb" id="gal-lb" aria-label="Photo agrandie">
+  <button type="button" class="gal-x" aria-label="Fermer">×</button>
+  <button type="button" class="gal-nav gal-prec" aria-label="Photo précédente">←</button>
+  <figure><img id="gal-lb-img" alt=""><figcaption id="gal-lb-cap"></figcaption></figure>
+  <button type="button" class="gal-nav gal-suiv" aria-label="Photo suivante">→</button>
+</dialog>
+</main>
+<script type="module" src="assets/js/pages/galerie.js"></script>
+</body>
+</html>

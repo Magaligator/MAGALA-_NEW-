@@ -1,0 +1,122 @@
+// Commande : coordonnées, adresse, 3 modes de livraison (Express mis en avant), cadeau, paiement
+import { initLayout } from '../layout.js';
+import * as S from '../store.js';
+import { asset, envoyerCommande, mode } from '../api.js';
+import { icon } from '../icons.js';
+import { esc, $, $$, nom, money, moneyExact, urlPage, urlProduit, toast } from '../ui.js';
+
+await initLayout({ active: '' });
+const wrap = $('#commande-wrap');
+const L = S.livraisons();
+const iconeLiv = { express: 'bolt', rapide: 'clock', standard: 'truck' };
+let livraison = sessionStorage.getItem('mg.liv') || 'express';
+if (!L.some((x) => x.id === livraison)) livraison = L[0]?.id;
+const payMode = S.state.cat.paiement || 'demo';
+
+function vide() {
+  wrap.innerHTML = `<div class="aucun"><span class="italique">Votre panier est vide</span><p>Choisissez d’abord une ou plusieurs pièces.</p><a class="btn" href="${urlPage('boutique')}">Découvrir la boutique</a></div>`;
+}
+
+function recap() {
+  const lines = S.cartLines(); const sub = S.cartSubtotal(); const sh = S.shipping(livraison, sub); const nEc = S.ecrins(); const tEc = S.ecrinsTotal();
+  $('#recap').innerHTML = `<h2>Récapitulatif</h2>
+    ${lines.map(({ p, qty }) => `<div class="ligne-panier"><a class="vignette" href="${urlProduit(p.slug)}"><img src="${S.img(p, 0, 'mini')}" alt=""></a><div>${nom(p, '1.15rem')}<small>× ${qty}</small></div><div class="prix">${money(p.prix * qty)}</div></div>`).join('')}
+    <div class="tot"><span>Sous-total</span><span>${moneyExact(sub)}</span></div>
+    ${nEc ? `<div class="tot"><span>Écrin cadeau × ${nEc}</span><span>${moneyExact(tEc)}</span></div>` : ''}
+    <div class="tot"><span>Livraison ${esc(sh?.nom || '')}</span><span>${sh ? (sh.frais ? moneyExact(sh.frais) : 'offerte') : '—'}</span></div>
+    <div class="tot final"><span>Total</span><span>${moneyExact(sub + (sh?.frais || 0) + tEc)}</span></div>
+    <p class="aide" style="margin:.8rem 0 0">${icon('gift')} Écrin cadeau en option (${moneyExact(S.ecrinPrix())} l’écrin) : étape 04.</p>`;
+  const b = $('#btn-confirmer'); if (b) b.textContent = `Confirmer la commande — ${moneyExact(sub + (sh?.frais || 0) + tEc)}`;
+}
+
+function champ(id, label, { type = 'text', req = true, auto = '', ph = '', extra = '' } = {}) {
+  return `<div class="champ" data-champ="${id}"><label for="${id}">${label}${req ? '' : ' <span style="font-weight:400;letter-spacing:.1em;color:var(--gris)">(facultatif)</span>'}</label><input id="${id}" name="${id}" type="${type}" ${req ? 'required' : ''} autocomplete="${auto}" placeholder="${ph}" ${extra}><span class="err" role="alert"></span></div>`;
+}
+
+function render() {
+  if (!S.cartCount()) return vide();
+  const g = S.state.cadeau;
+  wrap.innerHTML = `<div class="commande">
+  <form id="form-commande" novalidate>
+    ${S.state.cat.mode === 'statique' ? `<div class="bandeau-demo">Aperçu sans serveur : la commande est simulée dans votre navigateur (aucun e-mail envoyé, aucun paiement).</div>` : (payMode === 'demo' ? `<div class="bandeau-demo"><b>Mode démonstration</b> — aucun vrai paiement n’est prélevé. Les e-mails sont rangés dans le dossier <code>outbox/</code> tant que la boîte info@magalai.ch n’est pas activée.</div>` : '')}
+    <section class="etape"><h2><b>01</b> Vos coordonnées</h2>
+      ${champ('email', 'E-mail', { type: 'email', auto: 'email', ph: 'prenom@exemple.ch' })}
+      <div class="ligne2">${champ('prenom', 'Prénom', { auto: 'given-name' })}${champ('nom', 'Nom', { auto: 'family-name' })}</div>
+      ${champ('tel', 'Téléphone', { type: 'tel', auto: 'tel', ph: '+41 79 000 00 00', req: false })}
+      <p class="aide" style="margin:0">Le téléphone est indispensable pour une livraison Express ou Rapide (le coursier vous appelle).</p></section>
+    <section class="etape"><h2><b>02</b> Adresse de livraison</h2>
+      <p class="aide" style="margin:-.3rem 0 1rem">À la maison ou au bureau : indiquez le lieu où vous serez le jour de la livraison.</p>
+      ${champ('rue', 'Rue et numéro', { auto: 'address-line1' })}${champ('complement', 'Société, étage, code d’accès', { auto: 'address-line2', req: false })}
+      <div class="ligne3">${champ('npa', 'NPA', { auto: 'postal-code', extra: 'inputmode="numeric"' })}${champ('ville', 'Ville', { auto: 'address-level2' })}</div>
+      <div class="champ"><label for="pays">Pays</label><select id="pays" autocomplete="country-name"><option>Suisse</option><option>France</option><option>Liechtenstein</option></select></div></section>
+    <section class="etape"><h2><b>03</b> Livraison</h2>
+      <div class="liv-choix" role="radiogroup" aria-label="Mode de livraison">${L.map((m) => { const sh = S.shipping(m.id); return `<label class="liv-carte${m.vedette ? ' vedette' : ''}">${m.vedette ? '<span class="ruban">Le jour même</span>' : ''}<input type="radio" name="livraison" value="${m.id}" ${m.id === livraison ? 'checked' : ''}>${icon(iconeLiv[m.id] || 'truck')}<span><b>${esc(m.nom)} · ${esc(m.delai)}</b><small>${esc(m.note || '')}</small></span><span class="px" data-px="${m.id}">${sh.frais ? moneyExact(sh.frais) : 'Offerte'}</span></label>`; }).join('')}</div>
+      <p class="err" id="err-livraison" role="alert" style="color:#a5221f;margin:.5rem 0 0"></p></section>
+    <section class="etape"><h2><b>04</b> Un cadeau ?</h2>
+      <div class="ecrin-choix"><div><b>Écrin cadeau MAGALAÏ</b><small>${moneyExact(S.ecrinPrix())} l’écrin — écrin texturé et pochette en velours. Un écrin par paire au maximum.</small></div><div class="qte-mini" role="group" aria-label="Quantité d’écrins cadeau"><button type="button" data-ecrin="-1" aria-label="Retirer un écrin cadeau">−</button><span id="ecrin-n" aria-live="polite">${S.ecrins()}</span><button type="button" data-ecrin="1" aria-label="Ajouter un écrin cadeau">+</button></div></div>
+      <div class="cadeau-bloc ${g.actif ? 'on' : ''}" id="cadeau"><label class="interrupteur"><input type="checkbox" id="cadeau-actif" ${g.actif ? 'checked' : ''}><span><b>C’est pour offrir</b><br><small>Prix non indiqué dans le colis, message personnel glissé avec la pièce.</small></span></label>
+        <div class="detail"><div class="champ"><label for="cadeau-msg">Votre message</label><textarea id="cadeau-msg" maxlength="400" placeholder="Pour toi, parce que chaque boucle d’oreilles raconte une histoire…">${esc(g.message || '')}</textarea></div><div class="champ"><label for="cadeau-de">Signé</label><input id="cadeau-de" maxlength="80" value="${esc(g.de || '')}" placeholder="Camille"></div></div></div></section>
+    <section class="etape"><h2><b>05</b> Paiement</h2>
+      <div class="liv-choix">
+        ${payMode === 'twint-manuel' ? '' : `<label class="liv-carte"><input type="radio" name="paiement" value="demo" checked>${icon('sparkle')}<span><b>Paiement de démonstration</b><small>Simule un paiement réussi — aucun débit.</small></span><span class="px"></span></label>`}
+        <label class="liv-carte"><input type="radio" name="paiement" value="twint" ${payMode === 'twint-manuel' ? 'checked' : ''}>${icon('phone')}<span><b>TWINT</b><small>Les instructions s’affichent à la confirmation.</small></span><span class="px"></span></label></div></section>
+    <p class="err" id="err-global" role="alert" style="color:#a5221f"></p>
+    <button class="btn plein" id="btn-confirmer" type="submit">Confirmer la commande</button>
+    <p class="aide" style="text-align:center;margin-top:.8rem">En confirmant, vous acceptez les <a class="lien" style="display:inline" href="${urlPage('infos')}">conditions de vente</a>.</p>
+  </form>
+  <aside class="recap" id="recap" aria-label="Récapitulatif"></aside></div>`;
+  recap(); bind();
+}
+
+function bind() {
+  $$('input[name="livraison"]').forEach((r) => r.addEventListener('change', () => { livraison = r.value; sessionStorage.setItem('mg.liv', livraison); recap(); }));
+  const cad = $('#cadeau'); $('#cadeau-actif').addEventListener('change', (e) => { cad.classList.toggle('on', e.target.checked); S.setCadeau({ actif: e.target.checked }); });
+  $('#cadeau-msg').addEventListener('input', (e) => S.setCadeau({ message: e.target.value })); $('#cadeau-de').addEventListener('input', (e) => S.setCadeau({ de: e.target.value }));
+  S.on('cart', () => { if (!S.cartCount()) vide(); else { recap(); const n = $('#ecrin-n'); if (n) n.textContent = S.ecrins(); } });
+  $('#form-commande').addEventListener('submit', submit);
+}
+
+function erreurs(map) {
+  $$('.champ').forEach((c) => { c.classList.remove('invalide'); const e = c.querySelector('.err'); if (e) e.textContent = ''; });
+  let first = null;
+  for (const [k, msg] of Object.entries(map || {})) {
+    const id = k.replace(/^(client|adresse)\./, ''); const c = $(`[data-champ="${id}"]`);
+    if (c) { c.classList.add('invalide'); c.querySelector('.err').textContent = msg; first ||= c; } else if (k === 'livraison') $('#err-livraison').textContent = msg;
+  }
+  first?.querySelector('input')?.focus();
+}
+
+async function submit(e) {
+  e.preventDefault();
+  const v = (id) => ($('#' + id)?.value || '').trim();
+  const local = {};
+  if (!v('prenom')) local.prenom = 'Prénom requis'; if (!v('nom')) local.nom = 'Nom requis';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) local.email = 'E-mail invalide';
+  if (!v('rue')) local.rue = 'Adresse requise'; if (!v('npa')) local.npa = 'NPA requis'; if (!v('ville')) local.ville = 'Ville requise';
+  if ((livraison === 'express' || livraison === 'rapide') && v('tel').replace(/\D/g, '').length < 9) local.tel = 'Téléphone requis pour la livraison Express / Rapide';
+  erreurs(local); $('#err-global').textContent = '';
+  if (Object.keys(local).length) { $('#err-global').textContent = 'Merci de compléter les champs en rouge.'; return; }
+  const btn = $('#btn-confirmer'); btn.disabled = true; btn.textContent = 'Enregistrement…';
+  const g = S.state.cadeau;
+  const payload = {
+    client: { prenom: v('prenom'), nom: v('nom'), email: v('email'), tel: v('tel') },
+    adresse: { rue: v('rue'), complement: v('complement'), npa: v('npa'), ville: v('ville'), pays: $('#pays').value },
+    livraison, paiement: $('input[name="paiement"]:checked')?.value || 'demo',
+    ecrins: S.ecrins(), cadeau: { actif: g.actif, message: g.message, de: g.de }, lignes: S.state.cart.map((l) => ({ slug: l.slug, qty: l.qty })),
+  };
+  try {
+    const r = await envoyerCommande(payload);
+    S.clearCart();
+    location.href = `${urlPage('merci')}?n=${encodeURIComponent(r.commande.numero)}&t=${encodeURIComponent(r.token || 'demo')}`;
+  } catch (er) {
+    btn.disabled = false; recap();
+    const d = er.data || {};
+    if (d.champs?.manque) {
+      for (const m of d.champs.manque) { S.majStock(m.slug, m.disponible ?? 0); S.setQty(m.slug, Math.min(S.inCart(m.slug), m.disponible ?? 0)); }
+      $('#err-global').textContent = `Certaines pièces ne sont plus disponibles en quantité suffisante : ${d.champs.manque.map((m) => `${m.nom || m.slug} (${m.disponible ?? 0} restant)`).join(', ')}. Votre panier a été mis à jour.`;
+      render();
+    } else if (d.champs) { erreurs(d.champs); $('#err-global').textContent = er.message; } else $('#err-global').textContent = er.message || 'Une erreur est survenue, réessayez.';
+  }
+}
+
+render();

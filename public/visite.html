@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr-CH">
+<head>
+<!--HEAD-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visite 3D de la boutique — MAGALAÏ</title>
+<meta name="description" content="Boucles d’oreilles MAGALAÏ : Essentiels, Éclatantes (zircon), Précieuses (argent, plaqué or 14 k) et Nomades (pièces africaines). Visite 3D de la boutique, livraison Express le jour même.">
+<meta name="theme-color" content="#6E1423">
+<meta property="og:title" content="MAGALAÏ — Every earring tells her story"><meta property="og:type" content="website">
+<meta property="og:description" content="Entrez dans la boutique : chaque boucle d’oreilles porte un prénom et raconte une histoire. Livraison Express le jour même.">
+<meta property="og:image" content="assets/img/packaging/groupe.webp">
+<link rel="icon" href="assets/img/logo/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/josefin-slab-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/textures/velours-1.jpg" as="image" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/shop.css">
+<link rel="stylesheet" href="assets/css/home.css">
+<script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.js","three/addons/":"./assets/vendor/three/addons/"}}</script>
+</head>
+<body data-page="visite">
+<main id="contenu">
+
+  <!-- ===== La boutique en 3D : on s'y promène en faisant défiler ===== -->
+  <section class="b3d" id="boutique-3d" aria-label="Visite de la boutique en 3D">
+    <div class="b3d-stage" id="b3d-stage">
+      <div class="b3d-canvas" id="b3d-canvas"></div>
+      <div class="rideau g" aria-hidden="true"><div class="plis"></div></div>
+      <div class="rideau d" aria-hidden="true"><div class="plis"></div></div>
+      <div class="intro" id="intro">
+        <div class="logo-grand" id="logo-grand" role="img" aria-label="MAGALAÏ"></div>
+        <h1 class="tagline"><span class="sr-only">MAGALAÏ, boucles d’oreilles fantaisies et précieuses : </span>Every earring tells her story</h1>
+        <p class="sous">Entrez dans la boutique</p>
+        <button class="btn or" id="btn-entrer" type="button">Entrer</button>
+        <a class="lien-grille" href="boutique">Ou voir toute la boutique en grille</a>
+        <span class="defiler" aria-hidden="true">Faites défiler pour vous promener<i></i></span>
+      </div>
+      <div class="hud" id="hud">
+        <div class="hud-haut"><a href="boutique" id="lien-grille">Voir en grille</a><button type="button" id="btn-passer">Passer la visite</button></div>
+        <div class="hud-col" id="hud-col"></div>
+        <div class="hud-nav" id="hud-nav" role="group" aria-label="Se déplacer dans la boutique">
+          <button class="icon-btn" id="btn-prec" aria-label="Pièce précédente"><svg class="ic" viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></svg></button>
+          <div class="jalons" id="jalons"></div>
+          <button class="icon-btn" id="btn-suiv" aria-label="Pièce suivante"><svg class="ic" viewBox="0 0 24 24"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></svg></button>
+        </div>
+        <aside class="hud-carte" id="hud-carte" aria-live="polite"></aside>
+      </div>
+      <p class="b3d-sr" id="b3d-sr" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="b3d-fallback"><div class="wrap"><span class="kicker centre">La boutique</span><p class="titre-xl" style="margin:1rem 0">MAGALAÏ</p><p class="chapo">Every earring tells her story.</p><a class="btn" href="boutique">Entrer dans la boutique</a></div></section>
+
+</main>
+<script type="module" src="assets/js/pages/visite.js"></script>
+</body>
+</html>

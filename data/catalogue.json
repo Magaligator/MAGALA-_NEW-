@@ -1,0 +1,2711 @@
+{
+  "devise": "CHF",
+  "collections": [
+    {
+      "id": "essentielles",
+      "nom": "Les Essentiels",
+      "accroche": "L’élégance au quotidien",
+      "texte": "Puces, huggies et grimpantes à porter du matin au soir : légères, faciles à associer, jamais banales.",
+      "matieres": "Acier inoxydable doré, perles et zircons",
+      "long": [
+        "Les Essentiels réunissent les boucles d’oreilles que l’on ne quitte plus : puces, huggies et grimpantes délicates, pensées pour accompagner chaque journée, du bureau au dîner entre amies. Légères et faciles à associer entre elles, elles s’empilent ou se portent seules.",
+        "Chaque pièce porte un prénom et arrive dans son écrin MAGALAÏ : c’est aussi le petit cadeau idéal, à glisser dans un sac ou à offrir pour un anniversaire. Commandée le matin, une paire peut être livrée le jour même grâce à la livraison Express."
+      ]
+    },
+    {
+      "id": "eclatantes",
+      "nom": "Les Éclatantes",
+      "accroche": "La lumière en mouvement",
+      "texte": "Le zircon capte chaque reflet. Des pièces qui scintillent sans en faire trop, pour les soirs où l'on veut briller.",
+      "matieres": "Zircon, montures dorées ou argentées",
+      "long": [
+        "Le zircon est la pierre des soirées qui brillent : taillé en étoile ou en marquise, serti en pavé, il capte la lumière au moindre mouvement. Les boucles d’oreilles Éclatantes jouent la brillance sans excès — huggies pavées, puces papillon, pendantes étoilées — pour sublimer une tenue simple.",
+        "Montures dorées ou argentées, zircons blancs, bleus ou multicolores : trouvez la paire qui accompagnera votre prochain dîner, mariage ou cocktail. Toutes arrivent dans leur écrin ; en cas d’invitation de dernière minute, la livraison Express le jour même vous sauve la mise."
+      ]
+    },
+    {
+      "id": "precieuses",
+      "nom": "Les Précieuses",
+      "accroche": "La délicatesse dans chaque détail",
+      "texte": "Argent 925, argent plaqué or 14 carats ou plaqué or rose 14 carats : des bijoux au toucher noble, faits pour durer et pour s'offrir.",
+      "matieres": "Argent 925, argent plaqué or 14 k, argent plaqué or rose 14 k",
+      "long": [
+        "Les Précieuses sont les bijoux que l’on garde longtemps : argent 925, argent plaqué or 14 carats ou argent plaqué or rose 14 carats. Des huggies, des puces et des pendants au toucher noble, à porter chaque jour ou à réserver aux grandes occasions.",
+        "Parce qu’elles sont faites pour durer, elles sont aussi pensées pour s’offrir : écrin texturé, pochette en velours, message personnel et aucun prix dans le colis. Pour entretenir vos bijoux en argent ou plaqué or, rangez-les à l’abri de l’humidité et essuyez-les d’un chiffon doux."
+      ]
+    },
+    {
+      "id": "audacieuses",
+      "nom": "Les Audacieuses",
+      "accroche": "L’expression du caractère",
+      "texte": "Volumes sculptés, dorures franches, ajours graphiques : les pièces les plus affirmées, pour celles qui aiment qu'on se retourne sur elles.",
+      "matieres": "Laiton doré, perles, cristaux",
+      "long": [
+        "Les Audacieuses sont les boucles d’oreilles qui ne passent pas inaperçues : croissants sculptés, sphères ajourées, éventails, ailes de filigrane, cônes texturés, dômes spiralés. Des volumes affirmés, des dorures mates ou brillantes, pour celles qui aiment les bijoux qui prennent la parole.",
+        "Elles se portent avec une tenue très simple pour faire toute la différence — soirée, événement, grande occasion. Chaque création porte un prénom de femme et se livre dans son écrin MAGALAÏ ; en cas de dernière minute, la livraison Express arrive le jour même."
+      ]
+    },
+    {
+      "id": "nomades",
+      "nom": "Les Nomades",
+      "accroche": "L’élégance comme invitation au voyage",
+      "texte": "Des volumes sculptés, des ajours, des dorures mates : des pièces qui voyagent et racontent d'où l'on vient.",
+      "matieres": "Laiton doré, perles, cristaux",
+      "long": [
+        "Les Nomades rassemblent des pièces d’inspiration africaine : croissants sculptés, ajours en filigrane, dômes spiralés, éventails plissés, dorures mates ou brillantes. Des volumes affirmés pour celles qui aiment les bijoux qui racontent d’où l’on vient.",
+        "Ces boucles d’oreilles statement se portent avec une tenue très simple pour faire toute la différence — soirée, événement, week-end au soleil. Chaque création porte un prénom de femme et se livre dans son écrin, en Express le jour même si besoin."
+      ]
+    }
+  ],
+  "produits": [
+    {
+      "ref": "MG-001",
+      "slug": "alana",
+      "nom": "Alana",
+      "nomSource": "Alana",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 40,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": true,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "blanc",
+        "rose"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "Des angles adoucis, comme un dessin de lumière aux nuances tendres.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/alana/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/alana/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/alana/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L002",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Carré arrondi, blanc, rose et doré"
+    },
+    {
+      "ref": "MG-002",
+      "slug": "aliah",
+      "nom": "Aliah",
+      "nomSource": "Aliah",
+      "collection": "essentielles",
+      "type": "grimpantes",
+      "prix": 30,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Acier inoxydable",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau"
+      ],
+      "description": "Un petit ours comme un talisman de tendresse, décliné en boucles et collier.",
+      "personnalite": "Celle qu’on porte du matin au soir.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/aliah/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/aliah/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/aliah/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L003",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Ensemble ours, boucles et collier, acier inoxydable doré"
+    },
+    {
+      "ref": "MG-003",
+      "slug": "anais",
+      "nom": "Anais",
+      "nomSource": "Anais",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 39,
+      "stock": 11,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Acier inoxydable, Pierre synthétique",
+      "pierre": null,
+      "couleurs": [],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "Un petit cercle de lumière pour accompagner chaque journée.",
+      "personnalite": "Celle qu’on porte du matin au soir.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/anais/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/anais/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/anais/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L004",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Mini-créoles, acier inoxydable, pierre synthétique"
+    },
+    {
+      "ref": "MG-004",
+      "slug": "angie",
+      "nom": "Angie",
+      "nomSource": "Angie - Jimmy",
+      "collection": "nomades",
+      "type": "creoles",
+      "prix": 96,
+      "stock": 1,
+      "nouveau": true,
+      "vedette": true,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Un souvenir de l'océan capturé dans un grand coquillage doré.",
+      "personnalite": "Pour celle qui ose.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/angie/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/angie/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/angie/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L005",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Grand coquillage doré"
+    },
+    {
+      "ref": "MG-005",
+      "slug": "anissa",
+      "nom": "Anissa",
+      "nomSource": "Anissa Jimmy",
+      "collection": "essentielles",
+      "type": "grimpantes",
+      "prix": 33,
+      "stock": 8,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "blanc",
+        "bleu",
+        "lilas",
+        "noir"
+      ],
+      "occasions": [
+        "quotidien"
+      ],
+      "description": "La géométrie joue avec quatre harmonies de couleurs, entre douceur et contraste.",
+      "personnalite": "Celle qu’on porte du matin au soir.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/anissa/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L006",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Géométrique; blanc, bleu, violet mélangé, noir mélangé"
+    },
+    {
+      "ref": "MG-006",
+      "slug": "blenda",
+      "nom": "Blenda",
+      "nomSource": "Blenda",
+      "collection": "audacieuses",
+      "type": "pendantes",
+      "prix": 70,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Perle",
+      "pierre": "perle",
+      "couleurs": [
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Une perle blanche suspendue comme une goutte de lune.",
+      "personnalite": "Une présence qui se remarque, avec élégance.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/blenda/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/blenda/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/blenda/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L007",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Pendantes, perle blanche"
+    },
+    {
+      "ref": "MG-007",
+      "slug": "camila",
+      "nom": "Camila",
+      "nomSource": "Camila",
+      "collection": "eclatantes",
+      "type": "pendantes",
+      "prix": 79,
+      "stock": 3,
+      "nouveau": true,
+      "vedette": true,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon",
+      "pierre": "zircon",
+      "couleurs": [
+        "rose",
+        "bleu",
+        "lilas"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement",
+        "cadeau"
+      ],
+      "description": "Un ciel pastel où les éclats roses, violets et bleus se répondent.",
+      "personnalite": "La lumière, toujours avec elle.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/camila/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/camila/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/camila/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L008",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Zircon, pierres claires roses, violettes et bleues"
+    },
+    {
+      "ref": "MG-008",
+      "slug": "christel",
+      "nom": "Christel",
+      "nomSource": "Christel - ma sœur",
+      "collection": "audacieuses",
+      "type": "puces",
+      "prix": 88,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Métal",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Des rayons dorés qui encadrent le visage comme un soleil miniature.",
+      "personnalite": "Une présence qui se remarque, avec élégance.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/christel/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/christel/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/christel/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L009",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Soleil, métal doré"
+    },
+    {
+      "ref": "MG-009",
+      "slug": "kristel",
+      "nom": "Kristel",
+      "nomSource": "Kristel",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 40,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "rouge",
+        "lilas",
+        "brun",
+        "beige"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau"
+      ],
+      "description": "Deux palettes, l'une ardente, l'autre douce comme un paysage d'automne.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/kristel/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L010",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Fantaisie; rouge ou violet/beige/brun"
+    },
+    {
+      "ref": "MG-010",
+      "slug": "christiane",
+      "nom": "Christiane",
+      "nomSource": "Christiane",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 37,
+      "stock": 3,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "rose"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "Un cercle de douceur où le rose rencontre le doré.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/christiane/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/christiane/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/christiane/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L011",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Petites créoles roses et dorées"
+    },
+    {
+      "ref": "MG-011",
+      "slug": "claire",
+      "nom": "Claire",
+      "nomSource": "Claire",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 40,
+      "stock": 2,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Un cercle doré, simple comme un rayon de soleil.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/claire/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L012",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Créoles dorées"
+    },
+    {
+      "ref": "MG-012",
+      "slug": "mete",
+      "nom": "Mété",
+      "nomSource": "Mété (marie-thérèse)",
+      "collection": "eclatantes",
+      "type": "pendantes",
+      "prix": 71,
+      "stock": 2,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon",
+      "pierre": "zircon",
+      "couleurs": [
+        "blanc",
+        "rose",
+        "bleu",
+        "vert"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Un jardin de lumière où fleurissent des nuances fraîches et délicates.",
+      "personnalite": "Pour celle qui aime briller.",
+      "dimensions": "Diamètre 35 mm",
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/mete/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/mete/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/mete/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L014",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Zircon, fleurs, diamètre 35 mm, blanc, turquoise, rose, vert"
+    },
+    {
+      "ref": "MG-013",
+      "slug": "cataleya",
+      "nom": "Cataleya",
+      "nomSource": "Cataleya",
+      "collection": "essentielles",
+      "type": "grimpantes",
+      "prix": 44,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "vert",
+        "lilas",
+        "orange"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau"
+      ],
+      "description": "Une goutte ovale aux couleurs d'un jardin en mouvement.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/cataleya/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/cataleya/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/cataleya/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L015",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Goutte ovale, vert, orange, violet"
+    },
+    {
+      "ref": "MG-014",
+      "slug": "mande",
+      "nom": "Mande",
+      "nomSource": "Crazy Mande",
+      "collection": "audacieuses",
+      "type": "statement",
+      "prix": 85,
+      "stock": 2,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré, perles",
+      "pierre": "perle",
+      "couleurs": [
+        "or",
+        "perle",
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement",
+        "cadeau"
+      ],
+      "description": "Soleil d'or et rayons de perles en gouttes, très graphique.",
+      "personnalite": "Une présence qui se remarque, avec élégance.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/mande/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L017",
+      "aValider": [
+        "prix",
+        "caractéristiques",
+        "description",
+        "relecture"
+      ]
+    },
+    {
+      "ref": "MG-015",
+      "slug": "daniela",
+      "nom": "Daniela",
+      "nomSource": "Daniela/Camila",
+      "collection": "audacieuses",
+      "type": "creoles",
+      "prix": 85,
+      "stock": 2,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "argent"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Une spirale sculpturale, comme un écho de la mer, en deux finitions métalliques.",
+      "personnalite": "Une présence qui se remarque, avec élégance.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d’ensemble",
+          "src": "magalai-bijoux/images/BO-003-1.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "magalai-bijoux/images/BO-003-2.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "magalai-bijoux/images/BO-003-3.webp"
+        }
+      ],
+      "refListing": "BO-L018",
+      "aValider": [
+        "prix",
+        "relecture"
+      ],
+      "finition": "Doré et argenté",
+      "details": "Spirale coquillage, doré et argenté"
+    },
+    {
+      "ref": "MG-016",
+      "slug": "eva",
+      "nom": "Eva",
+      "nomSource": "Eva",
+      "collection": "audacieuses",
+      "type": "statement",
+      "prix": 93,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Perles",
+      "pierre": "perle",
+      "couleurs": [
+        "multicolore"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Une mosaïque de petites perles, comme une pluie de couleurs.",
+      "personnalite": "Pour celle qui ose.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/eva/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/eva/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/eva/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L020",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Fantaisie, petites perles multicolores"
+    },
+    {
+      "ref": "MG-017",
+      "slug": "fabiola",
+      "nom": "Fabiola",
+      "nomSource": "Fabio - Fabiola",
+      "collection": "nomades",
+      "type": "creoles",
+      "prix": 71,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "multicolore"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Des fleurs dorées ponctuées d'éclats colorés, comme un jardin nomade.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/fabiola/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/fabiola/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/fabiola/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L021",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Pendantes fantaisie, fleurs rondes dorées, petites pierres multicolores"
+    },
+    {
+      "ref": "MG-018",
+      "slug": "fifi",
+      "nom": "Fifi",
+      "nomSource": "Fifi",
+      "collection": "audacieuses",
+      "type": "puces",
+      "prix": 69,
+      "stock": 3,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Des formes rondes dorées qui dessinent un mouvement lumineux.",
+      "personnalite": "Pour celle qui ose.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/fifi/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/fifi/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/fifi/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L022",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Pendantes fantaisie rondes dorées"
+    },
+    {
+      "ref": "MG-019",
+      "slug": "felicia",
+      "nom": "Felicia",
+      "nomSource": "Felicia",
+      "collection": "audacieuses",
+      "type": "statement",
+      "prix": 89,
+      "stock": 2,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Des ailes déployées qui donnent à la silhouette une allure aérienne.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/felicia/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L023",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Grandes boucles, ailes d'ange"
+    },
+    {
+      "ref": "MG-020",
+      "slug": "gihene",
+      "nom": "Gihene",
+      "nomSource": "Gihene",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 44,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "bleu"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Un petit nœud turquoise, frais comme un souffle d'été.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/gihene/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/gihene/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/gihene/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L024",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Petites boucles turquoise, nœud papillon"
+    },
+    {
+      "ref": "MG-021",
+      "slug": "hermes",
+      "nom": "Hermès",
+      "nomSource": "Hermès",
+      "collection": "eclatantes",
+      "type": "pendantes",
+      "prix": 79,
+      "stock": 4,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon",
+      "pierre": "zircon",
+      "couleurs": [
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Trois anneaux dansent ensemble, comme des orbites parsemées de lumière blanche.",
+      "personnalite": "La lumière, toujours avec elle.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d’ensemble",
+          "src": "magalai-bijoux/images/BO-002-1.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "magalai-bijoux/images/BO-002-2.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "magalai-bijoux/images/BO-002-3.webp"
+        }
+      ],
+      "refListing": "BO-L025",
+      "aValider": [
+        "prix",
+        "relecture"
+      ],
+      "finition": null,
+      "details": "Zircon blanc, trois grands anneaux"
+    },
+    {
+      "ref": "MG-022",
+      "slug": "hinda",
+      "nom": "Hinda",
+      "nomSource": "Hinda",
+      "collection": "audacieuses",
+      "type": "pendantes",
+      "prix": 74,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "rouge",
+        "noir"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Une fleur au caractère affirmé, en rouge passion ou noir profond.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/hinda/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/hinda/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/hinda/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L026",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Fleurs rouges ou noires"
+    },
+    {
+      "ref": "MG-023",
+      "slug": "javi",
+      "nom": "Javi",
+      "nomSource": "Javi",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 28,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Acier inoxydable",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Une rondeur intemporelle, dorée comme la lumière du matin.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/javi/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/javi/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/javi/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L027",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Rondes classiques dorées, acier inoxydable"
+    },
+    {
+      "ref": "MG-024",
+      "slug": "jessica",
+      "nom": "Jessica",
+      "nomSource": "Jessica",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 32,
+      "stock": 5,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "blanc"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Un coquillage en spirale où le blanc et le doré évoquent le sable et l'écume.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/jessica/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/jessica/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/jessica/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L028",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Spirale coquillage blanc et doré"
+    },
+    {
+      "ref": "MG-025",
+      "slug": "kathy",
+      "nom": "Kathy",
+      "nomSource": "Kathy",
+      "collection": "audacieuses",
+      "type": "statement",
+      "prix": 93,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Ailes de feuilles ajourées en filigrane, légères et graphiques.",
+      "personnalite": "Pour celle qui ose.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/kathy/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/kathy/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/kathy/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L029",
+      "aValider": [
+        "prix",
+        "caractéristiques",
+        "description",
+        "relecture"
+      ]
+    },
+    {
+      "ref": "MG-026",
+      "slug": "catherine",
+      "nom": "Catherine",
+      "nomSource": "Kathy Udps - catherine",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 41,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Des lignes croisées qui donnent au cercle classique un nouvel élan.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/catherine/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/catherine/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/catherine/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L030",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Créoles moyennes dorées, motif croisé"
+    },
+    {
+      "ref": "MG-027",
+      "slug": "laura",
+      "nom": "Laura",
+      "nomSource": "Laura - Camila",
+      "collection": "audacieuses",
+      "type": "puces",
+      "prix": 83,
+      "stock": 3,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "argent"
+      ],
+      "occasions": [
+        "quotidien",
+        "evenement"
+      ],
+      "description": "Une fleur métallique où le soleil doré rencontre un cœur argenté.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/laura/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/laura/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/laura/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L032",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré et argenté",
+      "details": "Fleur ronde dorée, centre argenté"
+    },
+    {
+      "ref": "MG-028",
+      "slug": "lucette",
+      "nom": "Lucette",
+      "nomSource": "Lucette",
+      "collection": "audacieuses",
+      "type": "pendantes",
+      "prix": 75,
+      "stock": 2,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "cadeau",
+        "evenement",
+        "soiree"
+      ],
+      "description": "Le cercle et le triangle dialoguent dans une composition dorée.",
+      "personnalite": "Pour celle qui ose.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/lucette/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L034",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Pendantes dorées, triangle et rond"
+    },
+    {
+      "ref": "MG-029",
+      "slug": "lucie",
+      "nom": "Lucie",
+      "nomSource": "Lucie Lake Parade",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 33,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "lilas"
+      ],
+      "occasions": [
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Un petit cœur violet, comme une note de poésie au quotidien.",
+      "personnalite": "Celle qu’on porte du matin au soir.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/lucie/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/lucie/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/lucie/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L035",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Petites boucles, cœur violet"
+    },
+    {
+      "ref": "MG-030",
+      "slug": "patricia",
+      "nom": "Patricia",
+      "nomSource": "Patricia",
+      "collection": "precieuses",
+      "type": "pendantes",
+      "prix": 101,
+      "stock": 3,
+      "nouveau": true,
+      "vedette": true,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Argent plaqué or, Zircon",
+      "pierre": "zircon",
+      "couleurs": [
+        "or",
+        "noir",
+        "argent"
+      ],
+      "occasions": [
+        "cadeau",
+        "evenement",
+        "soiree"
+      ],
+      "description": "Le noir du zircon contraste avec le doré, comme la nuit et la lumière.",
+      "personnalite": "Pour celle qui aime les belles choses qui durent.",
+      "dimensions": null,
+      "poids": "2,8 g",
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/patricia/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/patricia/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/patricia/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L036",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Petites créoles, argent plaqué or, zircon noir, 2,8 g"
+    },
+    {
+      "ref": "MG-031",
+      "slug": "magali",
+      "nom": "Magali",
+      "nomSource": "Magali",
+      "collection": "precieuses",
+      "type": "pendantes",
+      "prix": 125,
+      "stock": 5,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon",
+      "pierre": "zircon",
+      "couleurs": [
+        "blanc",
+        "rose",
+        "bleu",
+        "lilas"
+      ],
+      "occasions": [
+        "cadeau",
+        "quotidien"
+      ],
+      "description": "Une palette de lumière aux nuances de ciel et de fleurs.",
+      "personnalite": "Pour celle qui aime les belles choses qui durent.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d’ensemble",
+          "src": "magalai-bijoux/images/BO-001-1.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "magalai-bijoux/images/BO-001-2.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "magalai-bijoux/images/BO-001-3.webp"
+        }
+      ],
+      "refListing": "BO-L038",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Pendantes plates, zircon, pierres claires, blanc, rose, bleu, violet"
+    },
+    {
+      "ref": "MG-032",
+      "slug": "nadine",
+      "nom": "Nadine",
+      "nomSource": "Nadine Mundeba",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 37,
+      "stock": 0,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "provisoire": true,
+      "matiere": "Laiton cuivré",
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "cuivre"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Créoles ajourées à la texture de dentelle, finition cuivrée.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/nadine/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L040",
+      "aValider": [
+        "prix",
+        "caractéristiques",
+        "description",
+        "stock",
+        "collection",
+        "relecture"
+      ]
+    },
+    {
+      "ref": "MG-033",
+      "slug": "natacha",
+      "nom": "Natacha",
+      "nomSource": "Nacho - Natacha",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 28,
+      "stock": 2,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau",
+        "evenement"
+      ],
+      "description": "Un éclat doré suspendu, pour une touche de lumière au quotidien.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/natacha/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/natacha/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/natacha/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L041",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Pendantes dorées"
+    },
+    {
+      "ref": "MG-034",
+      "slug": "natalia",
+      "nom": "Natalia",
+      "nomSource": "Natalia (Eva)",
+      "collection": "precieuses",
+      "type": "pendantes",
+      "prix": 105,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Argent plaqué or 14 k ou or rose 14 k",
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "argent"
+      ],
+      "occasions": [
+        "cadeau",
+        "quotidien"
+      ],
+      "description": "Des pointes rayonnent autour d'un cercle, comme un astre en trois finitions.",
+      "personnalite": "La noblesse des matières vraies.",
+      "dimensions": null,
+      "poids": "4 g",
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/natalia/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L042",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Ronde avec pics, argent, argent plaqué or 14k ou or rose 14k, 4 g"
+    },
+    {
+      "ref": "MG-035",
+      "slug": "ornella",
+      "nom": "Ornella",
+      "nomSource": "Ornella Daye",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 41,
+      "stock": 2,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [],
+      "occasions": [
+        "quotidien",
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Des lignes en X composent un motif graphique au rythme affirmé.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/ornella/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/ornella/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/ornella/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L043",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Pendantes, motif tribal en X"
+    },
+    {
+      "ref": "MG-036",
+      "slug": "pascaline",
+      "nom": "Pascaline",
+      "nomSource": "Pascaline",
+      "collection": "nomades",
+      "type": "statement",
+      "prix": 81,
+      "stock": 1,
+      "nouveau": true,
+      "vedette": true,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "vert",
+        "rouge"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement",
+        "cadeau"
+      ],
+      "description": "Un coquillage aux accents rouges et verts, comme un trésor de rivage.",
+      "personnalite": "Pour celle qui porte ses racines avec fierté.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/pascaline/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/pascaline/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/pascaline/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L044",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Coquillage, pierres rouges et vertes"
+    },
+    {
+      "ref": "MG-037",
+      "slug": "ramatou",
+      "nom": "Ramatou",
+      "nomSource": "Ramatou",
+      "collection": "audacieuses",
+      "type": "pendantes",
+      "prix": 83,
+      "stock": 2,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Des feuilles dorées dessinent un cercle inspiré de la nature.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/ramatou/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L045",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Pendantes fantaisie rondes dorées, détails de feuilles"
+    },
+    {
+      "ref": "MG-038",
+      "slug": "reyhan",
+      "nom": "Reyhan",
+      "nomSource": "Reyhan",
+      "collection": "nomades",
+      "type": "pendantes",
+      "prix": 83,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement",
+        "cadeau"
+      ],
+      "description": "Une ligne dorée s'achève en G, comme une signature graphique.",
+      "personnalite": "Pour celle qui porte ses racines avec fierté.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/reyhan/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/reyhan/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/reyhan/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L046",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Pendantes fantaisie dorées, extrémité en G"
+    },
+    {
+      "ref": "MG-039",
+      "slug": "romnea",
+      "nom": "Romnea",
+      "nomSource": "Romnea",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 43,
+      "stock": 3,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Une spirale dorée prolonge le mouvement comme un ruban de lumière.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/romnea/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/romnea/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/romnea/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L048",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Pendantes fantaisie dorées, extrémité en spirale"
+    },
+    {
+      "ref": "MG-040",
+      "slug": "solange",
+      "nom": "Solange",
+      "nomSource": "Solange - Seli",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 38,
+      "stock": 0,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "cuivre"
+      ],
+      "occasions": [
+        "quotidien",
+        "evenement"
+      ],
+      "description": "Cônes de métal à la texture grenée, très architecturaux.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/solange/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L050",
+      "aValider": [
+        "prix",
+        "caractéristiques",
+        "description",
+        "stock",
+        "collection",
+        "relecture"
+      ]
+    },
+    {
+      "ref": "MG-041",
+      "slug": "soraia",
+      "nom": "Soraia",
+      "nomSource": "Soraia",
+      "collection": "audacieuses",
+      "type": "statement",
+      "prix": 95,
+      "stock": 9,
+      "nouveau": true,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "blanc",
+        "rouge",
+        "noir",
+        "gris"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Trois harmonies de couleurs sur une base dorée, du contraste à la douceur.",
+      "personnalite": "Elle n’attend pas la permission d’entrer.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/soraia/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L051",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Fantaisie, rouge, blanc ou noir/gris, support doré"
+    },
+    {
+      "ref": "MG-042",
+      "slug": "sofia",
+      "nom": "Sofia",
+      "nomSource": "Soso - Sofia Malea",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 38,
+      "stock": 7,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "rose",
+        "vert",
+        "lilas"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "De petits cercles aux couleurs d'un jardin lumineux.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/sofia/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L052",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Petites créoles, vert, rose, violet et doré"
+    },
+    {
+      "ref": "MG-043",
+      "slug": "agnie",
+      "nom": "Agnie",
+      "nomSource": "Agnie (Tantine)",
+      "collection": "nomades",
+      "type": "puces",
+      "prix": 41,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Pierre synthétique",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "Un éventail doré s'ouvre comme un rayon de lumière.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/agnie/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L053",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Éventail doré, pierre synthétique"
+    },
+    {
+      "ref": "MG-044",
+      "slug": "tecla",
+      "nom": "Tecla",
+      "nomSource": "Tecla",
+      "collection": "essentielles",
+      "type": "statement",
+      "prix": 25,
+      "stock": 0,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "provisoire": true,
+      "matiere": "Laiton doré",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "soiree",
+        "evenement"
+      ],
+      "description": "Ailes de feuilles ajourées en filigrane, légères et graphiques.",
+      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/tecla/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L054",
+      "aValider": [
+        "prix",
+        "caractéristiques",
+        "description",
+        "stock",
+        "collection",
+        "relecture"
+      ]
+    },
+    {
+      "ref": "MG-045",
+      "slug": "triana",
+      "nom": "Triana",
+      "nomSource": "Triana Calame",
+      "collection": "essentielles",
+      "type": "creoles",
+      "prix": 26,
+      "stock": 6,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Plaqué or",
+      "pierre": null,
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [
+        "quotidien",
+        "bureau",
+        "cadeau"
+      ],
+      "description": "Deux lignes se croisent dans un dessin doré, net et graphique.",
+      "personnalite": "La douceur qui ne se démode pas.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/triana/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L055",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Plaqué or, forme X ou croix"
+    },
+    {
+      "ref": "MG-046",
+      "slug": "vale",
+      "nom": "Vale",
+      "nomSource": "Vale - Jimmy",
+      "collection": "nomades",
+      "type": "creoles",
+      "prix": 91,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "argent"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Un rectangle argenté, comme un fragment d'architecture lumineuse.",
+      "personnalite": "Une présence qui se remarque, avec élégance.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/vale/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L056",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Argenté",
+      "details": "Pendantes argentées rectangulaires"
+    },
+    {
+      "ref": "MG-047",
+      "slug": "nat",
+      "nom": "Nat",
+      "nomSource": "Nat W- Nathalie",
+      "collection": "essentielles",
+      "type": "puces",
+      "prix": 30,
+      "stock": 3,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "or",
+        "rose"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Le rose et le doré se rencontrent dans un petit cercle délicat.",
+      "personnalite": "Celle qu’on porte du matin au soir.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/nat/ensemble.webp"
+        }
+      ],
+      "refListing": "BO-L057",
+      "aValider": [
+        "prix"
+      ],
+      "finition": "Doré",
+      "details": "Petites créoles roses et dorées"
+    },
+    {
+      "ref": "MG-048",
+      "slug": "yara",
+      "nom": "Yara",
+      "nomSource": "Yara",
+      "collection": "eclatantes",
+      "type": "creoles",
+      "prix": 60,
+      "stock": 4,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": "Zircon",
+      "pierre": "zircon",
+      "couleurs": [
+        "blanc",
+        "rose",
+        "bleu",
+        "vert",
+        "rouge",
+        "lilas",
+        "multicolore"
+      ],
+      "occasions": [
+        "soiree",
+        "cadeau"
+      ],
+      "description": "Le serpent dessine une ligne de lumière, en couleurs ou dans un éclat blanc.",
+      "personnalite": "Un éclat qui suit chaque mouvement.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/produits/yara/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/produits/yara/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/produits/yara/vue-2.webp"
+        }
+      ],
+      "refListing": "BO-L058",
+      "aValider": [
+        "prix"
+      ],
+      "finition": null,
+      "details": "Zircon; serpent multicolore (vert, bleu, rose, violet, rouge, blanc) ou modèle pierres blanches"
+    },
+    {
+      "ref": "MG-049",
+      "slug": "mystere",
+      "nom": "Mystère",
+      "nomSource": "Mystère",
+      "collection": "eclatantes",
+      "type": null,
+      "prix": 0,
+      "stock": 2,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "ordre": 1,
+      "provisoire": true,
+      "matiere": "Zircon",
+      "pierre": "zircon",
+      "finition": null,
+      "couleurs": [
+        "blanc",
+        "rose",
+        "bleu"
+      ],
+      "occasions": [],
+      "description": "Une spirale de lumière où le blanc, le rose et le bleu se rencontrent.",
+      "personnalite": "",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "details": "Zircon, spirale, blanc, rose, bleu",
+      "refListing": "BO-L001",
+      "aValider": [
+        "prix"
+      ],
+      "images": []
+    },
+    {
+      "ref": "MG-050",
+      "slug": "cleopatre-et-nefertiti",
+      "nom": "Cléopatre et Nefertiti",
+      "nomSource": "Cléopatre et Nefertiti",
+      "collection": "nomades",
+      "type": null,
+      "prix": 0,
+      "stock": 2,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "ordre": 2,
+      "provisoire": true,
+      "matiere": "Cauris",
+      "pierre": null,
+      "finition": null,
+      "couleurs": [],
+      "occasions": [],
+      "description": "Deux silhouettes de cauris qui racontent le rivage, en version longue ou courte.",
+      "personnalite": "",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "details": "Cauris; longue 4 cauris, courte 3 cauris",
+      "refListing": "BO-L013",
+      "aValider": [
+        "prix"
+      ],
+      "images": []
+    },
+    {
+      "ref": "MG-051",
+      "slug": "elisabeth",
+      "nom": "Elisabeth",
+      "nomSource": "Elisabeth",
+      "collection": "precieuses",
+      "type": null,
+      "prix": 0,
+      "stock": 3,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "ordre": 3,
+      "provisoire": true,
+      "matiere": "Rhodium, Zircon",
+      "pierre": "zircon",
+      "finition": null,
+      "couleurs": [],
+      "occasions": [],
+      "description": "Le zircon capte la lumière comme une étincelle précieuse.",
+      "personnalite": "",
+      "dimensions": null,
+      "poids": "4 g",
+      "fermoir": null,
+      "details": "Rhodium (orthographe source : Rodhum), zircon, 4 g",
+      "refListing": "BO-L019",
+      "aValider": [
+        "prix",
+        "relecture"
+      ],
+      "images": []
+    },
+    {
+      "ref": "MG-052",
+      "slug": "kimia",
+      "nom": "Kimia",
+      "nomSource": "Kimia",
+      "collection": "nomades",
+      "type": null,
+      "prix": 0,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "ordre": 4,
+      "provisoire": true,
+      "matiere": "Ivoire (nature à confirmer)",
+      "pierre": null,
+      "finition": null,
+      "couleurs": [],
+      "occasions": [],
+      "description": "Une présence douce et singulière, à découvrir une fois sa matière confirmée.",
+      "personnalite": "",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "details": "Ivoire (nature à confirmer)",
+      "refListing": "BO-L031",
+      "aValider": [
+        "prix",
+        "relecture",
+        "matière (ivoire)"
+      ],
+      "images": []
+    },
+    {
+      "ref": "MG-053",
+      "slug": "lilianne",
+      "nom": "Lilianne",
+      "nomSource": "Lilianne",
+      "collection": "nomades",
+      "type": null,
+      "prix": 0,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "ordre": 5,
+      "provisoire": true,
+      "matiere": "Ivoire (nature à confirmer)",
+      "pierre": null,
+      "finition": null,
+      "couleurs": [],
+      "occasions": [],
+      "description": "La silhouette de l'Afrique comme un symbole à porter près du visage.",
+      "personnalite": "",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "details": "Pierre en ivoire (nature à confirmer), carte de l'Afrique",
+      "refListing": "BO-L033",
+      "aValider": [
+        "prix",
+        "relecture",
+        "matière (ivoire)"
+      ],
+      "images": []
+    },
+    {
+      "ref": "MG-054",
+      "slug": "nayla",
+      "nom": "Nayla",
+      "nomSource": "Nayla",
+      "collection": "precieuses",
+      "type": null,
+      "prix": 0,
+      "stock": 4,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "ordre": 6,
+      "provisoire": true,
+      "matiere": "Argent plaqué or 14 k ou argent, Perle",
+      "pierre": "perle",
+      "finition": null,
+      "couleurs": [
+        "or",
+        "argent"
+      ],
+      "occasions": [],
+      "description": "Une perle comme une goutte de clarté, sur une finition dorée ou argentée.",
+      "personnalite": "",
+      "dimensions": null,
+      "poids": "6,2 g",
+      "fermoir": null,
+      "details": "Perle, argent plaqué or 14k ou argent, 6,2 g",
+      "refListing": "BO-L037",
+      "aValider": [
+        "prix"
+      ],
+      "images": []
+    },
+    {
+      "ref": "MG-055",
+      "slug": "malaika",
+      "nom": "Malaïka",
+      "nomSource": "Malaïka",
+      "collection": "nomades",
+      "type": null,
+      "prix": 0,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "ordre": 7,
+      "provisoire": true,
+      "matiere": "Cauris",
+      "pierre": null,
+      "finition": null,
+      "couleurs": [],
+      "occasions": [],
+      "description": "Un grand cercle rencontre le cauri, comme un horizon au bord de l'océan.",
+      "personnalite": "",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "details": "Grandes créoles avec cauris",
+      "refListing": "BO-L039",
+      "aValider": [
+        "prix"
+      ],
+      "images": []
+    },
+    {
+      "ref": "MG-056",
+      "slug": "rochelle",
+      "nom": "Rochelle",
+      "nomSource": "Rochelle",
+      "collection": "nomades",
+      "type": null,
+      "prix": 0,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "ordre": 8,
+      "provisoire": true,
+      "matiere": "Ivoire (nature à confirmer), Cauris",
+      "pierre": null,
+      "finition": null,
+      "couleurs": [],
+      "occasions": [],
+      "description": "Un cauri et une pierre évoquent les matières et les formes du rivage.",
+      "personnalite": "",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "details": "Pierre en ivoire (nature à confirmer), cauri",
+      "refListing": "BO-L047",
+      "aValider": [
+        "prix",
+        "relecture",
+        "matière (ivoire)"
+      ],
+      "images": []
+    },
+    {
+      "ref": "MG-057",
+      "slug": "rose",
+      "nom": "Rose",
+      "nomSource": "Rose",
+      "collection": "essentielles",
+      "type": null,
+      "prix": 0,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": false,
+      "ordre": 9,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "finition": "Doré",
+      "couleurs": [
+        "or"
+      ],
+      "occasions": [],
+      "description": "Un cercle doré aux détails travaillés, comme un petit relief solaire.",
+      "personnalite": "",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "details": "Créoles travaillées dorées",
+      "refListing": "BO-L049",
+      "aValider": [
+        "prix",
+        "collection",
+        "relecture"
+      ],
+      "images": []
+    }
+  ],
+  "_comment": "Prénoms et catégories : ta liste (Liste et nom boucles_d_oreilles.xlsx). Prix, stocks, textes et photos : provisoires."
+}
