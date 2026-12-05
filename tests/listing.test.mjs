@@ -44,14 +44,15 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   assert.equal(liees.reduce((s, p) => s + p.stock, 0), 194);
   const alana = cat.produits.find((p) => p.slug === 'alana'); assert.equal(alana.ref, 'MG-001'); assert.equal(alana.stock, 6); assert.equal(alana.refListing, 'BO-L002');
   assert.equal(cat.produits.find((p) => p.slug === 'hermes').ref, 'MG-021');
-  const nouveaux = cat.produits.filter((p) => /^MG-(049|05\d)$/.test(p.ref));
-  assert.equal(nouveaux.length, 9);
+  // Elisabeth et Nayla : prix provisoires (110 / 90) posés le 05/12/2026 à sa demande, mises en vente
+  const nouveaux = cat.produits.filter((p) => /^MG-(049|05\d)$/.test(p.ref) && !['elisabeth', 'nayla'].includes(p.slug));
+  assert.equal(nouveaux.length, 7);
   for (const p of nouveaux) { assert.equal(p.actif, false, p.nom); assert.equal(p.prix, 0, 'aucun prix inventé : ' + p.nom); assert.ok(p.aValider.includes('prix')); }
   // quantités inconnues : jamais présentées comme un vrai stock, produit inactif
   for (const nom of ['nadine', 'solange', 'tecla']) { const p = cat.produits.find((x) => x.slug === nom); assert.equal(p.stock, 0); assert.equal(p.actif, false); assert.ok(p.aValider.includes('stock')); }
   // pièces déjà en vente : active et prix d'origine inchangés
-  // 05/12/2026 : Claire (CHF 40, stock 2) mise en vente avec ses vraies photos ivoire → 45
-  assert.equal(cat.produits.filter((p) => p.actif).length, 45);
+  // 05/12/2026 : Claire (CHF 40, stock 2) mise en vente avec ses vraies photos ivoire → 47 (+ Elisabeth, Nayla à prix provisoire)
+  assert.equal(cat.produits.filter((p) => p.actif).length, 47);
 });
 
 test('collections : cinq collections, noms et accroches demandés', () => {
