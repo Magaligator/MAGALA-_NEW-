@@ -50,7 +50,8 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   // quantités inconnues : jamais présentées comme un vrai stock, produit inactif
   for (const nom of ['nadine', 'solange', 'tecla']) { const p = cat.produits.find((x) => x.slug === nom); assert.equal(p.stock, 0); assert.equal(p.actif, false); assert.ok(p.aValider.includes('stock')); }
   // pièces déjà en vente : active et prix d'origine inchangés
-  assert.equal(cat.produits.filter((p) => p.actif).length, 44);
+  // 05/12/2026 : Claire (CHF 40, stock 2) mise en vente avec ses vraies photos ivoire → 45
+  assert.equal(cat.produits.filter((p) => p.actif).length, 45);
 });
 
 test('collections : cinq collections, noms et accroches demandés', () => {

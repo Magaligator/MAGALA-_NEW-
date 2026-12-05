@@ -571,7 +571,7 @@
       "stock": 2,
       "nouveau": false,
       "vedette": false,
-      "actif": false,
+      "actif": true,
       "provisoire": true,
       "matiere": null,
       "pierre": null,
@@ -591,7 +591,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/claire/ensemble.webp"
+          "src": "assets/img/ivoire/claire/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/claire/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/ivoire/claire/vue-2.webp"
         }
       ],
       "refListing": "BO-L012",
@@ -635,17 +645,22 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/mete/ensemble.webp"
+          "src": "assets/img/ivoire/mete/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/mete/vue-1.webp"
+          "src": "assets/img/ivoire/mete/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "assets/img/produits/mete/vue-2.webp"
+          "src": "assets/img/ivoire/mete/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Vue 3",
+          "src": "assets/img/ivoire/mete/vue-3.webp"
         }
       ],
       "refListing": "BO-L014",
@@ -688,17 +703,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/cataleya/ensemble.webp"
+          "src": "assets/img/ivoire/cataleya/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/cataleya/vue-1.webp"
+          "src": "assets/img/ivoire/cataleya/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "assets/img/produits/cataleya/vue-2.webp"
+          "src": "assets/img/ivoire/cataleya/vue-2.webp"
         }
       ],
       "refListing": "BO-L015",
@@ -941,17 +956,7 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/fifi/ensemble.webp"
-        },
-        {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/produits/fifi/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/fifi/vue-2.webp"
+          "src": "assets/img/ivoire/fifi/ensemble.webp"
         }
       ],
       "refListing": "BO-L022",
@@ -1083,18 +1088,18 @@
       "images": [
         {
           "id": "ensemble",
-          "label": "Vue d’ensemble",
-          "src": "magalai-bijoux/images/BO-002-1.webp"
+          "label": "Vue d'ensemble",
+          "src": "assets/img/ivoire/hermes/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "magalai-bijoux/images/BO-002-2.webp"
+          "src": "assets/img/ivoire/hermes/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "magalai-bijoux/images/BO-002-3.webp"
+          "src": "assets/img/ivoire/hermes/vue-2.webp"
         }
       ],
       "refListing": "BO-L025",
@@ -1397,17 +1402,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/laura/ensemble.webp"
+          "src": "assets/img/ivoire/laura/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/laura/vue-1.webp"
+          "src": "assets/img/ivoire/laura/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "assets/img/produits/laura/vue-2.webp"
+          "src": "assets/img/ivoire/laura/vue-2.webp"
         }
       ],
       "refListing": "BO-L032",
@@ -1490,17 +1495,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/lucie/ensemble.webp"
+          "src": "assets/img/ivoire/lucie/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/lucie/vue-1.webp"
+          "src": "assets/img/ivoire/lucie/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "assets/img/produits/lucie/vue-2.webp"
+          "src": "assets/img/ivoire/lucie/vue-2.webp"
         }
       ],
       "refListing": "BO-L035",
@@ -1569,7 +1574,7 @@
       "slug": "magali",
       "nom": "Magali",
       "nomSource": "Magali",
-      "collection": "precieuses",
+      "collection": "eclatantes",
       "type": "pendantes",
       "prix": 125,
       "stock": 5,
@@ -1597,18 +1602,18 @@
       "images": [
         {
           "id": "ensemble",
-          "label": "Vue d’ensemble",
-          "src": "magalai-bijoux/images/BO-001-1.webp"
+          "label": "Vue d'ensemble",
+          "src": "assets/img/ivoire/magali/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "magalai-bijoux/images/BO-001-2.webp"
+          "src": "assets/img/ivoire/magali/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "magalai-bijoux/images/BO-001-3.webp"
+          "src": "assets/img/ivoire/magali/vue-2.webp"
         }
       ],
       "refListing": "BO-L038",
@@ -1891,7 +1896,7 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/ramatou/ensemble.webp"
+          "src": "assets/img/ivoire/ramatou/ensemble.webp"
         }
       ],
       "refListing": "BO-L045",
@@ -2389,17 +2394,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/yara/ensemble.webp"
+          "src": "assets/img/ivoire/yara/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/yara/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/yara/vue-2.webp"
+          "src": "assets/img/ivoire/yara/vue-1.webp"
         }
       ],
       "refListing": "BO-L058",
@@ -2489,7 +2489,7 @@
       "actif": false,
       "ordre": 3,
       "provisoire": true,
-      "matiere": "Rhodium, Zircon",
+      "matiere": "Argent rhodié, zircon",
       "pierre": "zircon",
       "finition": null,
       "couleurs": [],
@@ -2499,13 +2499,29 @@
       "dimensions": null,
       "poids": "4 g",
       "fermoir": null,
-      "details": "Rhodium (orthographe source : Rodhum), zircon, 4 g",
+      "details": "Argent rhodié, zircon, 4 g",
       "refListing": "BO-L019",
       "aValider": [
         "prix",
         "relecture"
       ],
-      "images": []
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/ivoire/elisabeth/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/elisabeth/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/ivoire/elisabeth/vue-2.webp"
+        }
+      ]
     },
     {
       "ref": "MG-052",
@@ -2538,7 +2554,23 @@
         "relecture",
         "matière (ivoire)"
       ],
-      "images": []
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/ivoire/kimia/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/kimia/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/ivoire/kimia/vue-2.webp"
+        }
+      ]
     },
     {
       "ref": "MG-053",

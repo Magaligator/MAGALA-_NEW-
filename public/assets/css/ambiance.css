@@ -94,8 +94,8 @@ html.am .personnalite { border-left-color: var(--or-deep); }
 html.am .accordeon summary { color: var(--bordeaux); letter-spacing: .22em; }
 
 /* photos retouchées sur fond ivoire (pas de détourage) : elles remplissent l'arche au lieu de flotter dans un cadre */
-html.am .scene img[src*="magalai-bijoux"], html.am .carte-visuel img[src*="magalai-bijoux"] { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; filter: none; animation: none; }
-html.am .carte:hover .carte-visuel img[src*="magalai-bijoux"] { filter: none; }
+html.am .scene img[src*="magalai-bijoux"], html.am .carte-visuel img[src*="magalai-bijoux"], html.am .scene img[src*="/ivoire/"], html.am .carte-visuel img[src*="/ivoire/"] { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; filter: none; animation: none; }
+html.am .carte:hover .carte-visuel img[src*="magalai-bijoux"], html.am .carte:hover .carte-visuel img[src*="/ivoire/"] { filter: none; }
 
 /* ---------- apparition douce des blocs (existant .rev) ---------- */
 html.am .rev { transition-duration: 1s; }
