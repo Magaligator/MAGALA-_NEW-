@@ -66,7 +66,7 @@ export function phase(ev, t = nowMs()) {
 export function publicEvent(ev, t = nowMs()) {
   if (!ev) return { phase: 'none', serverNow: t };
   return { id: ev.id, slug: ev.slug, name: ev.name, venue: ev.venue, timezone: ev.timezone, startsAt: ev.starts_at, endsAt: ev.ends_at, phase: phase(ev, t), rehearsal: ev.mode === 'rehearsal',
-    prepMinutes: ev.ready_minutes ?? 10, pickupMinutes: ev.pickup_minutes ?? 30, expiryWarnMinutes: ev.expiry_warn_minutes ?? 5, serverNow: t };
+    prepMinutes: ev.ready_minutes ?? 10, pickupMinutes: ev.pickup_minutes ?? 30, expiryWarnMinutes: ev.expiry_warn_minutes ?? 5, prepAlertMinutes: ev.prep_alert_minutes ?? 10, prepMaxMinutes: ev.prep_max_minutes ?? 20, serverNow: t };
 }
 /** Réglages de l'événement (cahier v1.0) : préparation ≈ 10 min (objectif, jamais automatique), 30 min pour récupérer après « prête » */
 export const settingsOf = (ev) => ({
@@ -406,7 +406,7 @@ export function staffView(r, items, ev, t = nowMs(), { role = 'all' } = {}) {
   return { payment: pay ? { method: pay.method, amountCents: pay.amount_cents, at: pay.confirmed_at, reference: pay.reference, operator: pay.operator_name, source: pay.source } : null, id: r.id, ref: r.ref, firstName: r.first_name, lastName: r.last_name || '',
     email: contact ? r.email || '' : '', phone: contact ? r.phone || '' : '', whatsapp: contact ? r.whatsapp || '' : '', notifyPref: r.notify_pref || 'email', notifications: notifState(d, r.id), internalNote: r.internal_note || '',
     readyAt: r.ready_at || null, readyNotifiedAt: r.ready_notified_at || null, invoiceNo: r.invoice_no || null, invoiceSentAt: r.invoice_sent_at || null, scannedAt: r.scanned_at || null, timing: r.timing, helpRequested: !!r.help_requested, plannedMethod: r.payment_method_planned, totalCents: r.total_cents,
-    state: r.state, prepState: r.prep_state, payState: r.pay_state, handoverState: r.handover_state, source: r.source, pickupLocation: r.pickup_location, claimedByName: r.claimed_by_name, claimedAt: r.claimed_at || null,
+    state: r.state, prepState: r.prep_state, payState: r.pay_state, handoverState: r.handover_state, source: r.source, pickupLocation: r.pickup_location, claimedBy: r.claimed_by ?? null, claimedByName: r.claimed_by_name, claimedAt: r.claimed_at || null,
     createdAt: r.created_at, ageMs: t - r.created_at, expiresAt: deadline, remainingMs: deadline ? deadline - t : null, endedAt: r.ended_at || null, extendedCount: r.extended_count, maxExtensions: ev?.max_extensions ?? 0, extensionMinutes: ev?.extension_minutes ?? 0,
     lockUntil: r.lock_until, cashinStartedAt: r.cashin_started_at, paidAt: r.paid_at, handedOverAt: r.handed_over_at, restockPending: !!r.restock_pending, version: r.version, items: items || [], serverNow: t };
 }
@@ -505,6 +505,29 @@ export function returnToStock(id, actor) {
     if (!r || !u.changes) throw new EventError('bad_prep_state', 'Ce paquet n’est pas à remettre en stock');
     audit(d, asStaff(actor), 'prep.returned', 'reservation', id, { ref: r.ref }, r.event_id); signal('reservation', id);
     return true;
+  });
+}
+
+/** « Rendre » une commande prise en charge : elle revient dans « À préparer » pour qu'un collègue la reprenne (transfert).
+ *  Seule la personne qui l'a prise, ou l'administration, peut la rendre ; journalisé. */
+export function releaseClaim(id, actor, { admin = false } = {}) {
+  return tx((d) => {
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id)); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    if (r.prep_state !== 'preparing') throw new EventError('bad_prep_state', 'Cette commande n’est pas en préparation');
+    if (!admin && r.claimed_by !== actor.id) throw new EventError('not_yours', `Commande prise en charge par ${r.claimed_by_name || 'un collègue'} : seule cette personne (ou l’administration) peut la rendre`, { status: 403 });
+    d.prepare("UPDATE reservations SET prep_state = 'pending', claimed_by = NULL, claimed_by_name = NULL, claimed_at = NULL, version = version + 1 WHERE id = ? AND prep_state = 'preparing'").run(r.id);
+    audit(d, asStaff(actor), 'prep.release', 'reservation', r.id, { ref: r.ref, from: r.claimed_by_name }, r.event_id); signal('reservation', r.id);
+    return true;
+  });
+}
+/** Note interne (équipe, Live) : jamais montrée à la cliente ; journalisée sans son contenu */
+export function setInternalNote(id, note, actor) {
+  const txt = cleanTxt(note, 300);
+  return tx((d) => {
+    const t = nowMs(); const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id)); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    d.prepare('UPDATE reservations SET internal_note = ?, version = version + 1 WHERE id = ?').run(txt || null, r.id);
+    audit(d, asStaff(actor), 'reservation.note', 'reservation', r.id, { ref: r.ref, chars: txt.length }, r.event_id); signal('reservation', r.id);
+    return staffView(d.prepare('SELECT * FROM reservations WHERE id = ?').get(r.id), itemsOf(d, [r.id]).get(r.id), eventRow(d, r.event_id), t);
   });
 }
 

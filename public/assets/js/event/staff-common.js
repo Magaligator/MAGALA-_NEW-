@@ -114,4 +114,43 @@ export function tickTemps(root = document) {
   for (const el of root.querySelectorAll('[data-expire]')) { const ms = Number(el.dataset.expire) - serverNow(); const b = el.querySelector('b'); if (b && b.textContent !== 'En cours') b.textContent = mmss(ms); el.classList.toggle('court', ms < 300000); }
   for (const el of root.querySelectorAll('[data-depuis]')) { const age = serverNow() - Number(el.dataset.depuis); const b = el.querySelector('b'); if (b) b.textContent = mmssPlus(age); el.classList.toggle('attention', age >= Number(el.dataset.alerte) * 60000 && age < Number(el.dataset.max) * 60000); el.classList.toggle('court', age >= Number(el.dataset.max) * 60000); }
 }
+// ------------------------------------------------------------------ messages à la cliente : état visible + WhatsApp assisté
+const ETAPE = { created: 'validation', ready: '« prête »', extended: 'prolongation', expired: 'échéance' };
+/** Liens WhatsApp obtenus sur CE poste (le serveur ne les liste jamais : le numéro n'est remis qu'au geste « Prévenir », journalisé) */
+export const waLinks = new Map();
+export function notifHtml(r, { resend = false } = {}) {
+  const n = r.notifications || {}; const lignes = [];
+  const em = n.email;
+  if (em) {
+    const simu = em.status === 'sent' && !!em.error;
+    const lib = em.status === 'sent' ? (simu ? 'simulation — non reçu (boîte e-mail pas encore branchée)' : 'envoyé') : em.status === 'queued' ? 'en cours d’envoi' : em.status === 'failed' ? 'échec de l’envoi' : em.status === 'skipped' ? 'annulé' : em.status;
+    lignes.push(`<li class="${em.status === 'failed' ? 'mal' : simu ? 'or' : em.status === 'sent' ? 'bon' : ''}">E-mail (${ETAPE[em.kind] || esc(em.kind)}) : ${esc(lib)}</li>`);
+  }
+  const attendWa = r.notifyPref === 'whatsapp' && r.state === 'active' && r.prepState === 'ready' && r.payState === 'unpaid';
+  const w = n.whatsapp;
+  if (r.notifyPref === 'whatsapp') {
+    const qui = esc(w?.by || 'l’équipe');
+    const lib = !w ? (r.prepState === 'ready' ? 'à envoyer' : 'partira quand la commande sera prête')
+      : { queued: 'à envoyer', opened: `ouvert par ${qui} — envoi à confirmer`, sent: `envoyé par ${qui} à ${heure(w.at)}`, failed: `impossible (signalé par ${qui})`, skipped: 'annulé' }[w.status] || esc(w.status);
+    lignes.push(`<li class="${w?.status === 'sent' ? 'bon' : w?.status === 'failed' ? 'mal' : attendWa ? 'or' : ''}">WhatsApp (${ETAPE[w?.kind] || '« prête »'}) : ${lib}</li>`);
+  }
+  if (!lignes.length) return '';
+  const confirmer = `<div class="st-ligne-btn"><button type="button" class="st-btn contour" data-act="wa-sent" data-id="${r.id}">Message envoyé</button><button type="button" class="st-btn contour" data-act="wa-failed" data-id="${r.id}">Envoi impossible</button></div>`;
+  let btns = '';
+  if (attendWa && w?.status !== 'sent') {
+    const link = waLinks.get(r.id);
+    btns = link ? `<a class="st-btn ok plein st-wa" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Ouvrir WhatsApp — message prêt</a>${confirmer}`
+      : `<button type="button" class="st-btn ok plein" data-act="wa-open" data-id="${r.id}">Prévenir sur WhatsApp</button>${w?.status === 'opened' ? confirmer : ''}`;
+  }
+  if (resend && ['active', 'expired'].includes(r.state) && r.email) btns += `<button type="button" class="st-lien" data-act="resend" data-id="${r.id}">Renvoyer le dernier e-mail</button>`;
+  return `<div class="st-notifs"><small>Messages à la cliente</small><ul>${lignes.join('')}</ul>${btns}</div>`;
+}
+/** Actions sur les messages (WhatsApp assisté, renvoi d'e-mail) */
+export async function notifAction(act, id) {
+  if (act === 'wa-open') { const r = await api('staff/whatsapp/open', { method: 'POST', body: { id }, staff: true }); waLinks.set(id, r.link); return 'Touchez « Ouvrir WhatsApp » : le message est déjà rédigé. Confirmez ensuite l’envoi.'; }
+  if (act === 'wa-sent' || act === 'wa-failed') { await api('staff/whatsapp/mark', { method: 'POST', body: { id, status: act === 'wa-sent' ? 'sent' : 'failed' }, staff: true }); waLinks.delete(id); return act === 'wa-sent' ? 'Envoi WhatsApp enregistré.' : 'Envoi impossible enregistré : la cliente garde l’e-mail et son pass à jour.'; }
+  if (act === 'resend') { await api('staff/notify/resend', { method: 'POST', body: { id }, staff: true }); return 'E-mail remis en file d’envoi (journalisé).'; }
+  return '';
+}
+export const NOTIF_ACTS = ['wa-open', 'wa-sent', 'wa-failed', 'resend'];
 export function handle401(e) { if (e instanceof ApiError && e.status === 401) { location.replace(`/event/staff?next=${encodeURIComponent(location.pathname + location.search)}`); return true; } return false; }

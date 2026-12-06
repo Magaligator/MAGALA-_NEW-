@@ -225,6 +225,47 @@ test('parcours complet via l’API : réservation → préparation → paiement 
   const csv = await (await call('/event/api/admin/export/paiements.csv', { who: 'adm' })).text(); assert.match(csv, /twint/); assert.match(csv, /TWINT-42/);
 });
 
+test('équipe : moindre accès, WhatsApp assisté remis au geste et journalisé, « rendre » une commande, note interne, renvoi, motif de prolongation', async () => {
+  const r = await reserve('Olivia', [{ sku: SKU.multi, qty: 1 }], { notifyPref: 'whatsapp' }); assert.equal(r.status, 201);
+  const id = db.getDb().prepare('SELECT id FROM reservations WHERE first_name = ?').get('Olivia').id;
+  const voir = async (who) => (await J('/event/api/staff/queue', { who })).body.reservations.find((x) => x.id === id);
+  const pv = await voir('pre'); assert.equal(pv.email, ''); assert.equal(pv.phone, ''); assert.equal(pv.whatsapp, ''); assert.equal(pv.notifyPref, 'whatsapp');   // préparation : ni e-mail ni téléphone
+  assert.ok(!/079|example\.com/.test(JSON.stringify((await J('/event/api/staff/reservation', { method: 'POST', who: 'pre', body: { id } })).body)));
+  const cv = await voir('cai'); assert.equal(cv.email, 'cliente@example.com'); assert.equal(cv.phone, '079 123 45 67');
+  assert.equal((await J('/event/api/staff/whatsapp/open', { method: 'POST', who: 'pre', body: { id } })).body.code, 'nothing_to_send');   // pas de message avant « prête »
+  // « rendre » : seulement la personne qui l'a prise (ou l'administration) ; un collègue la reprend ensuite
+  assert.equal((await J('/event/api/staff/claim', { method: 'POST', who: 'pre', body: { id } })).status, 200);
+  assert.equal((await J('/event/api/staff/release', { method: 'POST', who: 'deux', body: { id } })).status, 403);
+  assert.equal((await J('/event/api/staff/release', { method: 'POST', who: 'cai', body: { id } })).status, 403);   // la caisse ne prépare pas
+  assert.equal((await J('/event/api/staff/release', { method: 'POST', who: 'pre', body: { id } })).status, 200);
+  assert.equal((await voir('pre')).prepState, 'pending');
+  assert.equal((await J('/event/api/staff/claim', { method: 'POST', who: 'deux', body: { id } })).status, 200);
+  assert.equal((await J('/event/api/staff/ready', { method: 'POST', who: 'deux', body: { id, location: 'Zone C' } })).status, 200);
+  // WhatsApp : le lien (donc le numéro) n'est jamais listé ; il est remis au geste « Prévenir », journalisé
+  assert.ok(!JSON.stringify((await J('/event/api/staff/queue', { who: 'cai' })).body).includes('wa.me'));
+  assert.equal((await J('/event/api/staff/whatsapp/open', { method: 'POST', who: 'pre', staff: false, body: { id } })).status, 403);   // sans X-MG-Staff
+  const wa = await J('/event/api/staff/whatsapp/open', { method: 'POST', who: 'pre', body: { id } }); assert.equal(wa.status, 200);
+  assert.match(wa.body.link, /^https:\/\/wa\.me\/41791234567\?text=/); assert.match(decodeURIComponent(wa.body.link), /Votre sélection MAGALAÏ R-\d{3} est prête/);
+  assert.equal((await voir('pre')).notifications.whatsapp.status, 'opened');
+  assert.equal((await J('/event/api/staff/whatsapp/mark', { method: 'POST', who: 'pre', body: { id, status: 'oops' } })).status, 422);
+  const mk = await J('/event/api/staff/whatsapp/mark', { method: 'POST', who: 'pre', body: { id, status: 'sent' } }); assert.equal(mk.status, 200);
+  assert.equal(mk.body.reservation.notifications.whatsapp.status, 'sent'); assert.equal(mk.body.reservation.notifications.whatsapp.by, 'PRE'); assert.equal(mk.body.reservation.phone, '');
+  assert.equal(db.getDb().prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action LIKE 'notify.whatsapp_%' AND entity_id = ?").get(id).n, 2);
+  assert.ok(!db.getDb().prepare("SELECT details FROM audit_log WHERE action LIKE 'notify.%' AND entity_id = ?").all(id).some((x) => /079|wa\.me/.test(x.details || '')), 'ni numéro ni lien au journal');
+  // note interne et renvoi d'e-mail : caisse (et administration) seulement ; la cliente ne voit jamais la note
+  assert.equal((await J('/event/api/staff/note', { method: 'POST', who: 'pre', body: { id, note: 'x' } })).status, 403);
+  const nt = await J('/event/api/staff/note', { method: 'POST', who: 'cai', body: { id, note: '  Revient après   le discours ' } }); assert.equal(nt.body.reservation.internalNote, 'Revient après le discours');
+  assert.ok(!('internalNote' in (await J('/event/api/pass', { method: 'POST', staff: false, body: { token: r.body.token } })).body.pass));
+  assert.equal((await J('/event/api/staff/notify/resend', { method: 'POST', who: 'pre', body: { id } })).status, 403);
+  const rs = await J('/event/api/staff/notify/resend', { method: 'POST', who: 'cai', body: { id } }); assert.equal(rs.status, 200); assert.equal(rs.body.queued, 1);
+  // prolongation : seulement après « prête », motif journalisé, nouvelle échéance annoncée
+  const avant = (await voir('cai')).expiresAt;
+  const ex = await J('/event/api/staff/extend', { method: 'POST', who: 'cai', body: { id, reason: 'revient après le discours' } }); assert.equal(ex.status, 200); assert.equal(ex.body.reservation.expiresAt - avant, 15 * MIN);
+  assert.match(db.getDb().prepare("SELECT details FROM audit_log WHERE action LIKE '%extend%' AND entity_id = ? ORDER BY id DESC").get(id).details, /discours/);
+  assert.equal(db.getDb().prepare("SELECT COUNT(*) AS n FROM notifications WHERE reservation_id = ? AND kind = 'extended'").get(id).n >= 1, true);
+  await J('/event/api/pass/cancel', { method: 'POST', staff: false, body: { token: r.body.token } });
+});
+
 test('expiration côté serveur (horloge), déballage signalé, scan d’un pass expiré', async () => {
   const base = Date.now(); D.setClock(() => base);
   const r = await reserve('Hélène', [{ sku: SKU.multi, qty: 1 }]); const id = db.getDb().prepare('SELECT id FROM reservations WHERE first_name = ?').get('Hélène').id; const token = r.body.token;

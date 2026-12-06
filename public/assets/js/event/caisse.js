@@ -1,6 +1,6 @@
 // /event/staff/caisse — scanner un pass, encaisser (confirmation manuelle), remettre le paquet
 // Rien n'est jamais marqué « payé » sans action explicite de la caissière ; aucune donnée de carte n'est manipulée.
-import { boot, api, ApiError, syncClock, connectLive, watchHors, esc, $, chf, heure, METHODE, ETAT_PREP, ETAT_PAIE, ETAT_RESA, articlesHtml, chipsHtml, tempsHtml, tickTemps, chip, handle401, serverNow } from './staff-common.js';
+import { boot, api, ApiError, syncClock, connectLive, watchHors, esc, $, chf, heure, METHODE, ETAT_PREP, ETAT_PAIE, ETAT_RESA, articlesHtml, chipsHtml, tempsHtml, tickTemps, chip, handle401, serverNow, notifHtml, notifAction, NOTIF_ACTS } from './staff-common.js';
 import { randomKey, tokenFromScan } from './common.js';
 
 const root = $('#contenu');
@@ -86,7 +86,7 @@ root.addEventListener('toggle', async (e) => {
 function etat(l, v, cls = '') { return `<div class="st-etat ${cls}"><small>${l}</small><b>${esc(v)}</b></div>`; }
 function detailHtml() {
   const r = R; const expiree = r.state === 'expired' || r.state === 'cancelled';
-  const peutProlonger = r.state === 'active' && r.payState === 'unpaid' && r.extendedCount < r.maxExtensions;
+  const peutProlonger = r.state === 'active' && r.payState === 'unpaid' && !!r.readyAt && r.extendedCount < r.maxExtensions;   // le délai de 30 min n'existe qu'après « prête »
   let corps = '';
   if (expiree) {
     corps = `<div class="st-bandeau rouge">${r.state === 'expired' ? 'Réservation expirée' : 'Réservation annulée'} — aucun encaissement avant une nouvelle réservation valide. Invitez la cliente à vérifier sa sélection sur son pass.</div>
@@ -111,13 +111,15 @@ function detailHtml() {
     corps = `${r.prepState !== 'ready' ? `<div class="st-bandeau or">${r.prepState === 'preparing' ? 'En préparation' : 'Paquet pas encore préparé'} — vous pouvez encaisser si la réservation est valide ; ne remettez rien tant que « Paquet prêt » n’apparaît pas.</div>` : `<div class="st-lieu">Paquet prêt — emplacement : ${esc(r.pickupLocation || '—')}</div>`}
       ${r.helpRequested ? '<div class="st-bandeau rouge">La cliente a demandé un accompagnement à l’espace Magalaï.</div>' : ''}
       <button type="button" class="st-btn gros plein" data-act="cashin" ${working ? 'disabled' : ''}>Commencer l’encaissement</button>
-      ${peutProlonger ? `<button type="button" class="st-btn contour plein" data-act="extend" ${working ? 'disabled' : ''}>Prolonger de ${r.extensionMinutes} min (une seule fois)</button>` : ''}`;
+      ${peutProlonger ? `<label class="st-motif"><span>Motif de la prolongation (journalisé)</span><input id="motif" maxlength="120" autocomplete="off" placeholder="Ex. : la cliente revient après le discours"></label>
+        <button type="button" class="st-btn contour plein" data-act="extend" ${working ? 'disabled' : ''}>Prolonger de ${r.extensionMinutes} min (une seule fois)</button>` : ''}`;
   }
   return `<div class="st-titre">${verrou() ? '<span class="st-chip or">Commande en cours — terminez-la avant de passer à une autre</span>' : '<button type="button" class="st-btn contour petit" data-act="back">‹ Retour</button>'}<button type="button" class="st-btn contour petit" data-act="refresh">Actualiser</button></div>
     ${succes ? `<p class="st-succes" role="status">${esc(succes)}</p>` : ''}${message ? `<p class="st-erreur" role="alert">${esc(message)}</p>` : ''}
     <article class="st-carte ${r.prepState === 'ready' ? 'ready' : ''}${r.payState === 'paid' ? ' paid' : ''}${expiree ? ' inactive' : ''}">
       <div class="st-tete-carte"><div><h3 class="st-prenom">${esc(r.firstName)} ${esc(r.lastName || '')}</h3><span class="st-ref" aria-label="Numéro de commande">Commande ${esc(r.ref)}</span></div><img class="st-qr" src="/event/api/staff/order-qr.svg?id=${r.id}" width="96" height="96" alt="QR du numéro de commande ${esc(r.ref)}">${tempsHtml(r)}</div>
       ${contactHtml(r)}
+      ${notifHtml(r, { resend: true })}
       <div class="st-etats">${etat('Réservation', ETAT_RESA[r.state], r.state === 'active' ? 'or' : r.state === 'consumed' ? 'bon' : 'mal')}${etat('Préparation', ETAT_PREP[r.prepState], r.prepState === 'ready' ? 'bon' : r.prepState === 'return_required' ? 'mal' : '')}${etat('Paiement', ETAT_PAIE[r.payState], r.payState === 'paid' ? 'bon' : r.payState === 'in_progress' ? 'or' : '')}${etat('Remise', r.handoverState === 'handed_over' ? 'Remise' : 'Non remise', r.handoverState === 'handed_over' ? 'bon' : '')}</div>
       ${articlesHtml(r.items)}
       <div class="st-total"><span>Total à régler</span><b>${chf(r.totalCents)}</b></div>
@@ -195,7 +197,8 @@ root.addEventListener('click', async (e) => {
   else if (a === 'back') { if (verrou()) return; R = null; results = null; q = ''; incertain = false; succes = ''; message = ''; await loadReady(); render(); }
   else if (a === 'refresh') { await reload(); render(); }
   else if (a === 'cashin') await run(() => post('staff/cashin/start', { id: R.id }));
-  else if (a === 'extend') await run(() => post('staff/extend', { id: R.id }), 'Prolongation accordée (journalisée).');
+  else if (a === 'extend') { const reason = ($('#motif')?.value || '').trim(); await run(() => post('staff/extend', { id: R.id, reason }), 'Prolongation accordée (journalisée) ; la cliente est prévenue de la nouvelle heure.'); }
+  else if (NOTIF_ACTS.includes(a)) { let m = ''; await run(async () => { m = await notifAction(a, R.id); return post('staff/reservation', { id: R.id }); }); if (m && !message) { succes = m; render(); } }
   else if (a === 'handover') await run(() => post('staff/handover', { id: R.id }), 'Remise confirmée. Merci !');
   else if (a === 'fail') { if (!R) return; await run(() => post('staff/cashin/fail', { id: R.id, reason: 'paiement refusé / non abouti' }), 'Encaissement annulé : la réservation est revenue à l’état « non payée » si elle est encore valide.'); }
   else if (a === 'invoice' || a === 'invoice-resend') { const r = await run(() => post('staff/invoice/send', { id: R.id, resend: a === 'invoice-resend' }), 'Facture envoyée au client et confirmation envoyée à ' + CONFIRM_A + '.'); if (r?.mailMode === 'outbox') succes += ' (la boîte e-mail n’est pas encore activée : les messages sont rangés dans outbox/ et dans l’administration)'; render(); }

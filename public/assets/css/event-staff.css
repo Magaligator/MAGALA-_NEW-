@@ -177,3 +177,12 @@ body.st { background: #F3EFE8; color: var(--encre); font-size: 1.05rem; line-hei
 .st-lien { text-decoration: underline; color: inherit; font-weight: 700; }
 .st-chip.or { display: inline-block; padding: .4rem .8rem; background: #FBF4DC; border: 1px solid #B8923A; font-weight: 700; font-size: .9rem; }
 .st-temps.attention b { color: #9A6A00; }
+
+/* messages à la cliente (e-mail automatique + WhatsApp assisté) */
+.st-notifs { border: 1px solid #E4D9C6; background: #fff; padding: .55rem .8rem .7rem; margin: .6rem 0; display: grid; gap: .45rem; }
+.st-notifs > small { letter-spacing: .12em; text-transform: uppercase; color: var(--gris); font-size: .7rem; }
+.st-notifs ul { list-style: none; margin: 0; padding: 0; font-size: .9rem; display: grid; gap: .15rem; }
+.st-notifs li.bon { color: #1C3C2B; } .st-notifs li.mal { color: var(--bordeaux); font-weight: 700; } .st-notifs li.or { color: #7A5B0C; font-weight: 700; }
+.st-notifs a.st-wa { display: block; text-align: center; text-decoration: none; }
+.st-notifs .st-lien { justify-self: start; }
+.st-motif { display: grid; gap: .3rem; margin-top: .5rem; } .st-motif input { padding: .55rem .7rem; border: 1px solid #CDBFAE; font: inherit; }

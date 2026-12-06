@@ -97,6 +97,17 @@ export function whatsappLink(r, kind = 'ready') {
   const n = waNumber(r.whatsapp || r.phone); const m = messageFor(kind, r);
   return n && m ? `https://wa.me/${n}?text=${encodeURIComponent(m.whatsapp)}` : null;
 }
+/** L'équipe demande le message WhatsApp d'une commande prête. Le numéro n'est jamais listé : il n'est remis qu'à ce geste,
+ *  qui est journalisé (« ouvert ») ; l'envoi reste un geste humain, confirmé ensuite (« envoyé » ou « impossible »). */
+export function whatsappFor(id, actor) {
+  const r = rowOf(Number(id)); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+  if (r.notify_pref !== 'whatsapp') throw new EventError('no_whatsapp', 'La cliente a choisi d’être prévenue par e-mail', { status: 409 });
+  if (r.state !== 'active' || r.prep_state !== 'ready' || r.pay_state !== 'unpaid') throw new EventError('nothing_to_send', 'Le message WhatsApp se prépare quand la commande est prête (et pas encore réglée)', { status: 409 });
+  const kind = r.extended_count ? 'extended' : 'ready';
+  const link = whatsappLink(r, kind); if (!link) throw new EventError('no_whatsapp', 'Numéro WhatsApp inutilisable : prévenez la cliente autrement', { status: 422 });
+  markWhatsapp(r.id, 'opened', actor);
+  return { link, kind };
+}
 /** L'équipe signale ce qu'elle a fait du message WhatsApp : ouvert (lien touché) puis envoyé, ou impossible */
 export function markWhatsapp(id, status, actor) {
   if (!['opened', 'sent', 'failed'].includes(status)) throw new EventError('invalid', 'État inconnu', { status: 422 });
