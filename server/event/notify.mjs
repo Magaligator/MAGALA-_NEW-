@@ -1,23 +1,25 @@
-// Vente privée — messages automatiques et facture
-//  · à la validation du panier : « vos pièces sont réservées 45 minutes » (rappel des règles) ;
-//  · 10 minutes après : « votre paquet est prêt », il reste 35 minutes pour le retirer ;
-//  · à l'approbation du paiement par la caisse : facture au client + confirmation de commande à info@magalai.ch et magalimurithk@gmail.com.
-// Les e-mails passent par le même circuit que la boutique (SMTP si configuré, sinon rangés dans outbox/ et dans l'admin).
+// Vente privée — notifications transactionnelles (cahier v1.0 §7) et facture.
+//  · Les messages sont mis en file DANS la transaction métier (table « notifications », dédupliquée) puis envoyés ici, après validation.
+//  · E-mail automatique (SMTP Infomaniak si configuré ; sinon rangé dans outbox/ et étiqueté « simulation »).
+//  · WhatsApp ASSISTÉ : le serveur prépare le message et le lien wa.me ; l'équipe l'envoie depuis son téléphone (aucune API facturée).
+//  · Étapes : validation (« en préparation ») · prête (30 min à partir de ce clic) · prolongation · échéance. Aucune relance commerciale.
+//  · Facture : à l'approbation du paiement par la caisse (client + confirmation à info@magalai.ch et à la fondatrice).
 import { getDb } from '../db.mjs';
 import { config } from '../config.mjs';
 import * as mail from '../mail.mjs';
 import * as D from './domain.mjs';
-import { buildInvoice, chfC, METHOD_LABEL } from './invoice.mjs';
+import { buildInvoice, chfC } from './invoice.mjs';
 
 const { EventError } = D;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const baseUrl = () => (process.env.EVENT_PUBLIC_URL || config.publicUrl || `http://localhost:${config.port}`).replace(/\/$/, '').replace(/\/event\/?$/, '');
+export const baseUrl = () => (process.env.EVENT_PUBLIC_URL || config.publicUrl || `http://localhost:${config.port}`).replace(/\/$/, '').replace(/\/event(\/[a-z0-9-]*)?\/?$/, '');
 const hhmm = (ms) => new Date(ms).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' });
 const rowOf = (id) => getDb().prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 const itemsOf = (id) => getDb().prepare('SELECT sku, name, unit_cents, qty FROM reservation_items WHERE reservation_id = ? ORDER BY id').all(id);
 const evOf = (r) => D.eventRow(getDb(), r.event_id);
-const passLink = (r) => `${baseUrl()}/event/pass#${D.tokenOf(r)}`;
+export const passLink = (r) => `${baseUrl()}/event/pass#${D.tokenOf(r)}`;
 const P = (t) => `<p style="margin:0 0 12px;font:15px/1.6 Arial,sans-serif">${t}</p>`;
+const BTN = (href, label) => P(`<a href="${esc(href)}" style="display:inline-block;background:#6e1423;color:#fff;padding:12px 22px;text-decoration:none;letter-spacing:.14em;font-size:13px">${esc(label)}</a>`);
 function wrap(titre, corps) {
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#f7f1e6"><table width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center"><table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:1px solid #eadfcb">
 <tr><td style="background:#6e1423;padding:24px;text-align:center"><span style="font:300 28px Georgia,serif;letter-spacing:.3em;color:#f1d682">MAGALAÏ</span></td></tr>
@@ -26,56 +28,152 @@ function wrap(titre, corps) {
 }
 const lignesHtml = (its) => `<ul style="padding-left:18px;margin:0 0 12px;font:15px/1.6 Arial,sans-serif">${its.map((i) => `<li>${esc(i.name)} × ${i.qty} — ${chfC(i.unit_cents * i.qty)}</li>`).join('')}</ul>`;
 const lignesTxt = (its) => its.map((i) => `  - ${i.name} × ${i.qty} : ${chfC(i.unit_cents * i.qty)}`).join('\n');
+const SIGNATURE = 'À très vite,\nLa Maison de MAGALAÏ';
 
 /** Les règles, dites simplement (les mêmes mots que sur le site) */
 export const regles = (ev) => {
-  const hold = ev?.hold_minutes ?? 45, pret = ev?.ready_minutes ?? 10, reste = hold - pret;
+  const st = D.settingsOf(ev);
   return [
-    'Choisir une pièce ne la réserve pas : rien n’est réservé sans la validation finale de votre panier.',
-    `Une fois votre panier validé, vos pièces sont réservées pendant ${hold} minutes.`,
-    `Environ ${pret} minutes après la validation, nous vous écrivons pour vous dire que votre paquet est prêt. Vous avez ensuite ${reste} minutes pour venir le retirer et le régler.`,
-    `Passé ces ${hold} minutes, les pièces peuvent être remises en vente et achetées par quelqu’un d’autre. Votre panier reste affiché sur votre pass : vous pouvez le valider à nouveau tant que les pièces sont disponibles.`,
+    'Choisir une pièce ne la réserve pas : seule la validation de votre sélection réserve vos créations.',
+    `Dès la validation, vos créations vous sont réservées et notre équipe prépare votre commande (environ ${st.prepMinutes} minutes).`,
+    `Lorsqu’elle est prête, nous vous prévenons : vous disposez alors de ${st.pickupMinutes} minutes pour venir la récupérer et la régler à notre espace caisse.`,
+    'Passé ce délai, les pièces sont remises à disposition. Votre sélection reste affichée : vous pourrez la valider de nouveau si elles sont encore disponibles.',
   ];
 };
 
-/** À la validation du panier */
-export function reservationCreated(id) {
-  const r = rowOf(id); if (!r?.email) return null;
-  const ev = evOf(r); const its = itemsOf(id); const total = its.reduce((s, i) => s + i.unit_cents * i.qty, 0); const reg = regles(ev);
-  const subject = `Votre sélection MAGALAÏ est réservée jusqu’à ${hhmm(r.expires_at)}`;
-  const text = `Bonjour ${r.first_name},\n\nvotre panier est validé. Vos pièces sont réservées jusqu’à ${hhmm(r.expires_at)} :\n${lignesTxt(its)}\nTotal : ${chfC(total)}\n\n${reg.map((x) => `• ${x}`).join('\n')}\n\nVotre pass (QR code) : ${passLink(r)}\n\nÀ tout à l’heure à l’espace MAGALAÏ.\n`;
-  const html = wrap('Votre sélection est réservée', P(`Bonjour ${esc(r.first_name)}, votre panier est validé. Vos pièces sont réservées <b>jusqu’à ${hhmm(r.expires_at)}</b> :`) + lignesHtml(its) + P(`<b>Total : ${chfC(total)}</b>`)
-    + `<ul style="padding-left:18px;margin:0 0 14px;font:14px/1.6 Arial,sans-serif;color:#4a3a3a">${reg.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` + P(`<a href="${esc(passLink(r))}" style="display:inline-block;background:#6e1423;color:#fff;padding:12px 22px;text-decoration:none;letter-spacing:.14em;font-size:13px">VOIR MON PASS</a>`));
-  getDb().prepare('UPDATE reservations SET created_notified_at = ? WHERE id = ?').run(D.nowMs(), id);
-  return mail.send({ to: r.email, subject, text, html, type: 'vp-reservation', ref: r.ref });
+// ------------------------------------------------------------------ textes des messages (e-mail et WhatsApp), au ton de la maison
+/** Minutes restantes avant l'échéance (jamais de promesse au-delà de l'échéance réelle) */
+const resteMin = (r) => Math.max(0, Math.round((r.expires_at - D.nowMs()) / 60000));
+export function messageFor(kind, r) {
+  const ev = evOf(r); const st = D.settingsOf(ev); const its = itemsOf(r.id); const total = its.reduce((s, i) => s + i.unit_cents * i.qty, 0); const lien = passLink(r);
+  if (kind === 'created') {
+    if (r.state !== 'active') return null;
+    const intro = `Merci pour votre sélection ! Votre commande ${r.ref} est en cours de préparation. Nous vous informerons dès qu’elle sera prête à être récupérée.`;
+    return { subject: `Votre commande MAGALAÏ ${r.ref} est en préparation`, type: 'vp-reservation',
+      text: `Bonjour ${r.first_name},\n\n${intro}\n\n${lignesTxt(its)}\nTotal : ${chfC(total)}\n\nVotre suivi en direct : ${lien}\n\n${SIGNATURE}\n`,
+      html: wrap('Merci pour votre sélection', P(`Bonjour ${esc(r.first_name)},`) + P(esc(intro)) + lignesHtml(its) + P(`<b>Total : ${chfC(total)}</b>`) + BTN(lien, 'SUIVRE MA COMMANDE') + P('À très vite,<br>La Maison de MAGALAÏ')),
+      whatsapp: `Bonjour ${r.first_name}, ${intro}\n${lien}` };
+  }
+  if (kind === 'ready') {
+    if (r.state !== 'active' || r.pay_state !== 'unpaid' || r.prep_state !== 'ready' || !r.ready_at) return null;
+    const reste = resteMin(r); const tard = reste < st.pickupMinutes - 1;
+    const corps = `Bonne nouvelle ! Votre sélection MAGALAÏ ${r.ref} est prête. Vous pouvez la récupérer à notre espace caisse. Vos pièces vous sont réservées jusqu’à ${hhmm(r.expires_at)}, soit ${st.pickupMinutes} minutes à compter de leur mise à disposition${tard ? ` (il vous reste environ ${reste} minute${reste > 1 ? 's' : ''})` : ''}. Passé ce délai, elles seront remises à disposition.`;
+    return { subject: `Votre sélection MAGALAÏ ${r.ref} est prête`, type: 'vp-pret',
+      text: `Bonjour ${r.first_name},\n\n${corps}\n\nVotre suivi : ${lien}\n\n${SIGNATURE}\n`,
+      html: wrap('Votre sélection est prête', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps).replace(esc(hhmm(r.expires_at)), `<b>${esc(hhmm(r.expires_at))}</b>`)) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>La Maison de MAGALAÏ')),
+      whatsapp: `Bonjour ${r.first_name}, ${corps}\nÀ très vite, La Maison de MAGALAÏ\n${lien}` };
+  }
+  if (kind === 'extended') {
+    if (r.state !== 'active' || r.pay_state !== 'unpaid') return null;
+    const corps = `Votre sélection MAGALAÏ ${r.ref} vous attend à notre espace caisse : vos pièces vous sont désormais réservées jusqu’à ${hhmm(r.expires_at)}.`;
+    return { subject: `Votre réservation MAGALAÏ ${r.ref} est prolongée`, type: 'vp-prolongation',
+      text: `Bonjour ${r.first_name},\n\n${corps}\n\nVotre suivi : ${lien}\n\n${SIGNATURE}\n`,
+      html: wrap('Votre réservation est prolongée', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>La Maison de MAGALAÏ')),
+      whatsapp: `Bonjour ${r.first_name}, ${corps}\n${lien}` };
+  }
+  if (kind === 'expired') {
+    if (r.state !== 'expired') return null;
+    const corps = `Votre réservation ${r.ref} est arrivée à échéance. Si vous souhaitez toujours ces pièces, vous pouvez vérifier leur disponibilité ou vous adresser à notre équipe.`;
+    return { subject: `Votre réservation MAGALAÏ ${r.ref} est arrivée à échéance`, type: 'vp-echeance',
+      text: `Bonjour ${r.first_name},\n\n${corps}\n\n${lien}\n\n${SIGNATURE}\n`,
+      html: wrap('Votre réservation est arrivée à échéance', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + BTN(lien, 'VÉRIFIER LA DISPONIBILITÉ') + P('À très vite,<br>La Maison de MAGALAÏ')),
+      whatsapp: `Bonjour ${r.first_name}, ${corps}\n${lien}` };
+  }
+  return null;
 }
 
-/** 10 minutes après la validation : « votre paquet est prêt » */
-export function readyMail(r) {
-  const ev = evOf(r); const reste = Math.max(0, Math.round((r.expires_at - D.nowMs()) / 60000));
-  const subject = 'Votre paquet MAGALAÏ est prêt';
-  const text = `Bonjour ${r.first_name},\n\nvotre paquet est prêt. Vous avez encore ${reste} minutes (jusqu’à ${hhmm(r.expires_at)}) pour venir le retirer et le régler à l’espace MAGALAÏ.\n\nPassé ce délai, vos pièces pourront être remises en vente et achetées par quelqu’un d’autre ; votre panier reste affiché sur votre pass.\n\nVotre pass : ${passLink(r)}\n`;
-  const html = wrap('Votre paquet est prêt', P(`Bonjour ${esc(r.first_name)}, votre paquet est prêt. Vous avez encore <b>${reste} minutes</b> (jusqu’à <b>${hhmm(r.expires_at)}</b>) pour venir le retirer et le régler à l’espace MAGALAÏ.`)
-    + P('Passé ce délai, vos pièces pourront être remises en vente et achetées par quelqu’un d’autre. Votre panier reste affiché sur votre pass.') + P(`<a href="${esc(passLink(r))}" style="display:inline-block;background:#6e1423;color:#fff;padding:12px 22px;text-decoration:none;letter-spacing:.14em;font-size:13px">VOIR MON PASS</a>`));
-  return mail.send({ to: r.email, subject, text, html, type: 'vp-pret', ref: r.ref });
+// ------------------------------------------------------------------ WhatsApp assisté
+/** Numéro au format international sans « + » (wa.me) ; numéros suisses à 10 chiffres « 07x… » → « 417x… » */
+export function waNumber(raw) {
+  let s = String(raw || '').trim(); const plus = s.startsWith('+'); s = s.replace(/\D/g, '');
+  if (!s) return '';
+  if (plus) return s;
+  if (s.startsWith('00')) return s.slice(2);
+  if (s.length === 10 && s.startsWith('0')) return '41' + s.slice(1);
+  return s;
+}
+/** Lien qui ouvre WhatsApp sur le téléphone de l'équipe avec le message déjà rédigé (l'envoi reste un geste humain) */
+export function whatsappLink(r, kind = 'ready') {
+  const n = waNumber(r.whatsapp || r.phone); const m = messageFor(kind, r);
+  return n && m ? `https://wa.me/${n}?text=${encodeURIComponent(m.whatsapp)}` : null;
+}
+/** L'équipe signale ce qu'elle a fait du message WhatsApp : ouvert (lien touché) puis envoyé, ou impossible */
+export function markWhatsapp(id, status, actor) {
+  if (!['opened', 'sent', 'failed'].includes(status)) throw new EventError('invalid', 'État inconnu', { status: 422 });
+  return D.tx((d) => {
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id)); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    const t = D.nowMs(); const kind = r.state === 'expired' ? 'expired' : r.extended_count && r.ready_at ? 'extended' : 'ready';
+    let n = d.prepare("SELECT * FROM notifications WHERE reservation_id = ? AND channel = 'whatsapp' ORDER BY id DESC LIMIT 1").get(r.id);
+    if (!n) { D.queueNotification(d, r, kind, { channels: ['whatsapp'], suffix: `manuel-${t}` }); n = d.prepare("SELECT * FROM notifications WHERE reservation_id = ? AND channel = 'whatsapp' ORDER BY id DESC LIMIT 1").get(r.id); }
+    d.prepare('UPDATE notifications SET status = ?, actor_name = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?').run(status, actor.display_name || actor.username, t, n.id);
+    D.audit(d, { type: 'staff', id: actor.id, name: actor.display_name }, `notify.whatsapp_${status}`, 'reservation', r.id, { ref: r.ref, kind: n.kind }, r.event_id);
+    D.pushSignal('notification', r.id);
+    return true;
+  });
 }
 
-/** Passe toutes les 15 s : envoie « paquet prêt » une seule fois, à l'échéance, tant que la réservation est active et non payée */
-export function tick() {
-  const t = D.nowMs();
-  const rows = getDb().prepare(`SELECT r.* FROM reservations r JOIN events e ON e.id = r.event_id WHERE r.state = 'active' AND r.pay_state = 'unpaid' AND r.ready_notified_at IS NULL AND COALESCE(r.email, '') <> ''
-      AND r.created_at + COALESCE(e.ready_minutes, 10) * 60000 <= ? AND r.expires_at > ?`).all(t, t);
-  let n = 0;
-  for (const r of rows) {
-    const u = getDb().prepare('UPDATE reservations SET ready_notified_at = ? WHERE id = ? AND ready_notified_at IS NULL').run(t, r.id);
-    if (!u.changes) continue; readyMail(r); n++;
-    D.tx((d) => D.audit(d, { type: 'system', name: 'système' }, 'notify.ready', 'reservation', r.id, { ref: r.ref }, r.event_id));
+// ------------------------------------------------------------------ e-mails : file → envoi → état visible (équipe et Live)
+const MAX_ATTEMPTS = 3;
+const SIMULATION = 'Simulation : e-mail rangé dans outbox/ (SMTP non configuré) — non reçu par la cliente';
+const safeError = (e) => String(e || 'erreur').replace(/[^\s<>@"]+@[^\s<>"]+/g, '[adresse]').slice(0, 200);   // jamais d'adresse dans les erreurs affichées
+/** Remet les e-mails en attente au service d'envoi (synchrone) ; retourne le nombre de messages confiés */
+export function dispatch() {
+  const d = getDb(); const t = D.nowMs(); let n = 0;
+  for (const x of d.prepare("SELECT * FROM notifications WHERE channel = 'email' AND status = 'queued' AND email_id IS NULL ORDER BY id LIMIT 100").all()) {
+    const r = rowOf(x.reservation_id); const m = r?.email ? messageFor(x.kind, r) : null;
+    if (!m) { d.prepare("UPDATE notifications SET status = 'skipped', updated_at = ? WHERE id = ? AND status = 'queued'").run(t, x.id); D.announce('notification', x.reservation_id); continue; }
+    const u = d.prepare('UPDATE notifications SET email_id = -1, updated_at = ? WHERE id = ? AND email_id IS NULL').run(t, x.id);   // réservé par ce passage (jamais deux envois)
+    if (!u.changes) continue;
+    const emailId = mail.queue({ to: r.email, subject: m.subject, text: m.text, html: m.html, type: m.type, ref: r.ref });
+    d.prepare('UPDATE notifications SET email_id = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?').run(emailId, t, x.id);
+    if (x.kind === 'ready') d.prepare('UPDATE reservations SET ready_notified_at = COALESCE(ready_notified_at, ?) WHERE id = ?').run(t, r.id);
+    if (x.kind === 'created') d.prepare('UPDATE reservations SET created_notified_at = COALESCE(created_notified_at, ?) WHERE id = ?').run(t, r.id);
+    n++;
   }
   return n;
 }
+/** Reporte l'état réel de l'envoi (envoyé, simulé, échec) sur chaque notification ; tentatives bornées */
+export function syncStatuses() {
+  const d = getDb(); const t = D.nowMs(); let changed = 0;
+  for (const x of d.prepare("SELECT * FROM notifications WHERE channel = 'email' AND status = 'queued' AND email_id > 0").all()) {
+    const e = d.prepare('SELECT statut, erreur FROM emails WHERE id = ?').get(x.email_id); if (!e) continue;
+    let status = null; let error = null;
+    if (e.statut === 'envoye') status = 'sent';
+    else if (e.statut === 'fichier') { status = 'sent'; error = SIMULATION; }
+    else if (e.statut === 'erreur') {
+      if (x.attempts >= MAX_ATTEMPTS) { status = 'failed'; error = safeError(e.erreur); d.prepare("UPDATE emails SET statut = 'abandonne' WHERE id = ?").run(x.email_id); }
+      else d.prepare('UPDATE notifications SET attempts = attempts + 1, error = ?, updated_at = ? WHERE id = ?').run(safeError(e.erreur), t, x.id);
+    }
+    if (status) { d.prepare('UPDATE notifications SET status = ?, error = ?, updated_at = ? WHERE id = ?').run(status, error, t, x.id); changed++; D.announce(status === 'failed' ? 'notification_failed' : 'notification', x.reservation_id); }
+  }
+  return changed;
+}
+let running = false;
+export async function processOutbox() {
+  if (running) return; running = true;
+  try { dispatch(); await mail.flush(); syncStatuses(); } catch (e) { console.error('[notifications]', safeError(e?.message)); } finally { running = false; }
+}
+/** Renvoi d'une notification e-mail (Live / administration) : nouvelle ligne, même étape ; journalisé */
+export function resend(id, actor) {
+  return D.tx((d) => {
+    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id)); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    const kind = r.state === 'expired' ? 'expired' : r.prep_state === 'ready' && r.state === 'active' ? (r.extended_count ? 'extended' : 'ready') : r.state === 'active' ? 'created' : null;
+    if (!kind || !r.email) throw new EventError('nothing_to_send', 'Aucun message à renvoyer pour cette commande', { status: 409 });
+    const ids = D.queueNotification(d, r, kind, { channels: ['email'], suffix: `renvoi-${D.nowMs()}` });
+    D.audit(d, { type: 'staff', id: actor.id, name: actor.display_name }, 'notify.resend', 'reservation', r.id, { ref: r.ref, kind }, r.event_id);
+    return ids.length;
+  });
+}
+/** Compatibilité : un passage synchrone de la file (tests) */
+export const tick = () => dispatch();
 let timer = null;
-export function startNotifier() { if (timer) return; timer = setInterval(() => { try { tick(); } catch { /* base fermée (arrêt, tests) */ } }, 15000); timer.unref?.(); }
+export function startNotifier() {
+  if (timer) return;
+  D.bus.on('change', (s) => { if (['notification', 'new_reservation', 'ready', 'reservation'].includes(s.kind)) setImmediate(() => { processOutbox(); }); });
+  timer = setInterval(() => { processOutbox(); }, 15000); timer.unref?.();
+}
 
+// ------------------------------------------------------------------ facture
 /** Facture : écran du personnel (aperçu) */
 export function invoiceFor(id) {
   const r = rowOf(Number(id)); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
@@ -83,12 +181,12 @@ export function invoiceFor(id) {
   return buildInvoice({ r, items: itemsOf(r.id), pay, ev: evOf(r) });
 }
 
-/** « Envoyer la facture » : après l'approbation du paiement. Facture → e-mail du client ; confirmation de commande → info@magalai.ch et magalimurithk@gmail.com */
-export function sendInvoice(id, actor, { resend = false } = {}) {
+/** « Envoyer la facture » : après l'approbation du paiement. Facture → e-mail du client ; confirmation de commande → info@magalai.ch et la fondatrice */
+export function sendInvoice(id, actor, { resend: again = false } = {}) {
   const r = rowOf(Number(id)); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
   if (r.pay_state !== 'paid') throw new EventError('not_paid', 'Paiement non approuvé : la facture ne peut pas être envoyée', { status: 409 });
   if (!r.email) throw new EventError('no_email', 'Aucune adresse e-mail renseignée pour cette commande', { status: 422 });
-  if (r.invoice_sent_at && !resend) throw new EventError('already_sent', 'La facture a déjà été envoyée', { status: 409 });
+  if (r.invoice_sent_at && !again) throw new EventError('already_sent', 'La facture a déjà été envoyée', { status: 409 });
   const inv = invoiceFor(r.id); const no = r.invoice_no || inv.number; const t = D.nowMs();
   getDb().prepare('UPDATE reservations SET invoice_no = ?, invoice_sent_at = ?, version = version + 1 WHERE id = ?').run(no, t, r.id);
   const refreshed = rowOf(r.id); const inv2 = buildInvoice({ r: refreshed, items: itemsOf(r.id), pay: getDb().prepare("SELECT method, amount_cents, confirmed_at, reference FROM payments WHERE reservation_id = ? AND status = 'paid'").get(r.id), ev: evOf(r) });
@@ -98,7 +196,7 @@ export function sendInvoice(id, actor, { resend = false } = {}) {
     mail.send({ to, subject: resume, type: 'vp-confirmation', ref: r.ref, text: `${resume}\nE-mail : ${inv2.client.email} · Tél. ${inv2.client.tel || '—'}\nFacture n° ${no} envoyée au client.\n\n${inv2.text}`,
       html: `<div style="font:14px Arial,sans-serif;padding:10px 14px;background:#fbf4dc;border:1px solid #e7c765;margin:0 0 10px"><b>${esc(resume)}</b><br>${esc(inv2.client.email)} · ${esc(inv2.client.tel || '—')}<br>Facture n° ${esc(no)} envoyée au client.</div>${inv2.html}` });
   }
-  D.tx((d) => D.audit(d, { type: 'staff', id: actor.id, name: actor.display_name || actor.name }, resend ? 'invoice.resend' : 'invoice.send', 'reservation', r.id, { ref: r.ref, no, to: [r.email, ...config.eventNotifyEmails] }, r.event_id));
+  D.tx((d) => D.audit(d, { type: 'staff', id: actor.id, name: actor.display_name || actor.name }, again ? 'invoice.resend' : 'invoice.send', 'reservation', r.id, { ref: r.ref, no, to: [r.email, ...config.eventNotifyEmails] }, r.event_id));
   D.announce('reservation', r.id);
   return D.getStaffView(r.id);
 }

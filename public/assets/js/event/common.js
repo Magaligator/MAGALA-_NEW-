@@ -17,12 +17,15 @@ export async function api(path, { method = 'GET', body = null, staff = false, si
   try {
     r = await fetch(`${BASE}/api/${path}`, {
       method, cache: 'no-store', credentials: 'same-origin', signal,
-      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(staff && method !== 'GET' ? { 'X-MG-Staff': '1' } : {}) },
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(method !== 'GET' ? (staff ? { 'X-MG-Staff': '1' } : { 'X-MG-Guest': '1' }) : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch (e) { throw new ApiError('Réseau indisponible', { code: 'network' }); }
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ApiError(data.erreur || 'Erreur', { status: r.status, code: data.code || 'error', details: data.details || null });
+  if (!r.ok) {
+    if (!staff && r.status === 401 && data.code === 'identification_required') location.assign(BASE);   // session terminée : retour à la porte d'entrée
+    throw new ApiError(data.erreur || 'Erreur', { status: r.status, code: data.code || 'error', details: data.details || null });
+  }
   return data;
 }
 
@@ -54,25 +57,53 @@ export function randomKey(bytes = 18) {
   return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-// ------------------------------------------------------------------ stockage local (même appareil)
+// ------------------------------------------------------------------ stockage local (même appareil) : pass et brouillon du formulaire seulement
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* navigation privée saturée */ } },
 };
 const bus = new EventTarget();
-export const onChange = (fn) => { bus.addEventListener('sel', fn); addEventListener('storage', (e) => { if (e.key === 'mg.event.sel') fn(); }); };
+const emit = () => bus.dispatchEvent(new Event('sel'));
+export const onChange = (fn) => { bus.addEventListener('sel', fn); };
 
-/** Sélection de la cliente : n'est PAS une réservation (aucun stock bloqué) */
+// ------------------------------------------------------------------ invitée identifiée + sélection tenue par le SERVEUR (visible par l'équipe ; ne bloque aucun stock)
+export const guest = { data: null };
+const cart = { items: [], version: 0 };
+let pending = 0; let chain = Promise.resolve();
+const applyCart = (c) => { if (!c) return; cart.items = (c.items || []).filter((i) => i?.sku && i.qty > 0).map((i) => ({ sku: i.sku, qty: i.qty })); cart.version = c.version || 0; };
+/** Charge l'invitée et sa sélection ; sans identification, retour à la porte d'entrée */
+export async function loadGuest() {
+  const r = await api('guest/me');
+  if (!r.guest) { location.replace(BASE); return null; }
+  guest.data = r.guest; applyCart(r.cart); syncClock(r.event?.serverNow); emit();
+  return r;
+}
+/** Les modifications partent dans l'ordre (une à la fois) ; l'écran est mis à jour tout de suite, puis aligné sur la réponse du serveur */
+function enqueue(fn, { onError } = {}) {
+  pending++;
+  const p = chain.then(fn).then((c) => { pending--; if (!pending) { applyCart(c); emit(); } return c; },
+    async (e) => { pending--; onError?.(e); if (!pending) { try { applyCart((await api('guest/cart')).cart); } catch { /* hors ligne */ } emit(); } throw e; });
+  chain = p.catch(() => {});
+  return p;
+}
+/** Brouillon du formulaire (téléphone, préférence) : reste sur cet appareil */
+const FORM_KEY = 'mg.event.form';
 export const sel = {
-  read() { const s = LS.get('mg.event.sel', {}); return { items: Array.isArray(s.items) ? s.items.filter((i) => i?.sku && i.qty > 0) : [], firstName: s.firstName || '', lastName: s.lastName || '', email: s.email || '', phone: s.phone || '', timing: s.timing || '', method: s.method || '', attempt: s.attempt || null }; },
-  write(s, silent = false) { LS.set('mg.event.sel', s); if (!silent) bus.dispatchEvent(new Event('sel')); },
-  qty(sku) { return this.read().items.find((i) => i.sku === sku)?.qty || 0; },
-  count() { return this.read().items.reduce((n, i) => n + i.qty, 0); },
-  set(sku, qty) { const s = this.read(); s.items = s.items.filter((i) => i.sku !== sku); if (qty > 0) s.items.push({ sku, qty }); s.attempt = null; this.write(s); },
-  patch(p, silent = false) { this.write({ ...this.read(), ...p }, silent); },   // silent : ne redessine pas la page qui écrit (saisie du prénom)
-  clear() { const s = this.read(); this.write({ ...s, items: [], attempt: null }); },
-  replace(items) { const s = this.read(); this.write({ ...s, items: items.filter((i) => i.qty > 0), attempt: null }); },
+  read() { const f = LS.get(FORM_KEY, {}); return { items: cart.items.map((i) => ({ ...i })), version: cart.version, firstName: guest.data?.firstName || '', lastName: guest.data?.lastName || '', email: guest.data?.email || '', phone: f.phone || '', whatsapp: f.whatsapp || '', sameNumber: f.sameNumber !== false, notifyPref: f.notifyPref || '', attempt: f.attempt || null }; },
+  qty(sku) { return cart.items.find((i) => i.sku === sku)?.qty || 0; },
+  count() { return cart.items.reduce((n, i) => n + i.qty, 0); },
+  pending() { return pending > 0; },
+  settled() { return chain; },
+  set(sku, qty, { onError } = {}) {
+    cart.items = cart.items.filter((i) => i.sku !== sku); if (qty > 0) cart.items.push({ sku, qty }); emit();
+    return enqueue(async () => (qty > 0 ? await api(`guest/cart/items/${encodeURIComponent(sku)}`, { method: 'PUT', body: { qty } }) : await api(`guest/cart/items/${encodeURIComponent(sku)}`, { method: 'DELETE' })).cart, { onError }).catch(() => null);
+  },
+  async replace(items) { const r = await enqueue(async () => (await api('guest/cart', { method: 'PUT', body: { items } })).cart); return r; },
+  async reload() { if (pending) return; try { applyCart((await api('guest/cart')).cart); emit(); } catch { /* hors ligne */ } },
+  clear() { cart.items = []; emit(); },
+  patch(p) { LS.set(FORM_KEY, { ...LS.get(FORM_KEY, {}), ...p }); },
 };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && guest.data) sel.reload(); });   // autre onglet ou autre appareil de la même session
 
 /** Pass conservés sur cet appareil (le jeton n'est jamais envoyé ailleurs qu'à notre serveur) */
 export const passes = {
@@ -94,9 +125,9 @@ export function renderHeader({ event = null, active = '' } = {}) {
   el.innerHTML = `<div class="ev-entete-in">
     <a class="ev-logo" href="/" aria-label="${T.logoAria}" title="${T.siteAccueil}">${logoSvg()}</a>
     <nav class="ev-entete-nav" aria-label="Navigation">
-      ${active ? `<a class="ev-lien-nav" href="${BASE}">${T.evenement}</a>` : ''}
+      ${active && active !== 'entree' ? `<a class="ev-lien-nav" href="${BASE}/boutique">${T.evenement}</a>` : ''}
       ${hasPass ? `<a class="ev-lien-nav${active === 'pass' ? ' actif' : ''}" href="${BASE}/pass">${T.monPass}</a>` : ''}
-      <a class="ev-coeurs${active === 'selection' ? ' actif' : ''}" href="${BASE}/selection" aria-label="${T.selection}${n ? ` (${n})` : ''}">${icon('heart')}<span class="ev-lien-txt">${T.selection}</span><span class="badge-n" ${n ? '' : 'hidden'}>${n}</span></a>
+      ${active === 'entree' ? '' : `<a class="ev-coeurs${active === 'selection' ? ' actif' : ''}" href="${BASE}/selection" aria-label="${T.selection}${n ? ` (${n})` : ''}">${icon('heart')}<span class="ev-lien-txt">${T.selection}</span><span class="badge-n" ${n ? '' : 'hidden'}>${n}</span></a>`}
     </nav>
   </div>
   <div class="ev-entete-sous"><span>${T.evenement}</span><i class="sep"></i><span>${event?.startsAt ? esc(jourCourt(event.startsAt)) + ' · dès ' + esc(heureCourte(event.startsAt)) : 'Vendredi 11 décembre · dès 20 h'}</span><i class="sep ev-cache-m"></i><span class="ev-cache-m">${esc(event?.venue || 'Salle Faguillon, Cologny')}</span></div>

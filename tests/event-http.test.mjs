@@ -30,12 +30,28 @@ async function login(u) {
   const sc = r.headers.get('set-cookie'); assert.match(sc, /HttpOnly/); assert.match(sc, /SameSite=Strict/); assert.match(sc, /Path=\/event/); cookies[u] = sc.split(';')[0];
 }
 let nk = 0; const key = () => `http-idem-key-${String(++nk).padStart(8, '0')}`;
-const reserve = (firstName, items, extra = {}) => J('/event/api/reservations', { method: 'POST', staff: false, body: { firstName, lastName: 'Dupont', email: 'cliente@example.com', phone: '079 123 45 67', timing: 'later', method: 'card', items, idemKey: key(), ...extra } });
+// invitées (cahier v1.0) : porte d'entrée OBLIGATOIRE (cookie mgguest), sélection tenue par le serveur, validation = réservation
+const GH = (ck) => ({ cookie: ck, 'x-mg-guest': '1' });
+async function entrer(firstName, { lastName = 'Dupont', email = 'cliente@example.com', slug } = {}) {
+  const r = await call('/event/api/guest/identify', { method: 'POST', staff: false, headers: { 'x-mg-guest': '1' }, body: { firstName, lastName, email, slug } });
+  return { status: r.status, body: await r.json().catch(() => ({})), setCookie: r.headers.get('set-cookie'), cookie: r.headers.get('set-cookie')?.split(';')[0] || null };
+}
+async function choisir(ck, items) {
+  for (const i of items) { const r = await J(`/event/api/guest/cart/items/${encodeURIComponent(i.sku)}`, { method: 'PUT', staff: false, headers: GH(ck), body: { qty: i.qty } }); if (r.status !== 200) return r; }
+  return J('/event/api/guest/cart', { headers: { cookie: ck } });
+}
+const valider = (ck, extra = {}) => J('/event/api/reservations', { method: 'POST', staff: false, headers: GH(ck), body: { phone: '079 123 45 67', idemKey: key(), ...extra } });
+async function reserve(firstName, items, extra = {}) {
+  const e = await entrer(firstName); if (e.status !== 201) return e;
+  const c = await choisir(e.cookie, items); if (c.status !== 200) return c;
+  const r = await valider(e.cookie, extra); r.cookie = e.cookie; return r;
+}
+let guestCk = null; const GET = (p, ck = guestCk) => J(p, { headers: ck ? { cookie: ck } : {} });
 const prods = () => db.listProducts();
 let EVT; const SKU = {};
 
 test('pages privées : jamais indexées, jamais en cache, référent supprimé, CSP, caméra seulement à la caisse', async () => {
-  for (const p of ['/event', '/event/selection', '/event/pass', '/event/staff', '/event/staff/preparation', '/event/staff/caisse', '/event/admin']) {
+  for (const p of ['/event', '/event/pass', '/event/staff', '/event/staff/preparation', '/event/staff/caisse', '/event/admin']) {
     const r = await fetch(B + p); assert.equal(r.status, 200, p); assert.match(r.headers.get('x-robots-tag'), /noindex/); assert.match(r.headers.get('cache-control'), /no-store/);
     assert.equal(r.headers.get('referrer-policy'), 'no-referrer'); assert.match(r.headers.get('content-security-policy'), /script-src 'self'/);
     assert.match(await r.text(), /<meta name="robots" content="noindex, nofollow, noarchive">/);
@@ -44,12 +60,15 @@ test('pages privées : jamais indexées, jamais en cache, référent supprimé, 
   assert.match(await (await fetch(B + '/robots.txt')).text(), /Disallow: \/event/);
   assert.equal((await fetch(B + '/event/index.html')).status, 404); assert.equal((await fetch(B + '/event/inconnu')).status, 404);
   assert.match((await fetch(B + '/event/api/state')).headers.get('x-robots-tag'), /noindex/);
+  for (const p of ['/event/boutique', '/event/selection']) { const r = await fetch(B + p, { redirect: 'manual' }); assert.equal(r.status, 302, p); assert.equal(r.headers.get('location'), '/event'); assert.match(r.headers.get('cache-control'), /no-store/); }   // pas de catalogue sans identification, même par lien direct
+  for (const [a, b] of [['/staff', '/event/staff'], ['/staff/caisse', '/event/staff/caisse']]) { const r = await fetch(B + a, { redirect: 'manual' }); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), b); }
 });
 
 test('avant l’ouverture : aucune création exposée, aucune réservation possible', async () => {
   const st = await J('/event/api/state'); assert.equal(st.body.event.phase, 'draft');
-  assert.deepEqual((await J('/event/api/catalogue')).body.products, []);
-  const r = await reserve('Anna', [{ sku: 'MG-001', qty: 1 }]); assert.equal(r.status, 404);
+  for (const p of ['/event/api/catalogue', '/event/api/availability', '/event/api/guest/cart']) assert.equal((await J(p)).status, 401, p);   // aucune API privée avant la porte d'entrée
+  const e = await entrer('Anna'); assert.equal(e.status, 403); assert.equal(e.body.code, 'not_open'); assert.equal(e.setCookie, null);   // aucune session tant que l'événement n'est pas ouvert
+  assert.equal((await J('/event/api/reservations', { method: 'POST', staff: false, headers: { 'x-mg-guest': '1' }, body: { phone: '0791234567', idemKey: key() } })).status, 401);
 });
 
 test('accès : sans session 401 ; mauvais rôle 403 ; en-tête anti-CSRF exigé ; l’administration a tous les droits', async () => {
@@ -73,7 +92,9 @@ test('administration : création d’une répétition, allocation, ouverture —
   const c = await J('/event/api/admin/event/create', { method: 'POST', who: 'adm', body: { name: 'Répétition test', slug: 'repetition-test', venue: 'Salle de test', startsAt: Date.now() - 3600000, endsAt: Date.now() + 8 * 3600000, mode: 'rehearsal' } }); assert.equal(c.status, 201); EVT = c.body.id;
   const o = await J('/event/api/admin/event/open', { method: 'POST', who: 'adm', body: { id: EVT } }); assert.equal(o.status, 200); assert.equal(o.body.settings.status, 'open'); assert.equal(o.body.settings.mode, 'rehearsal');
   const apres = Object.fromEntries(prods().map((p) => [p.slug, p.stock])); assert.deepEqual(apres, avant);   // répétition : aucun mouvement de stock réel
-  const cat = (await J('/event/api/catalogue')).body; const dispo = (sku) => cat.products.find((p) => p.sku === sku)?.available;
+  const e = await entrer('Visiteuse', { email: 'visiteuse@example.com' }); assert.equal(e.status, 201); guestCk = e.cookie;
+  assert.match(e.setCookie, /HttpOnly/); assert.match(e.setCookie, /SameSite=Lax/); assert.match(e.setCookie, /Path=\/event/);
+  const cat = (await GET('/event/api/catalogue')).body; const dispo = (sku) => cat.products.find((p) => p.sku === sku)?.available;
   assert.equal(dispo(SKU.un), 1); assert.equal(dispo(SKU.multi), multi.stock);
   for (const p of cat.products) { assert.ok(!('cout' in p) && !('notes_internes' in p)); assert.equal(typeof p.priceCents, 'number'); assert.ok(Number.isInteger(p.priceCents)); }
   assert.equal((await J('/event/api/admin/event/open', { method: 'POST', who: 'adm', body: { id: EVT } })).status, 409);   // pas de double ouverture
@@ -81,41 +102,62 @@ test('administration : création d’une répétition, allocation, ouverture —
 
 test('dernière paire : deux clientes simultanées (requêtes parallèles) — une seule réussit', async () => {
   const items = [{ sku: SKU.un, qty: 1 }];
-  const [a, b] = await Promise.all([reserve('Alice', items), reserve('Bianca', items)]);
+  const [ea, eb] = await Promise.all([entrer('Alice'), entrer('Bianca')]);
+  assert.equal((await choisir(ea.cookie, items)).status, 200); assert.equal((await choisir(eb.cookie, items)).status, 200);   // le panier ne bloque rien : les deux peuvent la choisir
+  const [a, b] = await Promise.all([valider(ea.cookie), valider(eb.cookie)]);
   assert.deepEqual([a.status, b.status].sort(), [201, 409]);
   const lost = a.status === 409 ? a : b; assert.equal(lost.body.code, 'unavailable'); assert.equal(lost.body.details.unavailable[0].available, 0);
   const win = a.status === 201 ? a : b; await J('/event/api/pass/cancel', { method: 'POST', staff: false, body: { token: win.body.token } });   // libère pour la suite
 });
 
 test('double clic : même clé = une seule réservation et un seul pass', async () => {
-  const idemKey = key(); const body = { firstName: 'Chloé', lastName: 'Dupont', email: 'chloe@example.com', phone: '0791234567', timing: 'now', method: 'twint', items: [{ sku: SKU.multi, qty: 1 }], idemKey };
-  const [a, b, c] = await Promise.all([1, 2, 3].map(() => J('/event/api/reservations', { method: 'POST', staff: false, body })));
+  const idemKey = key(); const e = await entrer('Chloé', { email: 'chloe@example.com' }); await choisir(e.cookie, [{ sku: SKU.multi, qty: 1 }]);
+  const [a, b, c] = await Promise.all([1, 2, 3].map(() => valider(e.cookie, { idemKey })));
   assert.equal(new Set([a.body.token, b.body.token, c.body.token]).size, 1); assert.equal([a, b, c].filter((x) => x.status === 201).length, 1);
   assert.equal(db.getDb().prepare('SELECT COUNT(*) AS n FROM reservations WHERE idem_key = ?').get(idemKey).n, 1);
+  const autre = await entrer('Zoé'); await choisir(autre.cookie, [{ sku: SKU.multi, qty: 1 }]);
+  assert.equal((await valider(autre.cookie, { idemKey })).body.code, 'idempotency_conflict');   // la clé d'une autre session ne donne jamais accès à sa commande
+  assert.equal((await J('/event/api/guest/cart', { headers: { cookie: e.cookie } })).body.cart.items.length, 0);   // la sélection est devenue la commande
   await J('/event/api/pass/cancel', { method: 'POST', staff: false, body: { token: a.body.token } });
 });
 
 test('atomicité et sélection conservée : un article manquant → refus complet, détail renvoyé', async () => {
-  const r = await reserve('Dora', [{ sku: SKU.multi, qty: 1 }, { sku: SKU.un, qty: 5 }]); assert.equal(r.status, 409);
+  const dora = await entrer('Dora'); await choisir(dora.cookie, [{ sku: SKU.multi, qty: 1 }, { sku: SKU.un, qty: 1 }]);
+  const autre = await reserve('Elsa', [{ sku: SKU.un, qty: 1 }]); assert.equal(autre.status, 201);   // une autre invitée prend la dernière paire avant elle
+  const r = await valider(dora.cookie); assert.equal(r.status, 409);
   assert.equal(r.body.details.unavailable.length, 1); assert.equal(r.body.details.unavailable[0].sku, SKU.un);
-  const cat = (await J('/event/api/catalogue')).body; assert.equal(cat.products.find((p) => p.sku === SKU.multi).available, db.getProduct(db.listProducts().find((p) => p.ref === SKU.multi).slug).stock);   // rien n'est bloqué
+  assert.equal((await J('/event/api/guest/cart', { headers: { cookie: dora.cookie } })).body.cart.items.length, 2);   // sa sélection est conservée telle quelle
+  await J('/event/api/pass/cancel', { method: 'POST', staff: false, body: { token: autre.body.token } });
+  const cat = (await GET('/event/api/catalogue')).body; assert.equal(cat.products.find((p) => p.sku === SKU.multi).available, db.getProduct(db.listProducts().find((p) => p.ref === SKU.multi).slug).stock);   // rien n'est bloqué
 });
 
 test('validation : prénom, nom, e-mail et téléphone requis, quantités invalides, clé trop courte, corps trop gros', async () => {
-  assert.equal((await reserve('', [{ sku: SKU.multi, qty: 1 }])).status, 422);
-  for (const extra of [{ lastName: '' }, { email: 'pas-un-mail' }, { phone: '12' }, { email: '' }, { phone: '' }]) assert.equal((await reserve('Eva', [{ sku: SKU.multi, qty: 1 }], extra)).status, 422, JSON.stringify(extra));   // nom, e-mail et téléphone obligatoires
-  assert.equal((await reserve('Eva', [{ sku: SKU.multi, qty: 0 }])).status, 422); assert.equal((await reserve('Eva', [])).status, 422);
-  assert.equal((await reserve('Eva', [{ sku: SKU.multi, qty: 1 }], { idemKey: 'court' })).status, 422);
-  assert.equal((await reserve('<script>alert(1)</script>', [{ sku: SKU.multi, qty: 1 }])).status, 422);
-  assert.equal((await reserve('Eva', [{ sku: 'SKU-INCONNU', qty: 1 }])).status, 409);
-  const gros = await fetch(B + '/event/api/reservations', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ x: 'a'.repeat(200000) }) }); assert.equal(gros.status, 413);
+  // porte d'entrée : prénom, nom et e-mail obligatoires, contrôlés par le serveur (toutes les erreurs d'un coup)
+  for (const [fn, o, champs] of [['', {}, ['firstName']], ['Eva', { lastName: '' }, ['lastName']], ['Eva', { email: 'pas-un-mail' }, ['email']], ['<script>alert(1)</script>', { email: '' }, ['firstName', 'email']]]) {
+    const r = await entrer(fn, o); assert.equal(r.status, 422, fn); assert.deepEqual(r.body.details.fields, champs); assert.equal(r.setCookie, null);
+  }
+  assert.equal((await call('/event/api/guest/identify', { method: 'POST', staff: false, body: { firstName: 'Eva', lastName: 'Dupont', email: 'eva@example.com' } })).status, 403);   // sans X-MG-Guest
+  const e = await entrer('Eva'); const ck = e.cookie;
+  const put = (sku, qty, h = GH(ck)) => J(`/event/api/guest/cart/items/${encodeURIComponent(sku)}`, { method: 'PUT', staff: false, headers: h, body: { qty } });
+  assert.equal((await put(SKU.multi, 11)).status, 422); assert.equal((await put(SKU.multi, -1)).status, 422); assert.equal((await put('SKU-INCONNU', 1)).status, 404);
+  assert.equal((await put(SKU.un, 2)).body.code, 'unavailable');                                    // jamais plus que la disponibilité du moment
+  assert.equal((await put(SKU.multi, 1, { cookie: ck })).status, 403);                               // écriture sans X-MG-Guest
+  assert.equal((await put(SKU.multi, 1, { cookie: 'mgguest=abc.def', 'x-mg-guest': '1' })).status, 401);   // cookie forgé
+  assert.equal((await valider(ck)).body.code, 'empty_selection');
+  assert.equal((await put(SKU.multi, 1)).status, 200); assert.equal((await put(SKU.multi, 0)).body.cart.items.length, 0); assert.equal((await put(SKU.multi, 1)).status, 200);
+  for (const extra of [{ phone: '12' }, { phone: '' }]) assert.equal((await valider(ck, extra)).body.code, 'invalid_phone', JSON.stringify(extra));   // téléphone obligatoire
+  assert.equal((await valider(ck, { notifyPref: 'whatsapp', sameNumber: false, whatsapp: '1' })).body.code, 'invalid_whatsapp');
+  assert.equal((await valider(ck, { idemKey: 'court' })).status, 422);
+  assert.equal((await valider(ck, { cartVersion: 999 })).body.code, 'cart_changed');                 // la cliente confirme exactement ce qu'elle voit
+  const gros = await fetch(B + '/event/api/reservations', { method: 'POST', headers: { 'content-type': 'application/json', ...GH(ck) }, body: JSON.stringify({ x: 'a'.repeat(200000) }) }); assert.equal(gros.status, 413);
+  await put(SKU.multi, 0);
 });
 
 test('réseau économe : disponibilités légères, catalogue et pass compressés, dessins non répétés', async () => {
-  const av = await (await fetch(B + '/event/api/availability')).text(); assert.ok(av.length < 4000, `disponibilités : ${av.length} octets`);
-  const cat = await fetch(B + '/event/api/catalogue', { headers: { 'accept-encoding': 'gzip' } }); assert.equal(cat.headers.get('content-encoding'), 'gzip'); assert.equal(cat.headers.get('vary'), 'Accept-Encoding');
+  const av = await (await fetch(B + '/event/api/availability', { headers: { cookie: guestCk } })).text(); assert.ok(av.length < 4000, `disponibilités : ${av.length} octets`);
+  const cat = await fetch(B + '/event/api/catalogue', { headers: { 'accept-encoding': 'gzip', cookie: guestCk } }); assert.equal(cat.headers.get('content-encoding'), 'gzip'); assert.equal(cat.headers.get('vary'), 'Accept-Encoding');
   const j = await cat.json(); assert.ok(j.products.length > 10); assert.equal(j.rev, JSON.parse(av).rev);   // même révision des deux côtés
-  assert.equal((await fetch(B + '/event/api/catalogue', { headers: { 'accept-encoding': 'identity' } })).headers.get('content-encoding'), null);
+  assert.equal((await fetch(B + '/event/api/catalogue', { headers: { 'accept-encoding': 'identity', cookie: guestCk } })).headers.get('content-encoding'), null);
   const r = await reserve('Nora', [{ sku: SKU.multi, qty: 1 }]); const tk = r.body.token;
   const full = (await J('/event/api/pass', { method: 'POST', staff: false, body: { token: tk } })).body.pass; assert.ok(full.items.every((i) => i.nomSvg && i.nomSvg.d));
   const lite = (await J('/event/api/pass', { method: 'POST', staff: false, body: { token: tk, svg: false } })).body.pass; assert.ok(lite.items.every((i) => !('nomSvg' in i)));
@@ -132,7 +174,7 @@ test('3 appareils : les signaux temps réel atteignent tous les écrans du perso
   await new Promise((r) => setTimeout(r, 100));
   const r = await reserve('Fanny', [{ sku: SKU.multi, qty: 1 }]); assert.equal(r.status, 201);
   await new Promise((res) => setTimeout(res, 300));
-  for (let i = 0; i < 3; i++) { const txt = got[i].join(''); assert.match(txt, /event: change/); assert.match(txt, /new_reservation/); assert.ok(!/Fanny/.test(txt), 'aucun prénom dans le flux'); }
+  for (let i = 0; i < 3; i++) { const txt = got[i].join(''); assert.match(txt, /event: change/); assert.match(txt, /new_reservation/); assert.match(txt, /"kind":"guest"/); assert.match(txt, /"kind":"cart"/); assert.ok(!/Fanny|Dupont|example\.com|079/.test(txt), 'aucune donnée personnelle dans le flux'); }
   ctrl.forEach((c) => c.abort()); void readers;
   await J('/event/api/pass/cancel', { method: 'POST', staff: false, body: { token: r.body.token } });
 });
@@ -140,18 +182,20 @@ test('3 appareils : les signaux temps réel atteignent tous les écrans du perso
 test('parcours complet via l’API : réservation → préparation → paiement → remise ; stock de la boutique intact', async () => {
   const webAvant = db.getProduct(db.listProducts().find((p) => p.ref === SKU.multi).slug).stock;
   const r = await reserve('Gaëlle', [{ sku: SKU.multi, qty: 2 }, { sku: SKU.autre, qty: 1 }]); assert.equal(r.status, 201); const token = r.body.token;
-  assert.equal(r.body.pass.display, 'reserved'); assert.equal(r.body.pass.paid, null); assert.ok(r.body.pass.expiresAt - r.body.pass.createdAt === 45 * MIN);
-  // la cliente ne voit jamais la référence interne ni l'identifiant interne
+  assert.equal(r.body.pass.display, 'reserved'); assert.equal(r.body.pass.paid, null); assert.equal(r.body.pass.expiresAt, null);   // aucune échéance avant « prête »
+  assert.match(r.body.pass.ref, /^R-\d{3}$/);   // « Votre commande R-0xx est en cours de préparation »
+  // la cliente ne voit jamais l'identifiant interne, l'emplacement du paquet ni les données de l'équipe
   const pass = (await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass;
-  for (const k of ['ref', 'id', 'pickupLocation', 'claimedByName', 'tokenHash', 'token_hash']) assert.ok(!(k in pass), `fuite : ${k}`);
+  for (const k of ['id', 'pickupLocation', 'claimedByName', 'tokenHash', 'token_hash', 'email', 'phone', 'internalNote']) assert.ok(!(k in pass), `fuite : ${k}`);
   // la file de préparation
   const q = (await J('/event/api/staff/queue', { who: 'pre' })).body; const res = q.reservations.find((x) => x.firstName === 'Gaëlle'); assert.ok(res); assert.match(res.ref, /^R-\d{3}$/); assert.equal(res.items.length, 2);
   const id = res.id;
   assert.equal((await J('/event/api/staff/claim', { method: 'POST', who: 'pre', body: { id } })).status, 200);
   assert.equal((await J('/event/api/staff/claim', { method: 'POST', who: 'deux', body: { id } })).status, 409);   // pas de double prise en charge
   assert.equal((await J('/event/api/staff/ready', { method: 'POST', who: 'pre', body: { id } })).status, 422);       // zone obligatoire
-  assert.equal((await J('/event/api/staff/ready', { method: 'POST', who: 'pre', body: { id, location: 'Zone B' } })).status, 200);
-  assert.equal((await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass.display, 'ready');
+  const tPret = Date.now(); assert.equal((await J('/event/api/staff/ready', { method: 'POST', who: 'pre', body: { id, location: 'Zone B' } })).status, 200);
+  const pr = (await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass; assert.equal(pr.display, 'ready');
+  assert.ok(Math.abs(pr.expiresAt - pr.readyAt - 30 * MIN) < 5 && pr.readyAt >= tPret - 5);   // 30 minutes à partir du clic réel
   // la caisse : scan du jeton (session obligatoire), encaissement
   assert.equal((await J('/event/api/staff/resolve', { method: 'POST', who: 'pre', body: { token } })).status, 403);
   assert.equal((await J('/event/api/staff/resolve', { method: 'POST', staff: true, body: { token } })).status, 401);
@@ -185,9 +229,9 @@ test('expiration côté serveur (horloge), déballage signalé, scan d’un pass
   const base = Date.now(); D.setClock(() => base);
   const r = await reserve('Hélène', [{ sku: SKU.multi, qty: 1 }]); const id = db.getDb().prepare('SELECT id FROM reservations WHERE first_name = ?').get('Hélène').id; const token = r.body.token;
   await J('/event/api/staff/claim', { method: 'POST', who: 'pre', body: { id } }); await J('/event/api/staff/ready', { method: 'POST', who: 'pre', body: { id, location: 'Zone A' } });
-  D.setClock(() => base + 44 * MIN); assert.equal((await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass.display, 'ready');
-  D.setClock(() => base + 46 * MIN); D.expireDue();   // tâche planifiée
-  const p = (await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass; assert.equal(p.display, 'expired'); assert.equal(p.serverNow, base + 46 * MIN);
+  D.setClock(() => base + 29 * MIN); assert.equal((await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass.display, 'ready');
+  D.setClock(() => base + 31 * MIN); D.expireDue();   // tâche planifiée
+  const p = (await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass; assert.equal(p.display, 'expired'); assert.equal(p.serverNow, base + 31 * MIN);
   const q = (await J('/event/api/staff/queue', { who: 'pre' })).body.reservations.find((x) => x.id === id); assert.equal(q.prepState, 'return_required');   // signal « à déballer »
   const sc = await J('/event/api/staff/resolve', { method: 'POST', who: 'cai', body: { token } }); assert.equal(sc.body.reservation.state, 'expired');
   assert.equal((await J('/event/api/staff/cashin/start', { method: 'POST', who: 'cai', body: { id } })).status, 409);   // pas d'encaissement sur une réservation expirée
@@ -217,7 +261,8 @@ test('clôture : réservations actives à traiter, puis stock réel rendu (rép�
   const r = await reserve('Jade', [{ sku: SKU.multi, qty: 1 }]); assert.equal(r.status, 201);
   assert.equal((await J('/event/api/admin/event/close', { method: 'POST', who: 'adm', body: { id: EVT } })).status, 409);
   const cl = await J('/event/api/admin/event/close', { method: 'POST', who: 'adm', body: { id: EVT, force: true } }); assert.equal(cl.status, 200);
-  assert.equal((await reserve('Kim', [{ sku: SKU.multi, qty: 1 }])).status, 404);   // plus de réservation après clôture
+  assert.equal((await valider(r.cookie)).status, 401);   // la session de la soirée clôturée ne vaut plus rien
+  assert.equal((await entrer('Kim')).status, 403);       // plus d'entrée (donc plus de réservation) après clôture
   assert.equal((await J('/event/api/pass', { method: 'POST', staff: false, body: { token: r.body.token } })).body.pass.display, 'cancelled');
   const pg = await J('/event/api/admin/purge-tokens', { method: 'POST', who: 'adm', body: { id: EVT } }); assert.ok(pg.body.purged >= 1);
   assert.equal((await J('/event/api/pass', { method: 'POST', staff: false, body: { token: r.body.token } })).status, 404);   // jeton supprimé : pass illisible
@@ -231,9 +276,11 @@ test('limitation de débit : tentatives de connexion répétées bloquées', asy
 test('STOCK LIÉ de bout en bout : site et vente privée partagent le même stock, en direct, dans les deux sens', async () => {
   const p = prods().find((x) => x.stock >= 4 && x.ref !== SKU.multi && x.ref !== SKU.autre); const sku = p.ref; const base = p.stock;
   const web = async () => (await (await fetch(B + '/api/catalogue')).json()).produits.find((x) => x.ref === sku).stock;
-  const evAvail = async () => (await (await fetch(B + '/event/api/availability')).json()).available[sku];
+  let ck = null; const evAvail = async () => (await (await fetch(B + '/event/api/availability', { headers: { cookie: ck } })).json()).available[sku];
   const c = await J('/event/api/admin/event/create', { method: 'POST', who: 'adm', body: { name: 'Vente privée', slug: 'vp-lie', venue: 'Salle Faguillon', startsAt: Date.now() - 600000, endsAt: Date.now() + 5 * 3600000, mode: 'live' } }); assert.equal(c.status, 201);
   const o = await J('/event/api/admin/event/open', { method: 'POST', who: 'adm', body: { id: c.body.id } }); assert.equal(o.status, 200); assert.equal(o.body.settings.stockMode, 'shared'); assert.equal(o.body.settings.mode, 'live');
+  const porte = await fetch(B + '/event/vp-lie'); assert.equal(porte.status, 200); assert.match(await porte.text(), /entree\.js/);   // le QR mène à la porte d'entrée de l'événement
+  ck = (await entrer('Mia', { slug: 'vp-lie' })).cookie; assert.ok(ck);
   assert.equal(await web(), base); assert.equal(await evAvail(), base);                                  // même chiffre des deux côtés dès l'ouverture, sans allocation
   // 1. une commande EN LIGNE baisse aussitôt la disponibilité de l'événement
   const order = await fetch(B + '/api/commandes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client: { prenom: 'Camille', nom: 'Dupont', email: 'camille@example.com', tel: '079 123 45 67' }, adresse: { rue: 'Rue du Rhône 12', npa: '1204', ville: 'Genève' }, livraison: 'standard', paiement: 'demo', lignes: [{ slug: p.slug, qty: 1 }] }) });

@@ -1,6 +1,6 @@
-// /event — la boutique de la vente privée : recherche par prénom (instantanée), disponibilité en direct, ajout à la sélection
+// /event/boutique — le catalogue de la vente privée (après la porte d'entrée) : recherche par prénom, disponibilité en direct, coups de cœur enregistrés par le serveur
 import { asset } from '../api.js';
-import { catalog, sel, onChange, renderHeader, watchOnline, toast, nomHtml, esc, $, norm, lev } from './common.js';
+import { catalog, sel, onChange, loadGuest, renderHeader, watchOnline, toast, nomHtml, esc, $, norm, lev } from './common.js';
 import { T, chf, quand } from './textes.js';
 
 let DATA = { products: [], collections: [], event: null };
@@ -42,7 +42,7 @@ function renderIntro() {
   const e = DATA.event || {}; let msg = '';
   if (phase() === 'before') msg = T.pasCommence(quand(e.startsAt)); else if (phase() === 'closed') msg = T.terminee; else if (['draft', 'none'].includes(phase())) msg = T.pasOuverte;
   $('#intro').innerHTML = `<h1 class="ev-titre titre">${T.introTitre}</h1><p class="chapo">${T.introTexte}</p>${msg ? `<p class="ev-etat" role="status">${esc(msg)}</p>` : ''}
-    <section class="ev-regles" aria-label="${T.reglesTitre}"><h3>${T.reglesTitre}</h3><ol>${T.regles(e.holdMinutes || 45, e.readyMinutes || 10).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>`;
+    <section class="ev-regles" aria-label="${T.reglesTitre}"><h3>${T.reglesTitre}</h3><ol>${T.regles(e.prepMinutes || 10, e.pickupMinutes || 30).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>`;
 }
 function renderPuces() {
   const cols = DATA.collections.filter((c) => DATA.products.some((p) => p.collection === c.id));
@@ -92,10 +92,11 @@ grille.addEventListener('click', (e) => {
   const sku = b.dataset.add || b.dataset.plus || b.dataset.moins || b.dataset.del; if (!sku) return;
   const p = DATA.products.find((x) => x.sku === sku); if (!p) return;
   const q = sel.qty(sku);
-  if (b.dataset.add) { if (p.available <= 0) return; sel.set(sku, 1); toast(T.ajoutee, { lien: { href: '/event/selection', texte: T.voirSelection } }); }
-  else if (b.dataset.plus) { if (q >= p.available) { toast(T.toutesDansSelection); return; } sel.set(sku, q + 1); }
-  else if (b.dataset.moins) sel.set(sku, q - 1);
-  else if (b.dataset.del) sel.set(sku, 0);
+  const onError = (err) => toast(err?.code === 'unavailable' ? T.toutesDansSelection : T.erreurReseau);   // le serveur a refusé : l'écran se réaligne sur la sélection enregistrée
+  if (b.dataset.add) { if (p.available <= 0) return; sel.set(sku, 1, { onError }); toast(T.ajoutee, { lien: { href: '/event/selection', texte: T.voirSelection } }); }
+  else if (b.dataset.plus) { if (q >= p.available) { toast(T.toutesDansSelection); return; } sel.set(sku, q + 1, { onError }); }
+  else if (b.dataset.moins) sel.set(sku, q - 1, { onError });
+  else if (b.dataset.del) sel.set(sku, 0, { onError });
   updateCard(sku);
 });
 $('#suggest').addEventListener('click', (e) => { const b = e.target.closest('[data-suggest]'); if (b) { $('#q').value = query = b.dataset.suggest; renderList(); } });
@@ -110,4 +111,4 @@ onChange(() => { renderBar(); const keep = grille.querySelectorAll('.ev-carte');
 setInterval(() => { if (!document.hidden) load(); }, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 watchOnline((on) => { if (on) load(); });
-renderHeader({}); load();
+renderHeader({}); loadGuest().then((g) => { if (g) load(); }).catch(() => load());   // la sélection (serveur) d'abord, puis le catalogue

@@ -16,7 +16,7 @@ const groupes = () => ({
 const LIBELLES = { 'a-deballer': 'À déballer', 'a-preparer': 'À préparer', 'en-preparation': 'En préparation', prets: 'Paquets prêts' };
 
 function carte(r) {
-  const urgent = r.state === 'active' && r.payState === 'unpaid' && reste(r) < 300000;   // moins de 5 min (horloge serveur) ; l'échéance réelle reste décidée par le serveur
+  const urgent = r.state === 'active' && r.payState === 'unpaid' && r.expiresAt && reste(r) < 300000;   // moins de 5 min (horloge serveur) ; l'échéance réelle reste décidée par le serveur
   const retour = r.prepState === 'return_required'; const paye = r.payState === 'paid';
   const zones = Q.zones.length ? Q.zones : ['Zone A'];
   const z = zoneChoisie.get(r.id) || r.pickupLocation || derniereZone || zones[0];

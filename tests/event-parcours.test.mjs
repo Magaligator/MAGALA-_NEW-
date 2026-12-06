@@ -1,5 +1,5 @@
-// Vente privée — parcours demandé le 28/11 : 4 champs client, règles des 45 minutes, message « paquet prêt » à 10 minutes,
-// QR de commande (scan poussé à la caisse), moyen de paiement choisi à la caisse, facture envoyée + confirmation à info@magalai.ch et magalimurithk@gmail.com.
+// Vente privée — parcours : identité + téléphone, commande « en préparation » sans échéance, « prête » sur clic réel → 30 minutes et message (e-mail + WhatsApp assisté),
+// QR de commande (scan poussé à la caisse), moyen de paiement choisi à la caisse, facture envoyée + confirmation à info@magalai.ch et à la fondatrice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
@@ -18,7 +18,7 @@ const db = freshDb();
 db.upsertProduct({ slug: 'camila', nom: 'Camila', collection: 'eclatantes', type: 'pendantes', prix: 79, stock: 3, description: 'x', personnalite: 'y', images: [] });
 const SKU = db.getProduct('camila').ref;
 const mkStaff = (u, roles) => { const id = A.createStaff({ username: u, displayName: u, roles, password: 'motdepasse-test' }); return db.getDb().prepare('SELECT * FROM staff_users WHERE id = ?').get(id); };
-const admin = mkStaff('adm', ['administration']), caisse = mkStaff('caisse', ['caisse']);
+const admin = mkStaff('adm', ['administration']), caisse = mkStaff('caisse', ['caisse']), prep = mkStaff('prep', ['preparation']);
 const evId = D.createEvent({ name: 'Vente privée', venue: 'Salle Faguillon', startsAt: T0 - 3600000, endsAt: T0 + 6 * 3600000, mode: 'rehearsal' }, admin); D.openEvent(evId, admin);
 let k = 0; const key = () => `parcours-key-${String(++k).padStart(8, '0')}`;
 const client = { firstName: 'Léa', lastName: 'Martin', email: 'lea@example.com', phone: '079 111 22 33' };
@@ -30,6 +30,8 @@ test('quatre champs obligatoires pour une cliente : nom, prénom, e-mail, télé
   for (const bad of [{ lastName: '' }, { email: 'oups' }, { phone: '12' }, { firstName: '' }]) assert.throws(() => reserve(bad), (e) => /^invalid_/.test(e.code), JSON.stringify(bad));
   const r = reserve(); const s = D.getStaffView(r.reservationId);
   assert.equal(s.firstName, 'Léa'); assert.equal(s.lastName, 'Martin'); assert.equal(s.email, 'lea@example.com'); assert.equal(s.phone, '079 111 22 33');
+  const p = D.staffView(resRow(r.reservationId), [], D.eventRow(db.getDb(), evId), now, { role: 'preparation' }); assert.equal(p.email, ''); assert.equal(p.phone, '');   // la préparation n'a pas besoin des coordonnées
+  D.cancelReservation(r.reservationId, 'test', admin);
 });
 test('la cliente ne choisit pas de moyen de paiement ; la caisse doit le saisir (jamais présélectionné côté serveur)', () => {
   const r = reserve({ method: undefined, timing: undefined }); const id = r.reservationId;
@@ -43,17 +45,41 @@ test('recherche de secours par nom OU prénom OU référence', () => {
   for (const q of ['zoe', 'dubois', 'zoe dubois', 'dubois zoe', resRow(id).ref]) assert.ok(D.searchReservations(q, caisse).some((x) => x.id === id), q);
   D.cancelReservation(id, 'test', admin, { force: true });
 });
-test('chronologie : réservée 45 min, « prêt » dès 10 min, e-mail « paquet prêt » une seule fois, puis délai écoulé', () => {
+test('chronologie : validée → « en préparation » (e-mail) ; jamais « prête » toute seule ; clic « prête » → e-mail une seule fois + 30 min ; échéance', () => {
   now = T0 + 100 * MIN; const t0 = now;
-  const r = reserve({ firstName: 'Inès', lastName: 'Roux', email: 'ines@example.com' }); const id = r.reservationId;
-  const created = emails('vp-reservation').filter((m) => m.destinataire === 'ines@example.com'); assert.equal(created.length, 0, 'envoyé par l’API, pas par le domaine');
-  N.reservationCreated(id);
+  const r = reserve({ firstName: 'Inès', lastName: 'Roux', email: 'ines@example.com' }); const id = r.reservationId; const ref = resRow(id).ref;
+  assert.equal(N.tick(), 1, 'e-mail de validation mis en file avec la commande'); assert.equal(N.tick(), 0, 'une seule fois');
   const m = emails('vp-reservation').find((x) => x.destinataire === 'ines@example.com'); assert.ok(m);
-  assert.match(m.texte, /45 minutes/); assert.match(m.texte, /ne la réserve pas|rien n’est réservé sans la validation finale/); assert.match(m.texte, /10 minutes/); assert.match(m.texte, /35 minutes/); assert.match(m.texte, /remises en vente/);
-  now = t0 + 5 * MIN; assert.equal(D.getPass(D.tokenOf(resRow(id))).display, 'reserved'); assert.equal(N.tick(), 0); assert.equal(emails('vp-pret').length, 0);
-  now = t0 + 10 * MIN; const p = D.getPass(D.tokenOf(resRow(id))); assert.equal(p.display, 'ready'); assert.equal(p.readyMinutes, 10); assert.equal(p.holdMinutes, 45);
-  assert.equal(N.tick(), 1); assert.equal(N.tick(), 0, 'une seule fois'); const prêt = emails('vp-pret'); assert.equal(prêt.length, 1); assert.equal(prêt[0].destinataire, 'ines@example.com'); assert.match(prêt[0].texte, /35 minutes|3\d minutes/);
-  now = t0 + 46 * MIN; assert.equal(D.getPass(D.tokenOf(resRow(id))).display, 'expired'); assert.equal(av().available, 3, 'les pièces sont remises en vente');
+  assert.ok(m.texte.includes(`Merci pour votre sélection ! Votre commande ${ref} est en cours de préparation. Nous vous informerons dès qu’elle sera prête à être récupérée.`));
+  now = t0 + 25 * MIN; assert.equal(D.getPass(D.tokenOf(resRow(id))).display, 'reserved'); assert.equal(N.tick(), 0); assert.equal(emails('vp-pret').length, 0, 'jamais « prête » automatiquement');
+  D.claim(id, prep); assert.equal(D.getPass(D.tokenOf(resRow(id))).display, 'preparing');
+  now = t0 + 26 * MIN; D.markReady(id, 'Zone A', prep);
+  const p = D.getPass(D.tokenOf(resRow(id))); assert.equal(p.display, 'ready'); assert.equal(p.readyAt, t0 + 26 * MIN); assert.equal(p.expiresAt, t0 + 56 * MIN); assert.equal(p.pickupMinutes, 30);
+  assert.equal(N.tick(), 1); assert.equal(N.tick(), 0, 'une seule fois'); const prêt = emails('vp-pret'); assert.equal(prêt.length, 1); assert.equal(prêt[0].destinataire, 'ines@example.com');
+  assert.ok(prêt[0].texte.includes(`Bonne nouvelle ! Votre sélection MAGALAÏ ${ref} est prête. Vous pouvez la récupérer à notre espace caisse.`)); assert.match(prêt[0].texte, /jusqu’à \d{2}:\d{2}, soit 30 minutes à compter de leur mise à disposition/);
+  assert.ok(!/il vous reste/.test(prêt[0].texte), 'envoyé aussitôt : pas de délai réduit à annoncer');
+  assert.equal(resRow(id).ready_notified_at, t0 + 26 * MIN);
+  now = t0 + 55 * MIN; D.expireDue(); assert.equal(resRow(id).state, 'active');
+  now = t0 + 56 * MIN; assert.equal(D.getPass(D.tokenOf(resRow(id))).display, 'expired'); assert.equal(av().available, 3, 'les pièces sont remises à disposition');
+  assert.equal(N.tick(), 1); const ech = emails('vp-echeance').find((x) => x.destinataire === 'ines@example.com'); assert.ok(ech.texte.includes(`Votre réservation ${ref} est arrivée à échéance.`));
+  D.returnToStock(id, prep);
+});
+test('WhatsApp assisté : message prêt à envoyer par l’équipe (lien wa.me), état suivi, jamais deux fois ; e-mail de secours', () => {
+  now = T0 + 200 * MIN;
+  const r = reserve({ firstName: 'Maya', lastName: 'Keller', email: 'maya@example.com', phone: '079 444 55 66', notifyPref: 'whatsapp' }); const id = r.reservationId;
+  assert.equal(resRow(id).whatsapp, '079 444 55 66'); assert.equal(resRow(id).notify_pref, 'whatsapp');
+  N.tick(); D.claim(id, prep); D.markReady(id, 'Zone B', prep);
+  const notifs = db.getDb().prepare("SELECT channel, kind, status FROM notifications WHERE reservation_id = ? AND kind = 'ready' ORDER BY channel").all(id);
+  assert.deepEqual(notifs.map((n) => `${n.channel}:${n.status}`), ['email:queued', 'whatsapp:queued']);   // e-mail automatique + WhatsApp à envoyer par l'équipe
+  const link = N.whatsappLink(resRow(id), 'ready'); assert.match(link, /^https:\/\/wa\.me\/41794445566\?text=/);
+  assert.ok(decodeURIComponent(link.split('text=')[1]).includes(`Votre sélection MAGALAÏ ${resRow(id).ref} est prête`));
+  N.markWhatsapp(id, 'opened', prep); N.markWhatsapp(id, 'sent', prep);
+  const wa = db.getDb().prepare("SELECT status, actor_name FROM notifications WHERE reservation_id = ? AND channel = 'whatsapp'").all(id); assert.equal(wa.length, 1); assert.equal(wa[0].status, 'sent'); assert.equal(wa[0].actor_name, 'prep');
+  assert.equal(D.getStaffView(id).notifications.whatsapp.status, 'sent');
+  assert.equal(N.tick(), 1); assert.equal(N.tick(), 0);
+  assert.equal(N.waNumber('+33 6 12 34 56 78'), '33612345678'); assert.equal(N.waNumber('0041 79 123 45 67'), '41791234567'); assert.equal(N.waNumber('079 123 45 67'), '41791234567');
+  D.unmarkReady(id, prep); assert.equal(resRow(id).ready_at, null); assert.equal(D.getPass(D.tokenOf(resRow(id))).expiresAt, null);   // « prête » annulé : plus d'échéance
+  D.cancelReservation(id, 'test', admin);
 });
 const av = () => D.availabilityMap(db.getDb(), evId).get(SKU);
 test('QR de commande : le scan ouvre la commande et la pousse à tous les écrans de caisse', () => {
@@ -85,13 +111,15 @@ test('facture : sans e-mail renseigné, envoi refusé clairement', () => {
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'); const rd = (f) => readFileSync(path.join(ROOT, f), 'utf8');
-test('écran cliente : quatre champs, règles des 45 minutes, plus de choix du moment ni du moyen de paiement', () => {
-  const sel = rd('public/assets/js/event/selection.js'), tx = rd('public/assets/js/event/textes.js');
-  for (const f of ["champHtml('prenom'", "champHtml('nom'", "champHtml('email'", "champHtml('tel'"]) assert.ok(sel.includes(f), f);
-  assert.ok(!sel.includes("name=\"timing\"") && !sel.includes('T.moyenTitre'), 'plus de choix du moment ni du moyen de paiement côté cliente');
-  assert.match(tx, /rien n’est réservé sans la validation finale de votre panier/); assert.match(tx, /pendant \$\{hold\} minutes/); assert.match(tx, /remises en vente et achetées par quelqu’un d’autre/);
-  assert.match(tx, /lorsque vous ouvrirez votre compte sur le site MAGALAÏ/);
-  const pass = rd('public/assets/js/event/pass.js'); assert.ok(pass.includes('bientotPret') && pass.includes('pretReste') && pass.includes('T.regles'));
+test('écrans cliente : porte d’entrée à trois champs, identité reprise (corrigeable), téléphone + préférence, règles « prête » puis 30 minutes', () => {
+  const sel = rd('public/assets/js/event/selection.js'), tx = rd('public/assets/js/event/textes.js'), entree = rd('public/assets/js/event/entree.js');
+  for (const f of ["id: 'prenom'", "id: 'nom'", "id: 'email'", 'guest/identify', 'T.porteConfidentialite']) assert.ok(entree.includes(f), f);
+  for (const f of ["champHtml('tel'", 'identiteBloc()', 'T.corrigerIdentite', 'name="pref"', 'T.memeNumero', "champHtml('wa'", 'cartVersion']) assert.ok(sel.includes(f), f);
+  assert.ok(!sel.includes('name="timing"') && !sel.includes('T.moyenTitre'), 'plus de choix du moment ni du moyen de paiement côté cliente');
+  assert.ok(!sel.includes('localStorage') && !rd('public/assets/js/event/common.js').includes("'mg.event.sel'"), 'la sélection n’est plus tenue par le navigateur');
+  assert.match(tx, /Bienvenue à notre vente privée/); assert.match(tx, /Accéder à la vente privée/);
+  assert.match(tx, /seule la validation de votre sélection réserve vos créations/); assert.match(tx, /vous disposez alors de \$\{retrait\} minutes/); assert.ok(!/45 minutes|pendant \$\{hold\}/.test(tx));
+  const pass = rd('public/assets/js/event/pass.js'); assert.ok(pass.includes('enPreparation') && pass.includes('pretReste') && pass.includes('T.regles') && pass.includes('merciSelection'));
 });
 test('écran de caisse : QR de commande, coordonnées, facture, moyen de paiement imposé, facture obligatoire avant de passer à autre chose, scan poussé', () => {
   const c = rd('public/assets/js/event/caisse.js');

@@ -1,4 +1,4 @@
-// Vente privée — règles critiques (cahier de recette §10) : stock, réservations 45 min, préparation, caisse, remise, annulation, remboursement.
+// Vente privée — règles critiques (cahier v1.0 §5 et §10) : stock, réservation sans échéance jusqu'à « prête » puis 30 min, préparation, caisse, remise, annulation, remboursement.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb } from './helpers.mjs';
@@ -21,6 +21,7 @@ let k = 0; const key = () => `test-idem-key-${String(++k).padStart(8, '0')}`;
 const reserve = (firstName, items, extra = {}) => D.createReservation({ firstName, timing: 'later', method: 'card', items, idemKey: key(), ...extra });
 const av = (sku) => D.availabilityMap(db.getDb(), evId).get(sku);
 const res = (id) => db.getDb().prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+const pret = (id, zone = 'Zone A') => { D.claim(id, prep); return D.markReady(id, zone, prep); };   // clic réel « Commande prête »
 
 test('le stock réel de la boutique n’est pas touché par une répétition', () => { assert.equal(db.getProduct('nala').stock, 5); assert.equal(av(SKU.nala).allocated, 5); });
 
@@ -69,27 +70,34 @@ test('prix et montants en centimes entiers, figés à la réservation', () => {
 test('pass : retrouvé après rechargement, heure serveur exacte, jeton jamais stocké en clair, pas d’accès aux autres pass', () => {
   const r = reserve('Fanny', [{ sku: SKU.nala, qty: 1 }]); const t = now;
   const p1 = D.getPass(r.token), p2 = D.getPass(r.token);
-  assert.equal(p1.firstName, 'Fanny'); assert.equal(p1.expiresAt, t + 45 * MIN); assert.equal(p1.reminderAt, t + 35 * MIN); assert.deepEqual(p1.items, p2.items); assert.equal(p1.display, 'reserved');
-  assert.equal(p1.ref, undefined);   // la cliente ne voit jamais la référence interne
+  assert.equal(p1.firstName, 'Fanny'); assert.equal(p1.expiresAt, null); assert.equal(p1.reminderAt, null); assert.deepEqual(p1.items, p2.items); assert.equal(p1.display, 'reserved');   // aucune échéance avant « prête »
+  assert.equal(p1.ref, res(r.reservationId).ref);   // le numéro de commande est cité dans les messages (cahier §7)
+  now = t + 12 * MIN; pret(r.reservationId); const p3 = D.getPass(r.token);
+  assert.equal(p3.display, 'ready'); assert.equal(p3.readyAt, t + 12 * MIN); assert.equal(p3.expiresAt, t + 42 * MIN); assert.equal(p3.reminderAt, t + 37 * MIN); now = t;
   const row = res(r.reservationId); assert.ok(!JSON.stringify(row).includes(r.token)); assert.notEqual(row.token_hash, r.token);
   assert.throws(() => D.getPass('jeton-inconnu-' + 'x'.repeat(30)), (e) => e.code === 'unknown_pass');
   D.cancelReservation(r.reservationId, 'test', admin);
 });
 
-test('expiration à 45 minutes (horloge serveur), rappel à 35, libération effective', () => {
+test('aucune échéance avant « prête » ; puis 30 minutes à partir du clic (horloge serveur) ; libération effective', () => {
   now = T0; const r = reserve('Gaëlle', [{ sku: SKU.nala, qty: 2 }]);
-  now = T0 + 44 * MIN + 59000; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');
-  now = T0 + 45 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'expired');
+  now = T0 + 3 * 60 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');   // jamais « prête » ni expirée automatiquement, même trois heures plus tard
+  assert.equal(D.getPass(r.token).display, 'reserved');
+  const tReady = now; pret(r.reservationId); assert.equal(res(r.reservationId).ready_at, tReady); assert.equal(res(r.reservationId).expires_at, tReady + 30 * MIN);
+  now = tReady + 29 * MIN + 59000; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');
+  now = tReady + 30 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'expired');
   assert.equal(D.getPass(r.token).display, 'expired'); assert.equal(av(SKU.nala).reserved, 0);
-  assert.equal(res(r.reservationId).prep_state, 'returned');   // rien n’était préparé
-  now = T0;
+  assert.equal(res(r.reservationId).prep_state, 'return_required');   // le paquet était prêt : tâche « remettre en stock »
+  D.returnToStock(r.reservationId, prep); now = T0;
 });
 
 test('prolongation manuelle : une seule fois, 15 minutes, journalisée, jamais automatique', () => {
   now = T0; const r = reserve('Hélène', [{ sku: SKU.nala, qty: 1 }]);
-  now = T0 + 40 * MIN; D.getPass(r.token);   // une visite ne prolonge rien
-  assert.equal(res(r.reservationId).expires_at, T0 + 45 * MIN);
-  D.extend(r.reservationId, caisse); assert.equal(res(r.reservationId).expires_at, T0 + 60 * MIN);
+  assert.throws(() => D.extend(r.reservationId, caisse), (e) => e.code === 'not_ready_yet');   // rien à prolonger avant « prête »
+  pret(r.reservationId);
+  now = T0 + 25 * MIN; D.getPass(r.token);   // une visite ne prolonge rien
+  assert.equal(res(r.reservationId).expires_at, T0 + 30 * MIN);
+  D.extend(r.reservationId, caisse, 'cliente retenue au vestiaire'); assert.equal(res(r.reservationId).expires_at, T0 + 45 * MIN);
   assert.throws(() => D.extend(r.reservationId, caisse), (e) => e.code === 'extension_used');
   assert.ok(db.getDb().prepare("SELECT 1 FROM audit_log WHERE action = 'reservation.extend' AND entity_id = ?").get(r.reservationId));
   D.cancelReservation(r.reservationId, 'test', admin); now = T0;
@@ -98,7 +106,7 @@ test('prolongation manuelle : une seule fois, 15 minutes, journalisée, jamais a
 test('paquet prêt puis expiration : signal « à déballer / remettre en stock », jamais remis', () => {
   now = T0; const r = reserve('Inès', [{ sku: SKU.nala, qty: 1 }]);
   D.claim(r.reservationId, prep); D.markReady(r.reservationId, 'Zone B', prep);
-  now = T0 + 46 * MIN; D.expireDue();
+  now = T0 + 31 * MIN; D.expireDue();
   assert.equal(res(r.reservationId).state, 'expired'); assert.equal(res(r.reservationId).prep_state, 'return_required');
   assert.ok(D.listQueue().reservations.some((x) => x.id === r.reservationId && x.prepState === 'return_required'));
   assert.throws(() => D.handover(r.reservationId, caisse), (e) => e.code === 'not_paid');
@@ -157,11 +165,11 @@ test('préparation avant paiement puis remise après paiement', () => {
 });
 
 test('encaissement en cours : verrouillé contre l’expiration ; échec confirmé → retour à la réservation si valide', () => {
-  now = T0; const r = reserve('Olga', [{ sku: SKU.nala, qty: 1 }]);
-  now = T0 + 44 * MIN; D.startCashin(r.reservationId, caisse);
-  now = T0 + 50 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');   // jamais libérée automatiquement
+  now = T0; const r = reserve('Olga', [{ sku: SKU.nala, qty: 1 }]); pret(r.reservationId);
+  now = T0 + 29 * MIN; D.startCashin(r.reservationId, caisse);
+  now = T0 + 35 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');   // jamais libérée automatiquement
   assert.ok(!D.overview().alerts.some((a) => a.type === 'cashin_long'));   // 6 min : pas encore d’alerte (seuil réglable, 10 min par défaut)
-  now = T0 + 55 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');
+  now = T0 + 40 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');
   assert.ok(D.overview().alerts.some((a) => a.type === 'cashin_long' && a.id === r.reservationId));   // 11 min : alerte pour résolution manuelle
   D.failPayment(r.reservationId, 'terminal : refusé', caisse);   // échéance dépassée → libérée
   assert.equal(res(r.reservationId).state, 'expired'); assert.equal(av(SKU.nala).reserved, 0);
@@ -172,16 +180,16 @@ test('encaissement en cours : verrouillé contre l’expiration ; échec confirm
 });
 
 test('réservation expirée : aucun encaissement avant une nouvelle réservation valide', () => {
-  now = T0; const r = reserve('Paula', [{ sku: SKU.nala, qty: 1 }]);
-  now = T0 + 46 * MIN; assert.throws(() => D.startCashin(r.reservationId, caisse), (e) => e.code === 'expired');
-  now = T0;
+  now = T0; const r = reserve('Paula', [{ sku: SKU.nala, qty: 1 }]); pret(r.reservationId);
+  now = T0 + 31 * MIN; assert.throws(() => D.startCashin(r.reservationId, caisse), (e) => e.code === 'expired');
+  D.expireDue(); D.returnToStock(r.reservationId, prep); now = T0;   // (le refus annule la transaction : l'expiration est constatée par la tâche planifiée)
 });
 
 test('verrou de consultation : un scan en toute fin de délai évite l’expiration pendant la manipulation (2 min)', () => {
-  now = T0; const r = reserve('Quitterie', [{ sku: SKU.nala, qty: 1 }]);
-  now = T0 + 44 * MIN + 30000; D.resolve({ token: r.token }, caisse);
-  now = T0 + 45 * MIN + 30000; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');
-  now = T0 + 47 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'expired'); now = T0;
+  now = T0; const r = reserve('Quitterie', [{ sku: SKU.nala, qty: 1 }]); pret(r.reservationId);
+  now = T0 + 29 * MIN + 30000; D.resolve({ token: r.token }, caisse);
+  now = T0 + 30 * MIN + 30000; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');
+  now = T0 + 32 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'expired'); D.returnToStock(r.reservationId, prep); now = T0;
 });
 
 test('annulation d’une réservation payée interdite : remboursement distinct, sans remise en stock automatique', () => {

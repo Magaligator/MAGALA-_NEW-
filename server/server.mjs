@@ -13,14 +13,20 @@ import { flush } from './mail.mjs';
 import { publicProduct, nomSvg, OCCASIONS } from './catalogue.mjs';
 import * as seo from './seo.mjs';
 import { handleEventApi } from './event/api.mjs';
-import { ensureDefaultEvent, expireDue } from './event/domain.mjs';
+import { ensureDefaultEvent, expireDue, eventBySlug } from './event/domain.mjs';
 import { purgeExpiredSessions } from './event/auth.mjs';
+import { guestOf } from './event/guest.mjs';
+import { getDb } from './db.mjs';
 
 // ---- vente privée : pages privées (jamais indexées, jamais mises en cache, référent supprimé, pas de ressource externe)
+//   /event (ou /event/<slug>, cible du QR) = porte d'entrée OBLIGATOIRE ; /event/boutique et /event/selection exigent une invitée identifiée.
 const EVENT_PAGES = {
-  '/event': 'event/index.html', '/event/selection': 'event/selection.html', '/event/pass': 'event/pass.html',
+  '/event': 'event/index.html', '/event/boutique': 'event/boutique.html', '/event/selection': 'event/selection.html', '/event/pass': 'event/pass.html',
   '/event/staff': 'event/staff/index.html', '/event/staff/preparation': 'event/staff/preparation.html', '/event/staff/caisse': 'event/staff/caisse.html', '/event/admin': 'event/admin.html',
 };
+const GUEST_ONLY = new Set(['/event/boutique', '/event/selection']);
+const ALIASES = { '/staff': '/event/staff', '/staff/preparation': '/event/staff/preparation', '/staff/caisse': '/event/staff/caisse' };
+const noStoreRedirect = (res, to) => { res.writeHead(302, { Location: to, 'Cache-Control': 'no-store' }); res.end(); };
 const EVENT_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const eventEnabled = () => process.env.EVENT_ENABLED !== '0';
 
@@ -70,13 +76,18 @@ export function createServer() {
         if (!eventEnabled()) return notFound(req, res);
         res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
         if (p.startsWith('/event/api/')) return await handleEventApi(req, res, url);
-        const page = EVENT_PAGES[p.length > 1 ? p.replace(/\/+$/, '') : p];
+        const clean = p.length > 1 ? p.replace(/\/+$/, '') : p;
+        let page = EVENT_PAGES[clean];
+        if (!page && /^\/event\/[a-z0-9][a-z0-9-]{2,79}$/.test(clean) && eventBySlug(getDb(), clean.slice(7))) page = 'event/index.html';   // lien de l'événement (QR) : même porte d'entrée
+        if (page === 'event/index.html') { const s = guestOf(req); if (s && (clean === '/event' || eventBySlug(getDb(), clean.slice(7))?.id === s.event_id)) return noStoreRedirect(res, '/event/boutique'); }   // déjà identifiée : directement au catalogue
+        if (GUEST_ONLY.has(clean) && !guestOf(req)) return noStoreRedirect(res, '/event');   // aucun accès au catalogue avant l'identification (y compris par lien direct)
         if (page) {
           res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('Content-Security-Policy', EVENT_CSP);
           if (p.replace(/\/+$/, '') === '/event/staff/caisse') res.setHeader('Permissions-Policy', 'camera=(self)');   // scan des pass : caméra autorisée sur cet écran seulement
           return sendHtml(req, res, readFileSync(path.join(config.publicDir, page), 'utf8'), 200, { 'Cache-Control': 'no-store' });
         }
       }
+      if (ALIASES[p.replace(/\/+$/, '')] && eventEnabled()) return noStoreRedirect(res, ALIASES[p.replace(/\/+$/, '')]);   // adresses courtes du cahier (/staff…)
       if (p.startsWith('/admin')) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
 
       // ---- adresses canoniques : une seule URL par page (301)

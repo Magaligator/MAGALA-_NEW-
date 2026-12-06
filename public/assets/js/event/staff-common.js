@@ -89,7 +89,7 @@ export const articlesHtml = (items) => `<div class="st-articles">${items.map((i)
 export const chip = (txt, cls = '') => `<span class="st-chip ${cls}">${esc(txt)}</span>`;
 export function chipsHtml(r) {
   const c = [];
-  if (r.timing === 'now') c.push(chip('Règle maintenant', 'or')); else if (r.timing === 'later') c.push(chip('Profite de la soirée')); if (r.helpRequested) c.push(chip('Demande d’aide', 'rouge'));
+  if (r.timing === 'now') c.push(chip('Règle maintenant', 'or')); if (r.helpRequested) c.push(chip('Demande d’aide', 'rouge'));   // la cliente ne choisit plus de moment : plus d'étiquette « Profite de la soirée »
   c.push(chip(ETAT_PREP[r.prepState], r.prepState === 'ready' ? 'vert' : r.prepState === 'return_required' ? 'rouge' : r.prepState === 'preparing' ? 'bord' : ''));
   c.push(chip(ETAT_PAIE[r.payState], r.payState === 'paid' ? 'vert' : r.payState === 'in_progress' ? 'or' : r.payState === 'refunded' ? 'gris' : ''));
   if (r.handoverState === 'handed_over') c.push(chip('Remise', 'vert'));
@@ -97,14 +97,21 @@ export function chipsHtml(r) {
   if (r.source === 'manual_backup') c.push(chip('Saisie de secours', 'gris'));
   return `<div class="st-chips">${c.join('')}</div>`;
 }
-/** Temps restant calculé avec l'horloge du serveur ; le serveur reste seul juge de l'échéance */
-export const reste = (r) => r.expiresAt - serverNow();
-export const tempsHtml = (r) => {
+/** Temps restant calculé avec l'horloge du serveur ; le serveur reste seul juge de l'échéance.
+ *  Avant « prête » il n'y a PAS d'échéance : on affiche le temps de préparation écoulé (alerte au-delà du seuil de l'événement). */
+export const reste = (r) => (r.expiresAt ? r.expiresAt - serverNow() : null);
+const mmssPlus = (ms) => mmss(Math.max(0, ms));
+export const tempsHtml = (r, { alerteMin = 10, maxMin = 20 } = {}) => {
   if (r.state !== 'active') return `<div class="st-temps"><small>${ETAT_RESA[r.state] || ''}</small></div>`;
-  const ms = reste(r); return `<div class="st-temps${ms < 300000 ? ' court' : ''}" data-expire="${r.expiresAt}"><b>${r.payState === 'in_progress' ? 'En cours' : mmss(ms)}</b><small>limite ${heure(r.expiresAt)}${r.extendedCount ? ' · prolongée' : ''}</small></div>`;
+  if (!r.expiresAt) {
+    const age = serverNow() - r.createdAt; const cls = age >= maxMin * 60000 ? ' court' : age >= alerteMin * 60000 ? ' attention' : '';
+    return `<div class="st-temps${cls}" data-depuis="${r.createdAt}" data-alerte="${alerteMin}" data-max="${maxMin}"><b>${mmssPlus(age)}</b><small>en préparation · pas d’échéance avant « prête »</small></div>`;
+  }
+  const ms = reste(r); return `<div class="st-temps${ms < 300000 ? ' court' : ''}" data-expire="${r.expiresAt}"><b>${r.payState === 'in_progress' ? 'En cours' : mmss(ms)}</b><small>à récupérer avant ${heure(r.expiresAt)}${r.extendedCount ? ' · prolongée' : ''}</small></div>`;
 };
 /** Rafraîchit uniquement les compteurs affichés (sans redessiner la liste) */
 export function tickTemps(root = document) {
   for (const el of root.querySelectorAll('[data-expire]')) { const ms = Number(el.dataset.expire) - serverNow(); const b = el.querySelector('b'); if (b && b.textContent !== 'En cours') b.textContent = mmss(ms); el.classList.toggle('court', ms < 300000); }
+  for (const el of root.querySelectorAll('[data-depuis]')) { const age = serverNow() - Number(el.dataset.depuis); const b = el.querySelector('b'); if (b) b.textContent = mmssPlus(age); el.classList.toggle('attention', age >= Number(el.dataset.alerte) * 60000 && age < Number(el.dataset.max) * 60000); el.classList.toggle('court', age >= Number(el.dataset.max) * 60000); }
 }
 export function handle401(e) { if (e instanceof ApiError && e.status === 401) { location.replace(`/event/staff?next=${encodeURIComponent(location.pathname + location.search)}`); return true; } return false; }

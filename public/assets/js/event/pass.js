@@ -1,4 +1,5 @@
-// /event/pass — « Votre pass personnel » : QR individuel, état en direct (préparation, paiement, remise), rappel à 35 minutes, expiration
+// /event/pass — « Votre pass personnel » : QR individuel, numéro de commande, état en direct (préparation, prête, paiement, remise).
+// Aucune échéance tant que la commande n'est pas prête ; ensuite compte à rebours (heure du serveur) jusqu'à l'échéance réelle.
 import { asset } from '../api.js';
 import { api, ApiError, syncClock, serverNow, mmss, sel, passes, renderHeader, watchOnline, qrSvgMarkup, passUrl, esc, $, nom } from './common.js';
 import { T, chf, heure } from './textes.js';
@@ -51,9 +52,9 @@ function etatPrincipal(p) {
   const d = p.display;
   const badge = (txt, cls = '') => `<span class="ev-badge ${cls}">${txt}</span>`;
   switch (d) {
-    case 'reserved': return `${badge(T.etats.reservee)}<p class="grand">${T.reserveeJusqua(heure(p.expiresAt))}</p><p>${T.bientotPret(Math.max(1, Math.ceil((p.readyAt - serverNow()) / 60000)))}</p>`;
-    case 'preparing': return `${badge(T.etats.preparation, 'or')}<p class="grand">${T.preparation}</p><p>${T.reserveeJusqua(heure(p.expiresAt))}</p>`;
-    case 'ready': return `${badge(T.etats.prete, 'vert')}<p class="grand">${T.pretReste(Math.max(1, Math.ceil((p.expiresAt - serverNow()) / 60000)))}</p><p>${T.reserveeJusqua(heure(p.expiresAt))}</p>`;
+    case 'reserved': return `${badge(T.etats.reservee)}<p class="grand">${T.commandeNo(esc(p.ref))}</p><p>${T.merciSelection(esc(p.ref))}</p><p>${p.notifyPref === 'whatsapp' ? T.prevenueWhatsapp : T.prevenueEmail}</p>`;
+    case 'preparing': return `${badge(T.etats.preparation, 'or')}<p class="grand">${T.preparation}</p><p>${T.enPreparation(p.prepMinutes || 10)}</p><p>${p.notifyPref === 'whatsapp' ? T.prevenueWhatsapp : T.prevenueEmail}</p>`;
+    case 'ready': return `${badge(T.etats.prete, 'vert')}<p class="grand">${T.pretReste(Math.max(1, Math.ceil(((p.expiresAt || serverNow()) - serverNow()) / 60000)))}</p>${p.expiresAt ? `<p>${T.reserveeJusqua(heure(p.expiresAt))}</p>` : ''}`;
     case 'in_progress': return `${badge(T.etats.enCours, 'or')}<p class="grand">${T.enCours}</p>`;
     case 'paid': return `${badge(T.etats.payee, 'vert')}<p class="grand">${T.achatConfirme}</p><p>${T.preparation}</p>`;
     case 'paid_ready': return `${badge(T.etats.payee, 'vert')}<p class="grand">${T.achatConfirme}</p><p>${T.prete}</p>`;
@@ -69,16 +70,16 @@ const actif = (p) => ACTIFS.includes(p.display);
 function draw() {
   renderHeader({ event: pass?.event, active: 'pass' });
   if (!token || !pass) {
-    root.innerHTML = `<div class="ev-vide"><span class="italique">${esc(erreur || T.aucunPass)}</span><a class="ev-btn" href="/event" style="max-width:320px;margin:0 auto">${T.decouvrirCreations}</a></div>`; return;
+    root.innerHTML = `<div class="ev-vide"><span class="italique">${esc(erreur || T.aucunPass)}</span><a class="ev-btn" href="/event/boutique" style="max-width:320px;margin:0 auto">${T.decouvrirCreations}</a></div>`; return;
   }
   const p = pass; const h = entete(p); const inactif = !['reserved', 'preparing', 'ready', 'in_progress', 'paid', 'paid_ready'].includes(p.display);
   const impaye = ACTIFS.includes(p.display);
   root.innerHTML = `<article class="ev-pass" aria-labelledby="pass-titre">
-    <div class="ev-pass-tete"><p class="kicker centre">${T.passTitre}</p><h1 id="pass-titre">${esc(h.titre)}</h1><p>${esc(h.sous)}</p></div>
+    <div class="ev-pass-tete"><p class="kicker centre">${T.passTitre}${p.ref ? ` · ${esc(T.commandeNo(p.ref))}` : ''}</p><h1 id="pass-titre">${esc(h.titre)}</h1><p>${esc(h.sous)}</p></div>
     <div class="ev-qr${inactif ? ' inactif' : ''}" id="qr">${qrSvgMarkup(passUrl(token), { label: `QR code du pass de ${p.firstName}` })}</div>
     <div class="ev-pass-corps">
       <div class="ev-etat-pass" role="status" aria-live="polite">${etatPrincipal(p)}</div>
-      ${impaye ? `<div class="ev-regler"><b>${T.aRegler}</b><div class="ev-compte" id="compte" role="timer" aria-label="${T.tempsRestant}"></div></div>` : ''}
+      ${impaye ? `<div class="ev-regler"><b>${T.aRegler}</b>${p.expiresAt ? `<div class="ev-compte" id="compte" role="timer" aria-label="${T.tempsRestant}"></div>` : ''}</div>` : ''}
       <div id="rappel"></div>
       ${['expired', 'cancelled'].includes(p.display) ? '' : etapes(p)}
       ${impaye ? `<p style="text-align:center;margin:0">${T.presenter}</p>` : ''}
@@ -86,7 +87,7 @@ function draw() {
       <section class="ev-detail" aria-label="${T.detailCreations}"><h2>${T.detailCreations}</h2><ul>${p.items.map((i) => `<li><span>${nom({ nom: i.name, nomSvg: i.nomSvg }, '1.25rem')}<small>${i.qty} × ${chf(i.unitCents)}</small></span><b>${chf(i.unitCents * i.qty)}</b></li>`).join('')}</ul>
         <div class="ev-total"><span>${T.total}</span><b>${chf(p.totalCents)}</b></div>
         ${p.paid ? `<p class="ev-aide" style="margin:0">${T.moyenTitre} : ${T.moyens[p.paid.method] || ''}</p>` : ''}</section>
-      ${impaye ? `<section class="ev-regles" aria-label="${T.reglesTitre}"><h3>${T.reglesTitre}</h3><ol>${T.regles(p.holdMinutes, p.readyMinutes).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>` : ''}
+      ${impaye ? `<section class="ev-regles" aria-label="${T.reglesTitre}"><h3>${T.reglesTitre}</h3><ol>${T.regles(p.prepMinutes || 10, p.pickupMinutes || 30).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>` : ''}
       ${impaye ? `<p class="ev-note discrete" style="margin:0">${T.pasUnRecu}</p>` : ''}
       ${['expired', 'cancelled'].includes(p.display) ? `<button type="button" class="ev-btn" id="verifier">${T.verifier}</button>` : ''}
       ${erreur ? `<p class="ev-alerte" role="alert">${esc(erreur)}</p>` : ''}
@@ -97,19 +98,19 @@ function draw() {
       </section>
     </div></article>
     ${passes.list().length > 1 ? `<section class="ev-pass-liste"><h2>${T.autresPass}</h2>${passes.list().filter((x) => x.token !== token).map((x) => `<a href="/event/pass#${x.token}" data-token="${x.token}">${esc(x.firstName || T.passTitre)} · ${new Date(x.at).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' })}</a>`).join('')}</section>` : ''}
-    <p class="ev-pied"><span class="tagline">${T.slogan}</span><a class="ev-lien-texte" href="/event">${T.retourVente}</a></p>`;
+    <p class="ev-pied"><span class="tagline">${T.slogan}</span><a class="ev-lien-texte" href="/event/boutique">${T.retourVente}</a></p>`;
   tick();
 }
 
 // ------------------------------------------------------------------ compte à rebours informatif + rappel à 35 minutes (page active uniquement)
 function tick() {
   if (!pass) return;
-  const p = pass; const reste = p.expiresAt - serverNow(); const c = $('#compte');
-  if (actif(p) && p.display === 'reserved' && serverNow() >= p.readyAt) refresh();      // l'heure du « paquet prêt » est passée : on relit l'état
-  if (c && actif(p)) c.textContent = `${T.tempsRestant} ${mmss(reste)}`;      // compte à rebours (heure du serveur) — était inactif (ligne prise dans le commentaire)
+  const p = pass; const c = $('#compte'); const echeance = p.expiresAt;             // null tant que la commande n'est pas prête : aucun compte à rebours
+  const reste = echeance ? echeance - serverNow() : null;
+  if (c && actif(p) && echeance) c.textContent = `${T.tempsRestant} ${mmss(reste)}`;      // compte à rebours (heure du serveur)
   const r = $('#rappel');
-  if (r) r.innerHTML = actif(p) && p.display !== 'in_progress' && serverNow() >= p.reminderAt && reste > 0 ? `<p class="ev-rappel" role="status">${T.rappel}<br><b>${T.limite(heure(p.expiresAt))}</b></p>` : '';
-  if (actif(p) && p.display !== 'in_progress' && reste <= 0) refresh();      // c'est le serveur qui décide de l'expiration
+  if (r) r.innerHTML = actif(p) && echeance && p.display !== 'in_progress' && p.reminderAt && serverNow() >= p.reminderAt && reste > 0 ? `<p class="ev-rappel" role="status">${T.rappel}<br><b>${T.limite(heure(echeance))}</b></p>` : '';
+  if (actif(p) && echeance && p.display !== 'in_progress' && reste <= 0) refresh();      // c'est le serveur qui décide de l'expiration
 }
 
 // ------------------------------------------------------------------ actions
@@ -120,7 +121,10 @@ root.addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(url); } catch { const t = document.createElement('textarea'); t.value = url; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.append(t); t.select(); try { document.execCommand('copy'); } catch { /* */ } t.remove(); }
     copie = true; draw(); setTimeout(() => { copie = false; if (pass) draw(); }, 2500);
   } else if (b.id === 'partager') { try { await navigator.share({ title: `${T.passTitre} — ${T.marque}`, url: passUrl(token) }); } catch { /* annulé */ } }
-  else if (b.id === 'verifier') { sel.replace(pass.items.map((i) => ({ sku: i.sku, qty: i.qty }))); location.assign('/event/selection'); }
+  else if (b.id === 'verifier') {                // nouvelle sélection à partir des mêmes créations (jamais de commande recréée sans elle) ; sans session : porte d'entrée
+    try { const c = await sel.replace(pass.items.map((i) => ({ sku: i.sku, qty: i.qty }))); if (c?.skipped?.length) sessionStorage.setItem('mg.event.info', T.repriseAjustee); location.assign('/event/selection'); }
+    catch (err) { if (err?.code !== 'identification_required') { erreur = T.erreurReseau; draw(); } }
+  }
   else if (b.id === 'annuler') { confirmAnnul = true; draw(); }
   else if (b.id === 'annuler-non') { confirmAnnul = false; draw(); }
   else if (b.id === 'annuler-oui') {

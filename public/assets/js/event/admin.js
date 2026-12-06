@@ -103,7 +103,7 @@ function resaHtml() {
     <div class="st-ligne-btn" style="margin-bottom:.8rem">${[['toutes', 'Toutes'], ['actives', 'Actives'], ['payees', 'Payées'], ['remises', 'Remises'], ['expirees', 'Expirées'], ['annulees', 'Annulées'], ['attention', 'À traiter']].map(([k, l]) => `<button class="st-btn petit ${filtre === k ? '' : 'contour'}" data-filtre="${k}">${l}</button>`).join('')}</div>
     <div class="st-champ"><label for="rq" class="sr-only">Rechercher</label><input id="rq" value="${esc(q)}" placeholder="Prénom ou référence" autocomplete="off"></div>
     <div class="st-table-wrap"><table class="st-table"><thead><tr><th>Réf.</th><th>Prénom</th><th>Créée</th><th>Limite</th><th>Réservation</th><th>Préparation</th><th>Paiement</th><th>Remise</th><th class="num">Total</th><th></th></tr></thead><tbody>
-    ${rows.map((r) => `<tr><td class="st-mini"><b>${esc(r.ref)}</b></td><td>${esc(r.firstName)}${r.source === 'manual_backup' ? ' ' + chip('secours', 'gris') : ''}</td><td>${heure(r.createdAt)}</td><td>${heure(r.expiresAt)}</td><td>${esc(ETAT_RESA[r.state])}</td><td>${esc(ETAT_PREP[r.prepState])}</td><td>${esc(ETAT_PAIE[r.payState])}</td><td>${r.handoverState === 'handed_over' ? 'Remise' : '—'}</td><td class="num">${chf(r.totalCents)}</td><td><button class="st-btn petit contour" data-open="${r.id}">Détail</button></td></tr>`).join('') || '<tr><td colspan="10" class="st-vide">Aucune réservation.</td></tr>'}</tbody></table></div></section>`;
+    ${rows.map((r) => `<tr><td class="st-mini"><b>${esc(r.ref)}</b></td><td>${esc(r.firstName)}${r.source === 'manual_backup' ? ' ' + chip('secours', 'gris') : ''}</td><td>${heure(r.createdAt)}</td><td>${r.expiresAt ? heure(r.expiresAt) : '—'}</td><td>${esc(ETAT_RESA[r.state])}</td><td>${esc(ETAT_PREP[r.prepState])}</td><td>${esc(ETAT_PAIE[r.payState])}</td><td>${r.handoverState === 'handed_over' ? 'Remise' : '—'}</td><td class="num">${chf(r.totalCents)}</td><td><button class="st-btn petit contour" data-open="${r.id}">Détail</button></td></tr>`).join('') || '<tr><td colspan="10" class="st-vide">Aucune réservation.</td></tr>'}</tbody></table></div></section>`;
 }
 function paieHtml() {
   return `<section class="st-section"><h3>Chiffre d’affaires encaissé</h3>${revenueTable(O.revenue)}</section>
@@ -131,8 +131,12 @@ function eventHtml() {
       <div class="st-champ"><label for="e-venue">Lieu</label><input id="e-venue" value="${esc(ev?.venue || '')}"></div>
       <div class="st-champ"><label for="e-start">Début (heure de Genève)</label><input id="e-start" type="datetime-local" value="${ev?.startsAt ? msToLocal(ev.startsAt) : ''}"></div>
       <div class="st-champ"><label for="e-end">Fin (heure de Genève)</label><input id="e-end" type="datetime-local" value="${ev?.endsAt ? msToLocal(ev.endsAt) : ''}"></div>
-      <div class="st-champ"><label for="e-hold">Durée de réservation (minutes)</label><input id="e-hold" type="number" min="1" value="${s.holdMinutes}"></div>
-      <div class="st-champ"><label for="e-rem">Rappel à la cliente (minutes)</label><input id="e-rem" type="number" min="1" value="${s.reminderMinutes}"></div>
+      <div class="st-champ"><label for="e-prep">Préparation visée (minutes, annoncée aux invitées)</label><input id="e-prep" type="number" min="1" value="${s.prepMinutes}"></div>
+      <div class="st-champ"><label for="e-pickup">Délai pour récupérer après « prête » (minutes)</label><input id="e-pickup" type="number" min="5" value="${s.pickupMinutes}"></div>
+      <div class="st-champ"><label for="e-pal">Alerte : préparation longue après (minutes)</label><input id="e-pal" type="number" min="1" value="${s.prepAlertMinutes}"></div>
+      <div class="st-champ"><label for="e-pmax">Alerte : intervention nécessaire après (minutes)</label><input id="e-pmax" type="number" min="1" value="${s.prepMaxMinutes}"></div>
+      <div class="st-champ"><label for="e-warn">Alerte : échéance proche (minutes avant)</label><input id="e-warn" type="number" min="1" value="${s.expiryWarnMinutes}"></div>
+      <div class="st-champ"><label for="e-cart">Panier « inactif » après (minutes sans activité)</label><input id="e-cart" type="number" min="1" value="${s.cartInactiveMinutes}"></div>
       <div class="st-champ"><label for="e-ext">Prolongation manuelle (minutes)</label><input id="e-ext" type="number" min="0" value="${s.extensionMinutes}"></div>
       <div class="st-champ"><label for="e-maxext">Prolongations maximum par réservation</label><input id="e-maxext" type="number" min="0" value="${s.maxExtensions}"></div>
       <div class="st-champ"><label for="e-alert">Alerte d’encaissement long (minutes)</label><input id="e-alert" type="number" min="1" value="${s.cashinAlertMinutes}"></div>
@@ -189,7 +193,7 @@ function detail(id) {
   const r = O.reservations.find((x) => x.id === id); if (!r) return;
   const peutAnnuler = r.state === 'active'; const peutRembourser = r.payState === 'paid'; const peutProlonger = r.state === 'active' && r.payState === 'unpaid' && r.extendedCount < r.maxExtensions;
   dialog(`<h3>${esc(r.firstName)} · <span class="st-mini">${esc(r.ref)}</span></h3>${chipsHtml(r)}
-    <p style="margin:0">Créée à ${heure(r.createdAt)} · limite ${heure(r.expiresAt)}${r.extendedCount ? ' (prolongée)' : ''}${r.pickupLocation ? ` · emplacement : ${esc(r.pickupLocation)}` : ''}</p>
+    <p style="margin:0">Créée à ${heure(r.createdAt)} · ${r.expiresAt ? `à récupérer avant ${heure(r.expiresAt)}` : r.state === 'active' ? 'en préparation (pas d’échéance avant « prête »)' : ''}${r.extendedCount ? ' (prolongée)' : ''}${r.pickupLocation ? ` · emplacement : ${esc(r.pickupLocation)}` : ''}</p>
     ${r.payment ? `<div class="st-bandeau vert">${r.payState === 'refunded' ? 'Remboursée' : 'Payée'} — ${chf(r.payment.amountCents)} · ${METHODE[r.payment.method]} · ${heure(r.payment.at)} · ${esc(r.payment.operator || '')}${r.payment.reference ? ' · réf. ' + esc(r.payment.reference) : ''}</div>` : ''}
     ${articlesHtml(r.items)}<div class="st-total"><span>Total</span><b>${chf(r.totalCents)}</b></div>
     ${peutAnnuler || peutRembourser || peutProlonger || r.restockPending ? '<div class="st-champ"><label for="motif">Motif (journalisé)</label><input id="motif" maxlength="100" placeholder="Obligatoire pour annuler ou rembourser"></div>' : ''}
@@ -271,7 +275,7 @@ root.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (e.target.id === 'form-event') {
     const g = (id) => $(`#${id}`).value;
-    await act('admin/event/update', { id: O.event.id, name: g('e-name'), venue: g('e-venue'), startsAt: localToMs(g('e-start')), endsAt: localToMs(g('e-end')), holdMinutes: g('e-hold'), reminderMinutes: g('e-rem'), extensionMinutes: g('e-ext'), maxExtensions: g('e-maxext'), cashinAlertMinutes: g('e-alert'), pickupZones: g('e-zones').split(',').map((z) => z.trim()).filter(Boolean), helpOption: $('#e-help').checked, stockMode: $('#e-stock').value }, 'Réglages enregistrés.');
+    await act('admin/event/update', { id: O.event.id, name: g('e-name'), venue: g('e-venue'), startsAt: localToMs(g('e-start')), endsAt: localToMs(g('e-end')), readyMinutes: g('e-prep'), pickupMinutes: g('e-pickup'), prepAlertMinutes: g('e-pal'), prepMaxMinutes: g('e-pmax'), expiryWarnMinutes: g('e-warn'), cartInactiveMinutes: g('e-cart'), extensionMinutes: g('e-ext'), maxExtensions: g('e-maxext'), cashinAlertMinutes: g('e-alert'), pickupZones: g('e-zones').split(',').map((z) => z.trim()).filter(Boolean), helpOption: $('#e-help').checked, stockMode: $('#e-stock').value }, 'Réglages enregistrés.');
   } else if (e.target.id === 'form-secours') {
     await act('admin/manual-sale', { sku: $('#s-sku').value, qty: Number($('#s-qty').value), method: e.target.querySelector('[name="s-m"]:checked').value, firstName: $('#s-name').value, note: $('#s-note').value }, 'Vente de secours enregistrée (stock déduit, journalisée).');
   }

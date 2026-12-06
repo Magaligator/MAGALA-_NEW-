@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Les créations de la vente privée — MAGALAÏ</title>
+<meta name="description" content="Vente privée MAGALAÏ : retrouvez une création par son prénom et réservez votre sélection.">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#6E1423">
+<link rel="icon" href="/assets/img/logo/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/josefin-slab-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/shop.css">
+<link rel="stylesheet" href="/assets/css/event.css">
+</head>
+<body class="ev" data-page="event-shop">
+<a class="skip" href="#contenu">Aller au contenu</a>
+<div id="hors-ligne" class="hors-ligne" role="status" aria-live="polite" hidden></div>
+<header id="entete" class="ev-entete"></header>
+<main id="contenu" class="ev-main">
+  <section class="ev-intro" id="intro"></section>
+  <label class="ev-etiquette" for="q" id="q-label"></label>
+  <div class="ev-recherche">
+    <div class="ev-champ">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="words" spellcheck="false" aria-describedby="compte">
+      <button type="button" id="q-effacer" hidden aria-label="Effacer la recherche"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </div>
+  <div class="ev-puces" id="puces" role="group" aria-label="Collections"></div>
+  <div class="ev-meta-liste"><span id="compte" aria-live="polite"></span></div>
+  <div id="suggest"></div>
+  <div class="ev-grille" id="grille"></div>
+  <p class="ev-pied"><span class="tagline">Every earring tells her story</span>Vente privée MAGALAÏ</p>
+  <p class="ev-pied-site"><a class="ev-btn-site" href="/">← Retour à l’accueil du site MAGALAÏ</a></p>
+</main>
+<div class="ev-barre" id="barre" hidden></div>
+<script type="module" src="/assets/js/event/shop.js"></script>
+</body>
+</html>

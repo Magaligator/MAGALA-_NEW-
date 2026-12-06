@@ -9,8 +9,16 @@ import * as D from './domain.mjs';
 import * as A from './auth.mjs';
 import { qrSvg, qrPng } from './qr.mjs';
 import * as N from './notify.mjs';
+import * as G from './guest.mjs';
 
 const { EventError } = D;
+/** Invitée identifiée (cookie mgguest) ; les écritures exigent en plus l'en-tête X-MG-Guest (anti requêtes intersites, en plus de SameSite) */
+function guest(req, { write = false } = {}) {
+  const s = G.requireGuest(req);
+  if (write && req.headers['x-mg-guest'] !== '1') throw new EventError('csrf', 'Requête non autorisée', { status: 403 });
+  return s;
+}
+const guestCookie = (value, maxAge) => `${G.COOKIE}=${value}; HttpOnly; SameSite=Lax; Path=/event; Max-Age=${maxAge}${secureCookie() ? '; Secure' : ''}`;
 const COOKIE_RE = new RegExp(`(?:^|;\\s*)${A.COOKIE}=([^;]+)`);
 const secureCookie = () => !config.dev && config.siteUrl.startsWith('https://');
 
@@ -76,17 +84,48 @@ export async function handleEventApi(req, res, url) {
   const route = `${req.method} ${sub}`;
   try {
     // ---------------------------------------------------------------- public
-    if (route === 'GET state') { const ev = D.currentEvent(); return json(res, 200, { event: D.publicEvent(ev) }); }
-    if (route === 'GET availability') return json(res, 200, D.availability());
+    if (route === 'GET state') {
+      const slug = url.searchParams.get('slug'); const ev = slug ? (D.eventBySlug(getDb(), slug) || null) : D.currentEvent();
+      return json(res, 200, { event: D.publicEvent(ev), current: !!ev && ev.id === D.currentEvent()?.id });
+    }
+
+    // ---------------------------------------------------------------- invitées : porte d'entrée OBLIGATOIRE puis panier serveur
+    if (route === 'POST guest/identify') {
+      if (limited(req, 'identify', 240, 60_000)) throw new EventError('rate_limited', 'Beaucoup de demandes en même temps. Veuillez réessayer dans un instant.', { status: 429 });
+      if (req.headers['x-mg-guest'] !== '1') throw new EventError('csrf', 'Requête non autorisée', { status: 403 });
+      const b = await readJson(req, 4_000);
+      const r = G.identify({ firstName: b.firstName, lastName: b.lastName, email: b.email, slug: b.slug || null });
+      res.setHeader('Set-Cookie', guestCookie(r.cookie, r.maxAge));
+      return json(res, 201, { guest: G.guestPublic(r.session), event: D.publicEvent(D.eventRow(getDb(), r.session.event_id)) });
+    }
+    if (route === 'GET guest/me') {
+      const s = G.guestOf(req); if (!s) return json(res, 200, { guest: null });   // sans session : 200 « guest: null » (la page renvoie vers la porte d'entrée, sans erreur dans la console)
+      G.touch(s); return json(res, 200, { guest: G.guestPublic(s), cart: G.getCart(s), event: D.publicEvent(D.eventRow(getDb(), s.event_id)) }); }
+    if (route === 'PUT guest/me') { const s = guest(req, { write: true }); const b = await readJson(req, 4_000); return json(res, 200, { guest: G.guestPublic(G.updateIdentity(s, b)) }); }
+    if (route === 'POST guest/logout') { G.logout(G.guestOf(req)); res.setHeader('Set-Cookie', guestCookie('', 0)); return json(res, 200, { ok: true }); }
+    if (route === 'GET guest/cart') { const s = guest(req); return json(res, 200, { cart: G.getCart(s) }); }
+    if (route === 'PUT guest/cart') {
+      const s = guest(req, { write: true }); if (limited(req, 'cart', 240, 60_000, `s${s.id}`)) throw new EventError('rate_limited', 'Trop de requêtes.', { status: 429 });
+      const b = await readJson(req, 20_000); return json(res, 200, { cart: G.replaceCart(s, b.items) });
+    }
+    let gm;
+    if ((gm = /^(PUT|DELETE) guest\/cart\/items\/([^/]{1,80})$/.exec(route))) {
+      const s = guest(req, { write: true }); if (limited(req, 'cart', 240, 60_000, `s${s.id}`)) throw new EventError('rate_limited', 'Trop de requêtes.', { status: 429 });
+      const sku = decodeURIComponent(gm[2]); const b = gm[1] === 'PUT' ? await readJson(req, 2_000) : { qty: 0 };
+      return json(res, 200, { cart: G.setItem(s, sku, b.qty) });
+    }
+    // catalogue et disponibilités : réservés aux invitées identifiées (aucune API privée avant la porte d'entrée)
+    if (route === 'GET availability') { const s = guest(req); G.touch(s); return json(res, 200, D.availability()); }
     if (route === 'GET catalogue') {
+      const s = guest(req); G.touch(s);
       const c = D.eventCatalogue(showProvisional());
       return jsonZ(req, res, 200, { ...c, collections: getCollections().map((x) => ({ id: x.id, nom: x.nom, nomSvg: nomSvg(x.nom) })), products: c.products.map((p) => ({ ...p, nomSvg: nomSvg(p.nom) })) });
     }
     if (route === 'POST reservations') {
+      const s = guest(req, { write: true });
       if (limited(req, 'resa', 300, 60_000)) throw new EventError('rate_limited', 'Trop de tentatives, réessayez dans un instant.', { status: 429 });
       const b = await readJson(req);
-      const r = D.createReservation({ firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, requireContact: true, timing: b.timing, method: b.method, items: b.items, idemKey: b.idemKey });
-      if (!r.replay) { try { N.reservationCreated(r.reservationId); } catch (e) { console.error('[event] e-mail de réservation', e.message); } }
+      const r = D.createReservation({ session: s, phone: b.phone, notifyPref: b.notifyPref, whatsapp: b.whatsapp, sameNumber: b.sameNumber !== false, idemKey: b.idemKey, cartVersion: b.cartVersion, requireContact: true });
       return json(res, r.replay ? 200 : 201, { token: r.token, replay: r.replay, pass: withSvg(D.getPass(r.token)) });
     }
     if (route === 'POST pass') {
@@ -146,7 +185,7 @@ export async function handleEventApi(req, res, url) {
     }
     if (route === 'POST staff/cashin/fail') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.failPayment(Number(b.id), b.reason, u) }); }
     if (route === 'POST staff/handover') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.handover(Number(b.id), u) }); }
-    if (route === 'POST staff/extend') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.extend(Number(b.id), u) }); }
+    if (route === 'POST staff/extend') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.extend(Number(b.id), u, b.reason) }); }
 
     // ---------------------------------------------------------------- administration (rôle « administration » uniquement)
     if (sub.startsWith('admin/')) return await handleAdmin(req, res, url, route, sub);
