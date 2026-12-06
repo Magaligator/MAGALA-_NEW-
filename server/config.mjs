@@ -16,7 +16,17 @@ function loadEnvFile(file) {
 }
 loadEnvFile(path.join(ROOT, '.env'));
 
-const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== '' ? process.env[k] : d);
+/** Adresse de la visiteuse. Derrière un relais (Vercel, nginx d'Infomaniak) toutes les visites arrivent avec l'IP du relais :
+ *  avec TRUST_PROXY=1 on lit X-Forwarded-For (sinon les limites anti-abus bloqueraient tout le monde en même temps). */
+export function clientIp(req) {
+  if (process.env.TRUST_PROXY === '1') {
+    const f = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || String(req.headers['x-real-ip'] || '').trim();
+    if (f) return f;
+  }
+  return req.socket.remoteAddress || '?';
+}
+
+const env = (k, d) =>(process.env[k] !== undefined && process.env[k] !== '' ? process.env[k] : d);
 
 export const config = {
   port: Number(env('PORT', 8800)),

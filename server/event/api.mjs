@@ -1,7 +1,7 @@
 // API de la vente privée : /event/api/*   (public : catalogue, réservation, pass · personnel : préparation, caisse, administration)
 import { gzipSync } from 'node:zlib';
 import { json } from '../api.mjs';
-import { config } from '../config.mjs';
+import { config, clientIp } from '../config.mjs';
 import { getDb, getCollections, rowToProduct } from '../db.mjs';
 import { nomSvg } from '../catalogue.mjs';
 import * as mail from '../mail.mjs';
@@ -33,7 +33,7 @@ async function readJson(req, limit = 100_000) {
 // les limites par IP ne servent qu'à stopper un flot anormal ; la finesse se fait par jeton (id).
 const hits = new Map();
 function limited(req, key, max, windowMs, id = '') {
-  const k = `${key}:${id || req.socket.remoteAddress || '?'}`; const t = Date.now();
+  const k = `${key}:${id || clientIp(req)}`; const t = Date.now();
   const arr = (hits.get(k) || []).filter((x) => t - x < windowMs); arr.push(t); hits.set(k, arr);
   if (hits.size > 5000) for (const [kk, v] of hits) if (!v.length || t - v[v.length - 1] > windowMs * 2) hits.delete(kk);
   return arr.length > max;

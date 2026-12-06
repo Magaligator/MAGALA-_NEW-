@@ -2,7 +2,7 @@
 import { createHmac, timingSafeEqual, randomBytes } from 'node:crypto';
 import { writeFileSync, mkdirSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
-import { config, SHOP } from './config.mjs';
+import { config, SHOP, clientIp } from './config.mjs';
 import * as db from './db.mjs';
 import { publicProduct, nomSvg, slugify, OCCASIONS } from './catalogue.mjs';
 import * as mail from './mail.mjs';
@@ -29,7 +29,7 @@ async function readJson(req, limit) {
 // limiteur très simple (par IP et par route) pour les formulaires publics
 const hits = new Map();
 function limited(req, key, max, windowMs) {
-  const ip = req.socket.remoteAddress || '?';
+  const ip = clientIp(req);
   const k = `${key}:${ip}`; const t = Date.now();
   const arr = (hits.get(k) || []).filter((x) => t - x < windowMs);
   arr.push(t); hits.set(k, arr);

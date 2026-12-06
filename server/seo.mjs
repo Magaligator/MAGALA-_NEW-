@@ -15,11 +15,11 @@ const colName = (cat, id) => cat.collections.find((c) => c.id === id)?.nom || id
 
 // mots-clés par collection (titres / descriptions) — modifiables dans data/catalogue.json (champs seoTitre, seoDescription)
 const COL_SEO = {
-  essentielles: { kw: 'boucles d’oreilles du quotidien', desc: 'Puces, huggies et grimpantes pour tous les jours : la collection Les Essentiels de MAGALAÏ, légères, faciles à associer. Express le jour même.' },
-  eclatantes: { kw: 'boucles d’oreilles zircon', desc: 'Boucles d’oreilles en zircon qui captent la lumière : créoles, puces et pendantes Éclatantes MAGALAÏ pour vos soirées. Écrin cadeau 2.90 CHF, Express le jour même.' },
-  precieuses: { kw: 'boucles d’oreilles argent & plaqué or', desc: 'Boucles d’oreilles en argent 925, plaqué or 14 k ou plaqué or rose 14 k : la collection Précieuses MAGALAÏ, faite pour durer et s’offrir. Écrin cadeau en option.' },
+  essentielles: { kw: 'boucles d’oreilles du quotidien', desc: 'Boucles d’oreilles faciles à porter au quotidien, petites ou grandes, pour le travail comme pour les sorties : la collection Les Essentiels de MAGALAÏ. Express le jour même.' },
+  eclatantes: { kw: 'boucles d’oreilles zircon', desc: 'Boucles d’oreilles ornées de zircons et de pierres scintillantes, pour les occasions où l’on souhaite briller : les Éclatantes MAGALAÏ. Écrin cadeau 2.90 CHF, Express le jour même.' },
+  precieuses: { kw: 'boucles d’oreilles argent & plaqué or', desc: 'Boucles d’oreilles en argent, plaqué or 14 k, plaqué or rose 14 k ou rhodié : la gamme Précieuses MAGALAÏ, pour une élégance raffinée. Écrin cadeau en option.' },
   audacieuses: { kw: 'boucles d’oreilles audacieuses', desc: 'Boucles d’oreilles audacieuses : volumes sculptés, ajours, dorures franches. La collection Audacieuses MAGALAÏ, pour celles qui osent. Écrin cadeau 2.90 CHF, Express le jour même.' },
-  nomades: { kw: 'boucles d’oreilles africaines', desc: 'Boucles d’oreilles d’inspiration africaine : volumes sculptés, ajours, dorures mates. La collection Nomades MAGALAÏ raconte d’où l’on vient.' },
+  nomades: { kw: 'boucles d’oreilles africaines', desc: 'Boucles d’oreilles aux influences africaines, bohèmes ou venues d’ailleurs, sophistiquées et décontractées : la collection Nomades MAGALAÏ raconte d’où l’on vient.' },
 };
 
 const FAQ = [
@@ -141,6 +141,8 @@ export function metaFor(route, ctx) {
     case 'contact':
       return { ...base, path: '/contact', title: 'Contact | MAGALAÏ — boucles d’oreilles', description: 'Une question sur une pièce, une commande ou un cadeau ? Écrivez à MAGALAÏ : info@magalai.ch, +41 79 879 00 79 ou Instagram.', ogImage: ogImageFor('default'),
         ld: [crumbs(['Contact', null]), { '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Contact MAGALAÏ', url: abs('/contact'), isPartOf: { '@id': SITE_ID() } }] };
+    case 'vente-privee':
+      return { ...base, path: '/vente-privee', robots: 'noindex, follow', title: 'Vente privée | MAGALAÏ', description: 'La vente privée MAGALAÏ se déroule sur invitation. Une question ? info@magalai.ch ou +41 79 879 00 79.', ogImage: ogImageFor('default') };
     case 'infos':
       return { ...base, path: '/infos', title: 'Informations légales et conditions de vente | MAGALAÏ', description: 'Mentions légales, conditions de vente, livraison, retours et protection des données de la boutique MAGALAÏ.', ogImage: ogImageFor('default'), ld: [crumbs(['Informations légales', null])] };
     case 'commande':

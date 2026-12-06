@@ -1,5 +1,5 @@
 // Structure commune : annonce, en-tête + méga-menu, panier (tiroir), recherche plein écran, menu mobile, pied de page
-import { asset, envoyerContact } from './api.js';
+import { asset, envoyerContact, mode } from './api.js';
 import { LOGO } from './brand.js';
 import { icon } from './icons.js';
 import * as S from './store.js';
@@ -17,6 +17,8 @@ function annonce() {
     <a class="annonce-msg" href="${urlPage('livraison')}"><span>Livraison Standard <b>offerte dès ${moneyExact(S.seuilGratuit() ?? 49.9)}</b></span><i class="sep masque-m"></i><span class="masque-m">Échanges acceptés sous 3 jours</span></a></div></div>`;
 }
 const EVENT_URL = '/event';
+// Le bouton « Vente privée » est TOUJOURS visible (avant, pendant et après la soirée) : avec le serveur → l'espace de la vente privée ; en aperçu statique (GitHub Pages, sans serveur) → page d'information propre, jamais de page cassée.
+const venteUrl = () => (mode() === 'serveur' ? EVENT_URL : urlPage('vente-privee'));
 let evMemo = null;
 /** Vente privée annoncée sur le site : affichée seulement si le module existe et n'est pas terminé (aucun lien mort). */
 export function eventInfo() {
@@ -33,11 +35,7 @@ function initAnnonce() {
   const show = (n) => { const m = msgs(); if (!m.length) return; i = (n + m.length) % m.length; m.forEach((x, k) => x.classList.toggle('is-on', k === i)); };
   const loop = () => { clearInterval(t); if (reduit) return; t = setInterval(() => { if (!hold && !document.hidden) show(i + 1); }, 5200); };
   bar.addEventListener('mouseenter', () => { hold = true; }); bar.addEventListener('mouseleave', () => { hold = false; }); bar.addEventListener('focusin', () => { hold = true; }); bar.addEventListener('focusout', () => { hold = false; });
-  eventInfo().then((ev) => {
-    if (!ev) return;
-    // la soirée est privée : ni date ni lieu sur le site public — seulement le bouton « Vente privée » (en-tête et menu mobile)
-    $$('.vp-pill, .mm-vp').forEach((el) => { el.hidden = false; });
-  });
+  // la soirée est privée : ni date ni lieu sur le site public — seulement le bouton « Vente privée » (en-tête et menu mobile), toujours visible
   loop();
 }
 
@@ -52,7 +50,7 @@ function header(active) {
       <button type="button" class="nav-caret" aria-label="Ouvrir le menu Boutique" aria-controls="mega-boutique" aria-expanded="false"><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button>
       <div class="mega" id="mega-boutique" role="region" aria-label="Menu Boutique">
         <div class="mega-in">
-          <div class="mega-cols"><b class="mega-t">Nos collections</b>${col.map((c) => { const p = vit(c); return `<a class="col" href="${urlCollection(c.id)}"><span class="vitrine">${p ? `<img src="${S.img(p, 0, 'mini')}" alt="" loading="lazy">` : ''}</span>${colNom(c, '1.2rem')}<small>${esc(c.accroche)}</small></a>`; }).join('')}</div>
+          <div class="mega-cols"><a class="mega-t" href="${urlPage('index')}#collections">Nos collections <span aria-hidden="true">→</span></a>${col.map((c) => { const p = vit(c); return `<a class="col" href="${urlCollection(c.id)}"><span class="vitrine">${p ? `<img src="${S.img(p, 0, 'mini')}" alt="" loading="lazy">` : ''}</span>${colNom(c, '1.2rem')}<small>${esc(c.accroche)}</small></a>`; }).join('')}</div>
           <div class="mega-listes">
             <div><b>Par occasion</b>${Object.entries(LABELS.occasion).map(([k, v]) => `<a href="${urlBoutique({ occasion: k })}">${esc(v)}</a>`).join('')}</div>
             <div><b>Par forme</b>${Object.entries(LABELS.type).map(([k, v]) => `<a href="${urlBoutique({ type: k })}">${esc(v)}</a>`).join('')}</div>
@@ -69,7 +67,7 @@ function header(active) {
   <button class="icon-btn burger" id="btn-menu" aria-label="Ouvrir le menu">${icon('menu')}</button>
   <a class="logo" href="${urlPage('index')}" aria-label="MAGALAÏ — accueil">${logoSvg()}</a>
   <div class="actions">
-    <a class="vp-pill" href="${EVENT_URL}" hidden>Vente privée</a>
+    <a class="vp-pill" href="${venteUrl()}">Vente privée</a>
     <button class="icon-btn" id="btn-search" aria-label="Rechercher">${icon('search')}</button>
     <a class="icon-btn" href="${urlBoutique({ favoris: 1 })}" aria-label="Mes favoris">${icon('heart')}<span class="badge-n" id="n-favs" hidden>0</span></a>
     <button class="icon-btn" id="btn-cart" aria-label="Ouvrir le panier">${icon('bag')}<span class="badge-n" id="n-cart" hidden>0</span></button>
@@ -95,7 +93,7 @@ function tiroir() {
   <aside class="tiroir" id="tiroir" aria-label="Panier" aria-hidden="true"><div class="tiroir-tete velours"><h2>Mon panier</h2><button class="icon-btn" data-close aria-label="Fermer le panier">${icon('close')}</button></div>
     <div class="tiroir-corps" id="tiroir-corps"></div><div class="tiroir-pied" id="tiroir-pied"></div></aside>
   <div class="menu-mobile" id="menu-mobile" aria-hidden="true"><div style="display:flex;justify-content:space-between;align-items:center"><a class="logo" href="${urlPage('index')}" style="width:150px">${logoSvg()}</a><button class="icon-btn" data-close-menu aria-label="Fermer le menu">${icon('close')}</button></div>
-    <nav><a href="${urlPage('boutique')}">Boutique</a>${S.collections().map((c) => `<a class="mm-sub" href="${urlCollection(c.id)}">${esc(c.nom)}<small>${esc(c.accroche)}</small></a>`).join('')}<a class="mm-sub" href="${urlBoutique({ tri: 'nouveautes' })}">Nouveautés</a><a href="${urlPage('occasions')}">Occasions spéciales</a><a href="${urlPage('livraison')}">Livraison</a><a href="${urlPage('histoire')}">Histoire</a><a class="mm-vp" href="${EVENT_URL}" hidden>Vente privée</a><a href="${urlPage('contact')}">Contact</a></nav></div>
+    <nav><a href="${urlPage('boutique')}">Boutique</a>${S.collections().map((c) => `<a class="mm-sub" href="${urlCollection(c.id)}">${esc(c.nom)}<small>${esc(c.accroche)}</small></a>`).join('')}<a class="mm-sub" href="${urlBoutique({ tri: 'nouveautes' })}">Nouveautés</a><a href="${urlPage('occasions')}">Occasions spéciales</a><a href="${urlPage('livraison')}">Livraison</a><a href="${urlPage('histoire')}">Histoire</a><a class="mm-vp" href="${venteUrl()}">Vente privée</a><a href="${urlPage('contact')}">Contact</a></nav></div>
   <div class="recherche" id="recherche" aria-hidden="true" role="dialog" aria-label="Recherche"><div class="recherche-in">
     <div class="recherche-haut"><span class="kicker">Rechercher</span><button class="icon-btn" data-close-search aria-label="Fermer la recherche">${icon('close')}</button></div>
     <form class="champ-recherche" id="form-recherche" role="search">${icon('search')}<input id="champ-q" type="search" placeholder="Un prénom, « zircon vert », « soirée »…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher une boucle d’oreilles"></form>

@@ -10,7 +10,7 @@ await initLayout({ active: page });
 
 // liens relatifs → bonnes URLs (serveur ou aperçu statique)
 $$('main a[href]').forEach((a) => {
-  const h = a.getAttribute('href'); const m = /^(\.\/|boutique|livraison|histoire|contact|infos|occasions)(\?[^#]*)?(#.*)?$/.exec(h || '');
+  const h = a.getAttribute('href'); const m = /^(\.\/|boutique|livraison|histoire|contact|infos|occasions|vente-privee)(\?[^#]*)?(#.*)?$/.exec(h || '');
   if (m) a.href = urlPage(m[1] === './' ? 'index' : m[1], (m[2] || '') + (m[3] || ''));
 });
 
@@ -59,7 +59,7 @@ if (page === 'occasions') {
   const SC = [
     { t: 'Le dîner d’anniversaire', k: 'Soirée', x: 'Une table, des bougies, des rires : des pièces qui accrochent la lumière sans voler la vedette.', occ: 'soiree', f: (p) => ['eclatantes', 'precieuses'].includes(p.collection) },
     { t: 'La grande soirée', k: 'Soirée', x: 'Quand on veut être regardée : volumes sculptés, éventails et éclats de zircon.', occ: 'soiree', f: (p) => ['statement', 'pendantes'].includes(p.type) },
-    { t: 'Le mariage d’une amie', k: 'Événement', x: 'Élégantes, précieuses, photogéniques : de l’argent 925 ou du plaqué or 14 carats.', occ: 'evenement', f: (p) => p.collection === 'precieuses' || p.pierre === 'perle' },
+    { t: 'Le mariage d’une amie', k: 'Événement', x: 'Élégantes, précieuses, photogéniques : de l’argent ou du plaqué or 14 carats.', occ: 'evenement', f: (p) => p.collection === 'precieuses' || p.pierre === 'perle' },
     { t: 'Le cocktail professionnel', k: 'Événement', x: 'Discrètes et soignées : elles disent le détail sans le crier.', occ: 'bureau', f: (p) => ['essentielles', 'precieuses'].includes(p.collection) },
     { t: 'Le cadeau de dernière minute', k: 'Cadeau', x: 'Une pochette en velours, un mot de votre main, la livraison Express : l’oubli devient un geste.', occ: 'cadeau', f: (p) => p.prix <= 70 },
     { t: 'Le week-end au soleil', k: 'Au quotidien', x: 'Légères, solaires, faciles à glisser dans un sac : les pièces nomades font le voyage avec vous.', occ: 'quotidien', f: (p) => p.collection === 'nomades' || p.type === 'creoles' },

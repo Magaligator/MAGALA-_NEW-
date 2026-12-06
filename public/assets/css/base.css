@@ -256,3 +256,9 @@ p { margin: 0 0 1em; }
 .menu-mobile nav a { font-size: 1.5rem; padding: .9rem 0; }
 .menu-mobile nav a.mm-sub { font-size: 1.15rem; padding: .7rem 0 .7rem 1rem; flex-direction: column; align-items: flex-start; justify-content: center; gap: .15rem; }
 .menu-mobile nav a.mm-sub small { font-size: .62rem; letter-spacing: .16em; }
+
+/* « Nos collections » : titre du menu cliquable (mène à la rangée des collections de l'accueil) */
+a.mega-t { text-decoration: none; transition: color .2s; }
+a.mega-t span { display: inline-block; transition: transform .2s; }
+a.mega-t:hover, a.mega-t:focus-visible { color: var(--bordeaux); text-decoration: underline; text-underline-offset: .35em; }
+a.mega-t:hover span, a.mega-t:focus-visible span { transform: translateX(3px); }

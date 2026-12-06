@@ -1,5 +1,5 @@
 MAGALAÏ — boutique en ligne (version fonctionnelle)
-Dossier : Magalai La Maison 2026-11-29_11h40 (version prête à livrer ; version d'avant : 28/11 19h39)
+Dossier : Magalai La Maison 2026-12-01_21h03 (description de chaque collection visible sur l'accueil ; version d'avant : 20h59)
 ==========================================================================
 
 1. LANCER LE SITE

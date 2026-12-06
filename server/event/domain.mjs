@@ -629,10 +629,22 @@ export function overview() {
       if (r.prep_state === 'return_required') alerts.push({ type: 'return_required', id: r.id, ref: r.ref, firstName: r.first_name });
       if (r.restock_pending) alerts.push({ type: 'restock_pending', id: r.id, ref: r.ref, firstName: r.first_name });
     }
+    // ---- boutique en ligne (lecture seule) : commandes du site + état du stock, pour une vue d'ensemble unique avec la soirée
+    const shopRows = d.prepare('SELECT id, numero, statut, paiement, total, client, created_at FROM commandes ORDER BY id DESC LIMIT 40').all();
+    const shopLines = d.prepare(`SELECT commande_id, SUM(qty) AS n FROM commande_lignes WHERE commande_id IN (${shopRows.map(() => '?').join(',') || 'NULL'}) GROUP BY commande_id`).all(...shopRows.map((o) => o.id));
+    const nPieces = new Map(shopLines.map((l) => [l.commande_id, l.n]));
+    const shopCounts = d.prepare('SELECT statut, COUNT(*) AS n, COALESCE(SUM(total),0) AS total FROM commandes GROUP BY statut').all();
+    const caShop = shopCounts.filter((c) => c.statut !== 'annulee' && c.statut !== 'en_attente_paiement').reduce((s, c) => s + c.total, 0);
+    const prodAll = d.prepare('SELECT ref, nom, stock FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all();
+    const shop = {
+      orders: shopRows.map((o) => { let c = {}; try { c = JSON.parse(o.client) || {}; } catch { /* client illisible */ } return { numero: o.numero, statut: o.statut, paiement: o.paiement, total: o.total, createdAt: o.created_at, client: [c.prenom, c.nom].filter(Boolean).join(' '), pieces: nPieces.get(o.id) || 0 }; }),
+      counts: Object.fromEntries(shopCounts.map((c) => [c.statut, c.n])), revenue: caShop,
+      stock: { references: prodAll.length, units: prodAll.reduce((s, p) => s + p.stock, 0), out: prodAll.filter((p) => p.stock <= 0).map((p) => p.nom), low: prodAll.filter((p) => p.stock > 0 && p.stock <= 2).map((p) => ({ nom: p.nom, stock: p.stock })) },
+    };
     const events = d.prepare('SELECT id, name, slug, mode, stock_mode AS stockMode, status, starts_at AS startsAt, ends_at AS endsAt, venue, closed_at AS closedAt FROM events ORDER BY id').all();
     const products = d.prepare('SELECT ref AS sku, nom AS name, collection, stock AS webStock, provisoire FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all();   // planification de l’allocation avant l’ouverture
     return { events, products, event: publicEvent(ev, t), settings: { holdMinutes: ev.hold_minutes, reminderMinutes: ev.reminder_minutes, extensionMinutes: ev.extension_minutes, maxExtensions: ev.max_extensions, helpOption: !!ev.help_option, cashinAlertMinutes: ev.cashin_alert_minutes, pickupZones: JSON.parse(ev.pickup_zones), status: ev.status, mode: ev.mode, stockMode: ev.stock_mode },
-      stock, counts: Object.fromEntries(counts.map((c) => [c.state, c.n])), revenue: { byMethod: rev, totalCents: rev.reduce((s, x) => s + x.cents, 0), refunded }, alerts,
+      shop, stock, counts: Object.fromEntries(counts.map((c) => [c.state, c.n])), revenue: { byMethod: rev, totalCents: rev.reduce((s, x) => s + x.cents, 0), refunded }, alerts,
       reservations: all.map((r) => staffView(r, items.get(r.id), ev, t)) };
   });
 }

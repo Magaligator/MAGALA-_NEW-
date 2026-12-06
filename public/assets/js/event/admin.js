@@ -41,8 +41,22 @@ function vueHtml() {
   const c = O.counts || {}; const rev = O.revenue || { byMethod: [], totalCents: 0, refunded: { cents: 0, n: 0 } };
   const physTot = O.stock.reduce((s, x) => s + x.physical, 0); const dispo = O.stock.reduce((s, x) => s + x.available, 0); const resv = O.stock.reduce((s, x) => s + x.reserved, 0);
   return `<div class="st-grille-kpi">${kpi('CA encaissé', chf(rev.totalCents), `${rev.byMethod.reduce((n, m) => n + m.n, 0)} paiement(s)`)}${kpi('Réservations actives', c.active || 0, `${c.consumed || 0} payées · ${c.expired || 0} expirées · ${c.cancelled || 0} annulées`)}${kpi('Unités réservées', resv, `${physTot} en stock physique`)}${kpi('Unités disponibles', dispo)}</div>
+    ${shopHtml()}
     <section class="st-section"><h3>Alertes</h3>${O.alerts.length ? `<div class="st-alerte-liste">${O.alerts.map(alerteHtml).join('')}</div>` : '<p class="st-vide" style="padding:.6rem">Aucune alerte.</p>'}</section>
     <section class="st-section"><h3>Chiffre d’affaires encaissé par moyen</h3>${revenueTable(rev)}</section>`;
+}
+const SHOP_STATUT = { en_attente_paiement: 'À payer', payee: 'Payée', preparation: 'En préparation', expediee: 'Expédiée', livree: 'Livrée', annulee: 'Annulée' };
+const dtShop = (iso) => (iso ? new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' }).format(new Date(iso)) : '—');
+/** Vue d'ensemble de la boutique en ligne (commandes + stock) : lecture seule, les corrections se font dans /admin */
+function shopHtml() {
+  const s = O.shop; if (!s) return '';
+  const k = s.counts || {}; const aTraiter = (k.payee || 0) + (k.preparation || 0);
+  const st = s.stock;
+  return `<section class="st-section"><h3>Boutique en ligne — commandes &amp; stock <a class="st-lien" style="font-size:.8rem;margin-left:.6rem" href="/admin">gérer dans /admin</a></h3>
+    <div class="st-grille-kpi">${kpi('Commandes du site', Object.values(k).reduce((n, x) => n + x, 0), `${k.en_attente_paiement || 0} à payer · ${k.annulee || 0} annulées`)}${kpi('À traiter', aTraiter, `${k.payee || 0} payée(s) · ${k.preparation || 0} en préparation`)}${kpi('CA du site', chf(Math.round((s.revenue || 0) * 100)), `${(k.expediee || 0) + (k.livree || 0)} expédiées / livrées`)}${kpi('Stock boutique', `${st.units} pièce(s)`, `${st.references} références · ${st.out.length} épuisée(s) · ${st.low.length} bientôt épuisée(s)`)}</div>
+    ${st.out.length || st.low.length ? `<p class="aide" style="margin:.2rem 0 .8rem;color:var(--gris)">${st.out.length ? `<b>Épuisées :</b> ${st.out.map(esc).join(', ')}. ` : ''}${st.low.length ? `<b>Plus que 1 ou 2 :</b> ${st.low.slice(0, 8).map((p) => `${esc(p.nom)} (${p.stock})`).join(', ')}${st.low.length > 8 ? ` et ${st.low.length - 8} autres (voir l’onglet Stock)` : ''}.` : ''}</p>` : ''}
+    <div class="st-table-wrap"><table class="st-table"><thead><tr><th>N°</th><th>Date</th><th>Cliente</th><th class="num">Pièces</th><th class="num">Total</th><th>Statut</th></tr></thead><tbody>
+    ${s.orders.slice(0, 15).map((o) => `<tr><td><b>${esc(o.numero)}</b></td><td>${esc(dtShop(o.createdAt))}</td><td>${esc(o.client || '—')}</td><td class="num">${o.pieces}</td><td class="num">${chf(Math.round(o.total * 100))}</td><td>${esc(SHOP_STATUT[o.statut] || o.statut)}</td></tr>`).join('') || '<tr><td colspan="6" class="st-vide">Aucune commande sur le site pour le moment.</td></tr>'}</tbody></table></div></section>`;
 }
 function alerteHtml(a) {
   if (a.type === 'cashin_long') return `<div class="st-bandeau or">Encaissement en cours depuis ${a.minutes} min — ${esc(a.firstName)} (${esc(a.ref)}). Vérifiez le terminal / TWINT / les espèces, puis confirmez ou annulez à la caisse. <button class="st-btn petit contour" data-open="${a.id}">Voir</button></div>`;

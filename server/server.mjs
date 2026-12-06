@@ -28,7 +28,7 @@ const SECURITY = {
   'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'X-Content-Type-Options': 'nosniff',
 };
-const PAGES = new Set(['boutique', 'occasions', 'livraison', 'histoire', 'contact', 'infos', 'commande', 'merci', 'visite']);
+const PAGES = new Set(['boutique', 'occasions', 'livraison', 'histoire', 'contact', 'vente-privee', 'infos', 'commande', 'merci', 'visite']);
 
 /** Catalogue public (même forme que /api/catalogue) pour le rendu serveur */
 function catalogue() {
@@ -59,6 +59,12 @@ export function createServer() {
     try {
       const url = new URL(req.url, 'http://localhost');
       let p = url.pathname;
+      // contrôle de santé pour l'hébergeur / un moniteur : répond 200 si le serveur ET la base répondent (aucune donnée personnelle)
+      if (p === '/healthz') {
+        let ok = true; try { listProducts(); } catch { ok = false; }
+        res.writeHead(ok ? 200 : 503, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+        return res.end(JSON.stringify({ ok, mode: config.dev ? 'dev' : 'production', at: new Date().toISOString() }));
+      }
       if (p.startsWith('/api/')) { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); return await handleApi(req, res, url); }
       if (p === '/event' || p.startsWith('/event/')) {
         if (!eventEnabled()) return notFound(req, res);
@@ -104,7 +110,7 @@ export function createServer() {
         const meta = seo.metaFor(col ? { page: 'collection', collection: col } : { page: 'boutique' }, { cat, query: url.searchParams });
         return sendHtml(req, res, renderPage('boutique.html', meta, { tete: seo.ssrBoutiqueHead(cat, col), grille: seo.ssrGrille(cat, col), seotexte: seo.ssrSeoText(col) }, { base: !!col }));
       }
-      if ((m = /^\/([a-z]+)$/.exec(p)) && PAGES.has(m[1])) {
+      if ((m = /^\/([a-z-]+)$/.exec(p)) && PAGES.has(m[1])) {
         const cat = catalogue();
         return sendHtml(req, res, renderPage(m[1] + '.html', seo.metaFor({ page: m[1] }, { cat })));
       }
@@ -147,6 +153,9 @@ function notFound(req, res) {
 export async function start({ port = config.port, host = config.host, quiet = false } = {}) {
   if (!config.dev && eventEnabled() && config.sessionSecret === 'dev-secret-change-me') {
     throw new Error('SESSION_SECRET doit être défini (valeur longue et secrète) en production : il signe les sessions du personnel et dérive les jetons des pass. Voir README-EVENEMENT.md.');
+  }
+  if (!config.dev && config.adminPassword === 'magalai-demo') {
+    throw new Error('ADMIN_PASSWORD doit être changé en production : « magalai-demo » est le mot de passe de démonstration, connu de tous. Voir DEPLOIEMENT.md.');
   }
   openDb();
   const seeded = seedIfEmpty(); seedGalerieIfEmpty(); startNotifier();   // messages automatiques de la vente privée (« paquet prêt » à 10 min)

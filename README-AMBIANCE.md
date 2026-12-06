@@ -66,3 +66,22 @@ Deux photos de femmes blanches intercalées une fois sur deux : « Au bureau » 
 
 ## Express : commande avant midi (28/11, 19h39)
 L'heure limite de la livraison Express passe de 14 h à **midi** (jours ouvrés) : `server/config.mjs` et `api.js` (note de l'Express, « commande passée avant midi »), fiche produit (compte à rebours jusqu'à midi, `CUTOFF = 12`), page Livraison (carte, étapes, FAQ), barre du haut, accueil, assistance (nouvelle réponse « Express »). Test : `tests/boutique-service.test.mjs`.
+
+## Vraies photos de Mété et Yara (01/12, 18h03)
+Nouvelles photos du fichier « Liste et nom » : **Mété** (fleurs, zircon blanc/turquoise/rose/vert, 35 mm) = vue de face détourée + sur présentoir + dos ; **Yara** (serpent, modèle 1 multicolore + modèle 2 pierres blanches) = 5 vues d'ambiance.
+Toutes en WebP (qualité 80-86 ; 960 px de large pour les vues, 1100 px pour le détourage de Mété, miniatures de 520 px ; 20 à 80 Ko chacune, 166 Ko pour le détourage de Mété), noms de fichiers descriptifs (`yara-boucles-oreilles-serpent-zircon-…webp`), libellés repris comme texte alternatif, plan du site des images régénéré (`node tools/build_seo.mjs`).
+Les photos sur fond ivoire sont rangées dans des dossiers `/vues/` : `ambiance.css` les affiche en pleine arche (comme les photos du slider). Les anciennes photos provisoires de ces deux pièces sont supprimées.
+
+## Descriptions produits harmonisées (01/12, 19h20)
+Les 57 descriptions de `data/catalogue.json` sont réécrites selon la charte `docs/CHARTE-DESCRIPTIONS.md` (**référence permanente pour tout futur modèle**) : 2 à 4 phrases, 35 à 70 mots, design et allure avant la composition, matériaux uniquement tels que confirmés par les données (aucun « rhodium », « 925 », « naturel » déduit).
+Seul le champ `description` change : prix, stocks, identifiants, noms, collections, images, caractéristiques et « petite phrase » restent identiques. Textes d'origine conservés dans `data/descriptions-avant-charte-2026-12-01.json` (retour en arrière possible). `tests/descriptions-charte.test.mjs` vérifie automatiquement la charte, y compris pour les futures fiches.
+Le contenu d'une base déjà créée n'est pas modifié : au démarrage sur base neuve, le catalogue est rechargé ; sinon corriger via l'admin ou repartir d'une base neuve.
+
+## Magali → Les Éclatantes + textes des collections (01/12, 20h36)
+Magali passe de Précieuses à Éclatantes (validé par Magali). Les textes de Essentiels, Éclatantes, Précieuses et Nomades reprennent les « univers » fournis (carte de collection, page collection, SEO, assistant). Précieuses : argent, plaqué or 14 k, plaqué or rose 14 k, rhodié (plus de mention « 925 », non confirmée). Audacieuses : texte inchangé (non fourni).
+
+## Menu Boutique : « Nos collections » cliquable (01/12, 20h59)
+Dans le menu Boutique, le titre « Nos collections » est un lien vers la rangée des collections de l'accueil (`/#collections`) ; les cinq cartes de collection du menu étaient déjà des liens vers leur page. Style : `a.mega-t` dans `base.css`.
+
+## Accueil : description de chaque collection visible (01/12, 21h03)
+Sous le nom et l'accroche de chaque carte de la rangée « Nos collections », le texte « ce qu'on y trouve » (champ `texte` de la collection dans `data/catalogue.json`) est maintenant affiché, sur ordinateur comme sur mobile. Il était masqué par `ambiance.css` (règles `display:none`) ; la nouvelle règle est en fin de fichier.

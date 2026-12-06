@@ -105,7 +105,8 @@ function draw() {
 function tick() {
   if (!pass) return;
   const p = pass; const reste = p.expiresAt - serverNow(); const c = $('#compte');
-  if (actif(p) && p.display === 'reserved' && serverNow() >= p.readyAt) refresh();      // l'heure du « paquet prêt » est passée : on relit l'état if (c && actif(p)) c.textContent = `${T.tempsRestant} ${mmss(reste)}`;
+  if (actif(p) && p.display === 'reserved' && serverNow() >= p.readyAt) refresh();      // l'heure du « paquet prêt » est passée : on relit l'état
+  if (c && actif(p)) c.textContent = `${T.tempsRestant} ${mmss(reste)}`;      // compte à rebours (heure du serveur) — était inactif (ligne prise dans le commentaire)
   const r = $('#rappel');
   if (r) r.innerHTML = actif(p) && p.display !== 'in_progress' && serverNow() >= p.reminderAt && reste > 0 ? `<p class="ev-rappel" role="status">${T.rappel}<br><b>${T.limite(heure(p.expiresAt))}</b></p>` : '';
   if (actif(p) && p.display !== 'in_progress' && reste <= 0) refresh();      // c'est le serveur qui décide de l'expiration
