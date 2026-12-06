@@ -108,7 +108,7 @@ function resaHtml() {
 function paieHtml() {
   return `<section class="st-section"><h3>Chiffre d’affaires encaissé</h3>${revenueTable(O.revenue)}</section>
     <section class="st-section"><h3>Exports CSV</h3><div class="st-ligne-btn">
-      <a class="st-btn contour" href="/event/api/admin/export/reservations.csv">Réservations</a><a class="st-btn contour" href="/event/api/admin/export/paiements.csv">Paiements</a><a class="st-btn contour" href="/event/api/admin/export/stock.csv">Stock</a><a class="st-btn contour" href="/event/api/admin/export/journal.csv">Journal d’audit</a></div>
+      <a class="st-btn contour" href="/event/api/admin/export/reservations.csv">Réservations</a><a class="st-btn contour" href="/event/api/admin/export/paiements.csv">Paiements</a><a class="st-btn contour" href="/event/api/admin/export/stock.csv">Stock</a><a class="st-btn contour" href="/event/api/admin/export/journal.csv">Journal d’audit</a><a class="st-btn contour" href="/event/api/live/export/invitees.csv">Invitées (prénom, nom, e-mail)</a></div>
       <p class="aide" style="color:var(--gris);margin:.8rem 0 0">Les exports contiennent des prénoms : conservez-les en lieu sûr et supprimez-les selon votre politique de conservation. Aucun chiffre de TVA n’est calculé : la configuration fiscale réelle de la boutique s’applique.</p></section>`;
 }
 function journalHtml() {
@@ -154,11 +154,21 @@ function eventHtml() {
       ${closed ? `<p>Événement clôturé${ev?.closedAt ? '' : ''}. Vous pouvez maintenant appliquer la politique de conservation des données :</p><div class="st-ligne-btn"><button class="st-btn contour" data-act="purge-tokens">Supprimer les jetons des pass</button><button class="st-btn contour" data-act="anonymize">Anonymiser les prénoms (immédiatement)</button></div>
         <p class="aide" style="color:var(--gris)">Exportez d’abord les CSV dont vous avez besoin. La suppression des jetons rend tous les pass illisibles ; l’anonymisation remplace les prénoms par « Anonyme » (action irréversible).</p>` : ''}</section>`;
 }
+/** Le QR doit mener à la porte d'entrée de l'événement ouvert (/event/<slug>) ou à celle de l'événement en cours (/event) */
+function qrAvertissement(url) {
+  if (!/^https:\/\/\S+$/.test(url) || !O.event?.slug) return '';
+  let p = ''; try { p = new URL(url).pathname.replace(/\/+$/, ''); } catch { return ''; }
+  if (p === `/event/${O.event.slug}`) return '';
+  if (p === '/event') return `<p class="st-bandeau or" role="note">Cette adresse ouvre l’événement en cours, quel qu’il soit. Pour un QR propre à « ${esc(O.event.name)} », terminez-la par /event/${esc(O.event.slug)}.</p>`;
+  return `<p class="st-bandeau rouge" role="alert">Attention : cette adresse ne mène pas à la porte d’entrée de la vente privée (attendu : …/event/${esc(O.event.slug)}). Ne l’imprimez pas.</p>`;
+}
 function outilsHtml() {
   const skus = O.stock.length ? O.stock : O.products.map((p) => ({ sku: p.sku, name: p.name, available: 0 }));
   return `<section class="st-section"><h3>QR code public (accès à la boutique de l’événement)</h3>
     <p>Saisissez l’adresse HTTPS <b>définitive</b> de la boutique événementielle (par exemple celle qui s’ouvre quand on scanne le QR). Elle n’est pas encore connue : ne l’inventez pas, et ne faites rien imprimer avant de l’avoir testée sur iPhone et sur Android.</p>
-    <div class="st-champ"><label for="qr-url">Adresse HTTPS de la boutique événementielle</label><input id="qr-url" type="url" inputmode="url" placeholder="https://…/event" value="${esc(qrUrl || O.qrPublicUrl || '')}"></div>
+    ${O.event?.slug ? `<p class="aide">Pour « ${esc(O.event.name)} », l’adresse doit se terminer par <b>/event/${esc(O.event.slug)}</b> (porte d’entrée de cet événement : prénom, nom, e-mail).</p>` : ''}
+    <div class="st-champ"><label for="qr-url">Adresse HTTPS de la boutique événementielle</label><input id="qr-url" type="url" inputmode="url" placeholder="https://…/event${O.event?.slug ? '/' + esc(O.event.slug) : ''}" value="${esc(qrUrl || O.qrPublicUrl || '')}"></div>
+    ${qrAvertissement(qrUrl || O.qrPublicUrl || '')}
     ${/^https:\/\/\S+$/.test(qrUrl || O.qrPublicUrl || '') ? `<div class="st-qr-apercu" aria-label="Aperçu du QR public">${qrSvgMarkup(qrUrl || O.qrPublicUrl, { label: 'QR public' })}</div>
       <div class="st-ligne-btn" style="margin-top:.8rem"><a class="st-btn contour" href="/event/api/admin/qr-public.svg?url=${encodeURIComponent(qrUrl || O.qrPublicUrl)}">Télécharger le SVG</a><a class="st-btn contour" href="/event/api/admin/qr-public.png?url=${encodeURIComponent(qrUrl || O.qrPublicUrl)}">Télécharger le PNG (haute résolution)</a></div>` : '<p class="aide" style="color:var(--gris)">Aucun aperçu tant que l’adresse n’est pas une URL HTTPS valide.</p>'}</section>
     <section class="st-section"><h3>Vente de secours (papier)</h3>

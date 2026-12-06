@@ -377,3 +377,44 @@ test('STOCK LIÉ de bout en bout : site et vente privée partagent le même stoc
   // 4. clôture : rien à rendre, le stock reste celui de la boutique
   assert.equal((await J('/event/api/admin/event/close', { method: 'POST', who: 'adm', body: { id: c.body.id } })).status, 200); assert.equal(await web(), base - 3);
 });
+
+test('dernière paire, en même temps : une commande EN LIGNE contre une réservation à la SOIRÉE — un seul gagnant, jamais de stock négatif', async () => {
+  const p = prods().find((x) => x.stock >= 2 && x.ref !== SKU.multi && x.ref !== SKU.autre); const sku = p.ref;
+  const c = await J('/event/api/admin/event/create', { method: 'POST', who: 'adm', body: { name: 'Course', slug: 'vp-course', venue: 'Salle', startsAt: Date.now() - 600000, endsAt: Date.now() + 3600000, mode: 'live' } }); assert.equal(c.status, 201);
+  assert.equal((await J('/event/api/admin/event/open', { method: 'POST', who: 'adm', body: { id: c.body.id } })).status, 200);
+  const ck = (await entrer('Zoé', { slug: 'vp-course' })).cookie; assert.ok(ck);
+  assert.equal((await choisir(ck, [{ sku, qty: 1 }])).status, 200);
+  db.getDb().prepare('UPDATE produits SET stock = 1 WHERE ref = ?').run(sku);   // il ne reste qu'une paire
+  const commande = { client: { prenom: 'Camille', nom: 'Dupont', email: 'camille@example.com', tel: '079 123 45 67' }, adresse: { rue: 'Rue du Rhône 12', npa: '1204', ville: 'Genève' }, livraison: 'standard', paiement: 'twint', lignes: [{ slug: p.slug, qty: 1 }] };
+  const [web, soiree] = await Promise.all([
+    fetch(B + '/api/commandes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(commande) }).then((r) => r.status),
+    valider(ck).then((r) => r.status),
+  ]);
+  assert.deepEqual([web, soiree].filter((s) => s === 201).length, 1, `site ${web} / soirée ${soiree}`);
+  assert.ok([web, soiree].every((s) => s === 201 || s === 409), `site ${web} / soirée ${soiree}`);
+  assert.ok(db.getProduct(p.slug).stock >= 0);
+  const affiche = (await (await fetch(B + '/api/catalogue')).json()).produits.find((x) => x.ref === sku).stock; assert.equal(affiche, 0);
+  const ev = (await J('/event/api/availability', { headers: { cookie: ck } })).body.available[sku] ?? 0; assert.equal(ev, 0);   // absente = 0 (common.js)
+  assert.notEqual((await J('/event/api/admin/event/reset-rehearsal', { method: 'POST', who: 'adm', body: { id: c.body.id } })).status, 200);   // une vraie soirée ne s'efface jamais
+  assert.equal((await J('/event/api/admin/event/close', { method: 'POST', who: 'adm', body: { id: c.body.id, force: true } })).status, 200);
+});
+
+test('répétition effacée : invitées, paniers, réservations et messages de test supprimés ; les anciennes sessions ne valent plus rien', async () => {
+  const c = await J('/event/api/admin/event/create', { method: 'POST', who: 'adm', body: { name: 'Répétition 2', slug: 'repet-reset', venue: 'Salle', startsAt: Date.now() - 600000, endsAt: Date.now() + 3600000, mode: 'rehearsal' } }); assert.equal(c.status, 201);
+  const id = c.body.id; assert.equal((await J('/event/api/admin/event/open', { method: 'POST', who: 'adm', body: { id } })).status, 200);
+  const sku = prods().find((x) => x.stock >= 2).ref;
+  const r = await reserve('Romy', [{ sku, qty: 1 }]); assert.equal(r.status, 201);
+  const autre = (await entrer('Sacha', { slug: 'repet-reset' })).cookie; assert.equal((await choisir(autre, [{ sku, qty: 1 }])).status, 200);
+  const rid = db.getDb().prepare('SELECT id FROM reservations WHERE event_id = ? AND first_name = ?').get(id, 'Romy').id;
+  assert.equal((await J('/event/api/staff/claim', { method: 'POST', who: 'pre', body: { id: rid } })).status, 200);
+  assert.equal((await J('/event/api/staff/ready', { method: 'POST', who: 'pre', body: { id: rid, location: 'Zone A' } })).status, 200);
+  const compte = () => Object.fromEntries(['event_sessions', 'event_carts', 'reservations'].map((t) => [t, db.getDb().prepare(`SELECT COUNT(*) n FROM ${t} WHERE event_id = ?`).get(id).n])
+    .concat([['notifications', db.getDb().prepare('SELECT COUNT(*) n FROM notifications WHERE reservation_id IN (SELECT id FROM reservations WHERE event_id = ?)').get(id).n]]));
+  const avant = compte(); assert.ok(avant.event_sessions >= 2 && avant.event_carts >= 2 && avant.reservations === 1 && avant.notifications >= 1, JSON.stringify(avant));
+  assert.equal((await J('/event/api/admin/event/reset-rehearsal', { method: 'POST', who: 'cai', body: { id } })).status, 403);   // la caisse ne peut pas effacer
+  assert.equal((await J('/event/api/admin/event/reset-rehearsal', { method: 'POST', who: 'adm', body: { id } })).status, 200);
+  assert.deepEqual(compte(), { event_sessions: 0, event_carts: 0, reservations: 0, notifications: 0 });
+  assert.equal((await J('/event/api/guest/cart', { headers: { cookie: autre } })).status, 401);   // session effacée : retour à la porte d'entrée
+  const live = (await J('/event/api/live/snapshot', { who: 'adm' })).body; assert.equal(live.counters.guests.identified, 0); assert.equal(live.counters.orders.total, 0);
+  assert.equal((await J('/event/api/admin/event/close', { method: 'POST', who: 'adm', body: { id } })).status, 200);
+});
