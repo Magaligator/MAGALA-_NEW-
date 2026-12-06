@@ -26,9 +26,9 @@ Double-clic sur  lancer.command  →  la page de comparaison des deux maquettes 
       Maquette 2 « Les Alcôves » (/atelier) : expérience 3D immersive — chargement qui raconte une histoire, logo en or massif,
         hall à cinq arches, cinq mondes (un bijou emblème 3D par collection), galerie des vraies pièces, coffret cadeau qui
         s'ouvre, son optionnel, gestes cachés. Détails et réglages : README-MAQUETTES.md.
-  ✔ STOCK LIÉ site ↔ vente privée : une seule source de vérité. Les réservations de la soirée (45 min) retiennent des
+  ✔ STOCK LIÉ site ↔ vente privée : une seule source de vérité. Les commandes validées à la soirée retiennent des
     unités des deux côtés ; un paiement à la caisse baisse le stock du site ; une commande en ligne réduit aussitôt ce que la
-    soirée peut proposer. Suivi en direct sur /maquettes. Règles exactes : README-EVENEMENT.md §7bis.
+    soirée peut proposer. Suivi en direct sur /maquettes. Règles exactes : README-EVENEMENT.md §12.
   ✔ Visite 3D d'une boutique voûtée claire : rideaux de velours bordeaux, niches en arche dorées, une pièce par niche vue
     de face, enseignes des collections en Brown Sugar, « Salon cadeau » avec ton packaging détouré. On avance en
     faisant défiler (ou flèches / boutons) ; sur téléphone : glisser. Aucune animation permanente (accessibilité,
@@ -43,9 +43,10 @@ Double-clic sur  lancer.command  →  la page de comparaison des deux maquettes 
   ✔ Si une pièce n'est plus en stock : e-mail à info@magalai.ch (voir 5).
   ✔ Cadeaux / soirées / événements : page Occasions avec des situations concrètes.
   ✔ Admin : pièces (prénom, prix, stock +/−, photos avec retrait du fond blanc), commandes, e-mails, alertes.
-  ✔ SEO complet (voir 7) et 106 tests automatiques  (npm test).
-  ✔ VENTE PRIVÉE du 11 décembre 2026 : boutique mobile par QR, réservation de 45 min, pass personnel, préparation, caisse,
-    administration (voir 10 et README-EVENEMENT.md). Aucun paiement en ligne.
+  ✔ SEO complet (voir 7) et 168 tests automatiques  (npm test).
+  ✔ VENTE PRIVÉE du 11 décembre 2026 (cahier des charges v1.0) : porte d'entrée par QR (prénom, nom, e-mail), sélection
+    tenue par le serveur, commande prête → 30 min pour la récupérer, préparation, caisse, administration et MAGALAÏ Live
+    (voir 10 et README-EVENEMENT.md). Aucun paiement en ligne pendant la soirée ; boutique en ligne en TWINT manuel.
 
 
 3. TA LISTE DE PRÉNOMS (Liste et nom boucles_d_oreilles.xlsx)
@@ -147,10 +148,13 @@ et garde le dossier data/ (base) et outbox/. Définir NODE_ENV=production et PUB
 10. VENTE PRIVÉE DU 11 DÉCEMBRE 2026  (module /event)
 -----------------------------------------------------
 Salle Faguillon, Cologny · ~40 invitées · tout se règle sur place (carte, TWINT, espèces) : le site ne prélève RIEN.
-  • Invitées : /event (QR public imprimé) → recherche par prénom → sélection → réservation de 45 min → pass personnel avec QR.
-  • Équipe : /event/staff (connexion) → Préparation, Caisse (scan du pass par la caméra), Administration.
-  • Tout est expliqué dans  README-EVENEMENT.md  (installation, déploiement, comptes, stock, QR public, secours, clôture, limites)
-    et la checklist à cocher sur de vrais appareils est dans  RECETTE-EVENEMENT.md.
+  • Invitées : /event/<slug> (QR imprimé) → porte d'entrée (prénom, nom, e-mail) → recherche par prénom → sélection →
+    validation → pass personnel avec QR. Aucune échéance avant « commande prête », puis 30 minutes pour la récupérer.
+  • Équipe : /event/staff (connexion) → Préparation, Caisse (scan du pass par la caméra) ; Administration : /event/admin.
+  • Magali : MAGALAÏ Live (/event/live) — la soirée en direct sur son téléphone.
+  • Tout est expliqué dans  README-EVENEMENT.md  (interfaces, règles, installation, comptes, stock, QR, secours, clôture,
+    limites) ; la checklist de la répétition est dans  RECETTE-EVENEMENT.md  et le déroulé de la soirée dans
+    docs/runbook-evenement.md.
 
   STOCK LIÉ : la vente privée n'a plus de stock à part. À l'ouverture d'un événement réel il n'y a rien à allouer :
   la boutique et la soirée lisent la même ligne de stock (option : l'ancienne « allocation explicite » dans /event/admin,

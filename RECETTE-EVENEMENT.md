@@ -1,107 +1,109 @@
-# MAGALAÏ — Recette manuelle de la vente privée
+# MAGALAÏ — Recette de la répétition générale (jeudi 10 décembre 2026)
 
-À dérouler **sur de vrais appareils** lors de la répétition générale (Événement → « Créer une répétition générale » → ouvrir). Le stock réel n'est pas touché.
-Cocher chaque ligne, noter l'appareil / le navigateur, et **ne jamais valider un point sans l'avoir vu**.
+À dérouler **sur l'hébergement réel et sur de vrais appareils**, avec une répétition (`/event/admin` → Événement → « Créer une répétition générale » → ouvrir). Le stock réel n'est pas touché.
+Cocher chaque ligne, noter l'appareil et le navigateur, et **ne jamais valider un point sans l'avoir vu**. Procédure de la soirée : `docs/runbook-evenement.md`.
 
-Matériel : 1 iPhone (Safari), 1 Android (Chrome), 1 tablette ou 3ᵉ téléphone pour la caisse, **le vrai terminal de paiement** (mode approprié), TWINT, espèces,
-une connexion Wi-Fi *et* un partage de connexion mobile, le QR public imprimé en épreuve. Trois comptes : `preparation`, `caisse`, `administration`.
+**Matériel** : 1 iPhone (Safari), 1 Android (Chrome), 1 téléphone ou tablette pour la caisse, 1 appareil pour la préparation, le téléphone de Magali (Live), **le vrai terminal de paiement**, TWINT, espèces, le Wi-Fi de la salle *et* un partage de connexion mobile, le QR imprimé en épreuve. Comptes : `preparation`, `caisse`, `administration`.
 
-Légende : ✅ automatisé (déjà vérifié par les tests du dépôt) · 👁 à vérifier à la main (réel uniquement).
+Légende : ✅ déjà vérifié automatiquement (tests ou Chrome 390 px) · 👁 à vérifier à la main, en réel uniquement.
 
 ## A. QR et accès
+- [ ] 👁 QR imprimé, scanné avec l'appareil photo de l'iPhone → ouvre `…/event/<slug>` en HTTPS, sans avertissement
+- [ ] 👁 Idem avec Android (appareil photo ou Google Lens) ; lisible à 30 et 60 cm sous l'éclairage de la salle
+- [ ] ✅ `/event/admin` → Outils : l'adresse saisie se termine par `/event/<slug>` (sinon alerte « Ne l'imprimez pas »)
+- [ ] ✅ Pages privées : `noindex`, jamais en cache, aucun référent ; `robots.txt` interdit `/event`
+- [ ] 👁 Aucun lien vers l'équipe, l'administration ou Live sur le site public ; le bouton « Vente privée » mène à la porte d'entrée
 
-- [ ] 👁 QR public imprimé : scan par l'appareil photo iPhone → ouvre `/event` (HTTPS, sans avertissement)
-- [ ] 👁 QR public imprimé : scan par l'appareil photo Android / Google Lens → ouvre `/event`
-- [ ] 👁 QR lisible à 30 cm et à 60 cm, sous l'éclairage de la salle ; marge blanche conservée
-- [ ] ✅ `/event`, `/event/pass`, pages équipe : `noindex`, jamais en cache, aucun référent ; `robots.txt` interdit `/event`
-- [ ] 👁 La boutique normale (`/`, `/boutique`) fonctionne toujours pendant l'événement ; une pièce allouée n'y est plus vendable (mode réel)
+## B. Porte d'entrée (iPhone puis Android)
+- [ ] ✅ Sans identification : `/event/boutique` et `/event/selection` renvoient à la porte ; catalogue et disponibilités refusés (401)
+- [ ] 👁 « Bienvenue à notre vente privée » : prénom, nom, e-mail obligatoires, notice de confidentialité lisible ; clavier mobile sans zoom involontaire
+- [ ] ✅ Champs invalides refusés (e-mail mal formé, champ vide)
+- [ ] 👁 Magali voit l'invitée apparaître dans **Live → Invitées** dès « Accéder à la vente privée » (e-mail masqué)
+- [ ] 👁 Rescanner le QR avec une session ouverte → arrivée directe sur la boutique ; « Ce n'est pas vous ? » permet de changer d'identité
 
-## B. Parcours de l'invitée (iPhone puis Android)
+## C. Boutique et sélection
+- [ ] ✅ Recherche par prénom de la création, insensible à la casse et aux accents ; photo, prix CHF, disponibilité
+- [ ] ✅ « Ajouter à ma sélection » **ne bloque pas le stock** ; la sélection est visible dans **Live → Paniers**
+- [ ] 👁 Recharger la page, fermer puis rouvrir le navigateur : la sélection est toujours là
+- [ ] ✅ Deux invitées homonymes : chacune ne voit que **sa** sélection
+- [ ] 👁 Photos : seules les pièces confirmées sur la planche affichent leur photo (les autres : « Photo à venir ») — **en mode réel** ; en répétition, toutes s'affichent
 
-- [ ] 👁 Charte : « Mes coups de cœur », « Ajouter à ma sélection », « Un nouveau coup de cœur dans votre sélection », « Découvrir ma sélection », « Poursuivre ma découverte », « Retirer de ma sélection », « Réserver ma sélection », « Votre sélection », « Confirmer ma réservation », « Votre pass personnel » — aucun mot « panier / commande / produit » visible nulle part (parcourir **tous** les écrans, erreurs et états vides compris)
-- [ ] ✅ Recherche par prénom, instantanée, insensible casse/accents (« hermes », « HERMÈS », « cami ») ; 👁 clavier mobile : pas de zoom involontaire, champ lisible
-- [ ] ✅ Photo, prix CHF, disponibilité, quantité ; « Dernière paire disponible » **uniquement** si 1 unité réellement disponible ; deux prénoms proches (Camila / Camille) distingués par le SKU
-- [ ] ✅ Ajouter à la sélection **ne bloque pas le stock** (vérifier sur le tableau de bord admin : « réservées » inchangé)
-- [ ] ✅ Prénom seul exigé (aucun nom, e-mail, téléphone, compte) ; moment (3 options, textes exacts) ; moyen (Carte bancaire / TWINT / Espèces, « Choix modifiable à la caisse »)
-- [ ] ✅ Mention avant le bouton + note permanente « Votre sélection n'est pas encore réservée… »
-- [ ] 👁 Double toucher rapide sur « Confirmer ma réservation » → **une seule** réservation (admin → Réservations)
-- [ ] ✅ Pass : « Merci, [Prénom]. », « Vos coups de cœur sont précieusement réservés. », « réservée jusqu'à HH:mm », « À régler à l'espace Magalaï », compte à rebours, QR, montant, créations, moyen — **jamais appelé reçu**
-- [ ] 👁 Fermer l'onglet / le navigateur, rouvrir `/event/pass` : **même pass**, même heure limite (l'heure est celle du serveur : comparer avec l'horloge de l'appareil, en la décalant volontairement de 10 min)
-- [ ] 👁 Copier le lien privé → l'ouvrir sur un autre appareil : le pass s'affiche ; « Partager » (feuille de partage) fonctionne
-- [ ] 👁 Mettre l'appareil en veille 2 min puis le rouvrir : l'état se rafraîchit seul
+## D. Validation et pass
+- [ ] ✅ Téléphone obligatoire ; « Ce numéro est aussi mon numéro WhatsApp » ; choix « e-mail » ou « WhatsApp »
+- [ ] 👁 Double toucher rapide sur « Valider ma sélection » → **une seule** commande (Live → Commandes)
+- [ ] ✅ Pass : numéro R-0xx, QR, « en préparation », **aucune heure limite** avant « prête »
+- [ ] 👁 Fermer et rouvrir le pass (lien reçu par e-mail ou historique) : même pass, état à jour
+- [ ] 👁 Mettre le téléphone en veille 2 min puis le rouvrir : l'état se met à jour seul
 
-## C. Concurrence et stock
+## E. Concurrence et stock
+- [ ] ✅ Deux invitées valident **la dernière paire** au même instant → une seule commande ; l'autre voit « La disponibilité de cette création a changé… », sa sélection est conservée
+- [ ] ✅ Une commande **en ligne** et une réservation **à la soirée** sur la dernière paire au même instant → un seul gagnant, jamais de stock négatif
+- [ ] ✅ Sélection de plusieurs pièces dont une indisponible → **aucune** réservation partielle
+- [ ] 👁 Stock lié (événement réel ouvert) : une réservation baisse aussitôt la disponibilité sur la fiche du site ; un paiement à la caisse baisse le stock de `/admin` (ligne « vente privée ») ; une expiration rend la pièce au site
+- [ ] ✅ Répétition : le stock réel de la boutique reste identique du début à la fin
 
-- [ ] ✅/👁 Deux appareils réservent **la dernière paire** au même instant → un seul pass ; l'autre voit « La disponibilité de cette création a changé. Veuillez ajuster votre sélection. », sa sélection est conservée, « Ajuster ma sélection » puis nouvelle confirmation demandée
-- [ ] ✅ Réservation de plusieurs articles dont un indisponible → **aucune** réservation partielle
-- [ ] 👁 Pendant ce temps, l'admin voit physique / réservé / disponible cohérents après chaque action
+## F. Délais (pour aller vite : régler « Délai pour récupérer » à 3 min dans `/event/admin` → Événement — **remettre 30 après**)
+- [ ] ✅ Aucune échéance tant que la commande n'est pas prête ; aucune mise en « prête » automatique
+- [ ] ✅ Clic réel « Commande prête » → échéance = heure du clic + 30 min, visible sur le pass, à la caisse et dans Live
+- [ ] ✅ Prolongation : seulement après « prête », **motif obligatoire**, +15 min, une seule fois ; la deuxième est refusée
+- [ ] ✅ Échéance dépassée (même navigateur fermé) : commande expirée, stock libéré une fois, paquet « à déballer / remettre en stock » à la préparation, e-mail « échéance »
+- [ ] ✅ Une commande payée n'expire jamais ; un encaissement en cours n'est jamais libéré tout seul
 
-### C bis. Stock LIÉ à la boutique (événement réel ouvert en mode « lié »)
-- [ ] 👁 Choisir une pièce avec **2 unités**. Une invitée la réserve (1) → sur la **fiche de la pièce du site**, la boutique propose encore 1 unité ; sur `/maquettes`, « Retenu » = 1
-- [ ] 👁 Une cliente du site met cette dernière unité au panier et commande **pendant** la réservation → la commande est **refusée** (« plus disponible ») ; la réservation de l'invitée reste valable
-- [ ] 👁 Paiement confirmé à la caisse → le stock affiché sur le **site** baisse de 1 ; `/admin` → journal de stock : ligne « vente privée »
-- [ ] 👁 Laisser expirer une réservation (durée de test) → l'unité redevient disponible **sur le site** et à la soirée
-- [ ] 👁 Remboursement contrôlé + « remettre en stock » → +1 sur le site (ligne « retour vente privée (contrôlé) »)
-- [ ] 👁 Corriger un stock dans `/admin` pendant l'événement → la soirée voit le nouveau chiffre sans rien faire (et la modification d'allocation est refusée dans `/event/admin`)
-- [ ] 👁 Clôture : aucune pièce « à rendre » ; le stock du site est exactement le stock de départ moins les ventes (en ligne + soirée)
+## G. Préparation (appareil dédié)
+- [ ] 👁 « Activer le son » touché une fois ; une nouvelle commande fait un bip (iPhone : mode silencieux désactivé) ; badge « nouvelles »
+- [ ] ✅ « Prendre en charge » par une personne → l'autre reçoit « Déjà prise en charge par… » ; « Rendre la commande » la remet dans la file (journalisé)
+- [ ] ✅ Temps écoulé affiché ; alerte à 10 min puis à 20 min
+- [ ] ✅ Zone de retrait obligatoire → « Commande prête » ; la note de l'équipe (écrite dans Live) est affichée sur la carte
+- [ ] ✅ **Aucun e-mail ni téléphone** visible au rôle préparation ; pas d'accès à la caisse, à l'administration ni à Live (403)
+- [ ] 👁 Couper le Wi-Fi de l'appareil : bandeau rouge ; au retour, la file se met à jour seule
 
-## D. Délais (utiliser une réservation de test ; pour aller vite, l'admin peut régler la durée à 3 min et le rappel à 2 min — **remettre 45 / 35 après**)
+## H. Caisse (téléphone ou tablette)
+- [ ] 👁 « Scanner un pass » : permission caméra demandée (HTTPS) ; scan d'un pass affiché sur un autre écran, sur iPhone **et** Android
+- [ ] 👁 Caméra refusée : message clair + recherche de secours (prénom, nom, référence)
+- [ ] ✅ Scan valide / invalide / expiré / déjà payé / déjà remis ; homonymes distingués
+- [ ] 👁 Encaissement **carte** sur le vrai terminal : montant exact ; « Confirmer le paiement » seulement après acceptation ; idem **TWINT** (réception vue) et **espèces** — le moyen n'est jamais présélectionné
+- [ ] 👁 Double toucher sur « Confirmer le paiement », puis couper le réseau : au retour, **un seul** paiement
+- [ ] ✅ « Confirmer la remise » seulement si payée **et** prête ; le pass passe à « Payée » puis « Remise »
+- [ ] 👁 Facture envoyée : reçue par l'invitée ; confirmation reçue sur les adresses internes
 
-- [ ] ✅ Rappel discret « Vos coups de cœur vous attendent à l'espace Magalaï… » + heure limite, **dans la page ouverte seulement**
-- [ ] ✅ Expiration : texte « Le délai de réservation est arrivé à son terme… », bouton « Vérifier mes coups de cœur » → sélection reconstituée, soumise au stock réel ; stock libéré (admin)
-- [ ] ✅ Expiration **navigateur fermé** (fermer le pass, attendre l'échéance, rouvrir) : le serveur a bien libéré
-- [ ] ✅ Prolongation : une seule fois, +15 min, journalisée ; une deuxième tentative est refusée ; une simple visite ne prolonge rien
-- [ ] ✅ Paquet **prêt** dont la réservation expire → alerte rouge « À déballer / remettre en stock » à la préparation ; impossible à remettre ; « Remettre en stock »
+## I. Messages
+- [ ] 👁 **E-mail réel** (SMTP `info@magalai.ch` configuré) : « en préparation » à la validation, « prête » au clic, « prolongée », « échéance » — reçus sur iPhone et Android, **pas dans les indésirables**, liens qui ouvrent le bon pass (adresse définitive, pas `localhost`)
+- [ ] ✅ Sans SMTP : écrans « E-mail simulé (non reçu) » — **à ne jamais voir le soir de l'événement**
+- [ ] 👁 **WhatsApp assisté** : invitée ayant choisi WhatsApp → « Prévenir sur WhatsApp » → « Ouvrir WhatsApp — message prêt » ouvre WhatsApp sur le téléphone de l'équipe avec le bon numéro et le bon texte ; envoyer ; « Message envoyé »
+- [ ] ✅ « Renvoyer le dernier e-mail » à la caisse et dans Live ; un message n'est jamais envoyé deux fois par erreur
 
-## E. Préparation (appareil dédié)
+## J. MAGALAÏ Live (téléphone de Magali)
+- [ ] 👁 Ajouter Live à l'écran d'accueil de l'iPhone ; ouverture directe sur `/event/live` après connexion
+- [ ] ✅ Refusé aux rôles préparation et caisse
+- [ ] 👁 Pendant toute la répétition : invitées, paniers, commandes et alertes suivent ce qui se passe sur les autres appareils, sans recharger
+- [ ] 👁 **CA encaissé** = total du terminal + TWINT + tiroir-caisse ; la valeur des paniers ouverts n'y est pas ajoutée
+- [ ] ✅ Note pour l'équipe, prolongation avec motif, renvoi d'e-mail ; export CSV des invitées
 
-- [ ] 👁 Son : toucher « Activer le son » ; une nouvelle réservation fait un bip (iPhone : mode silencieux désactivé) ; badge « N nouvelle(s) » et titre de l'onglet
-- [ ] ✅ Carte : prénom, **référence** (grande, pour l'étiquette), articles + SKU + quantités + miniatures, heure limite, priorité « Règle maintenant » / « Profite de la soirée », « Demande d'aide »
-- [ ] ✅ Tri : priorité + échéance ; « Prendre en charge » par une personne → l'autre reçoit « Déjà prise en charge par… » ; zone de retrait obligatoire ; « Paquet prêt » ; la caisse et l'invitée voient « prête » + emplacement
-- [ ] 👁 Couper le Wi-Fi de l'appareil : bandeau rouge ; reconnexion → la file se remet à jour seule
-- [ ] ✅ Le rôle `preparation` ne peut **pas** encaisser ni accéder à l'admin (tenter `/event/staff/caisse` et `/event/admin`)
+## K. Administration
+- [ ] ✅ Annulation (motif obligatoire), remboursement (sans remise en stock automatique), « Remettre en stock » / « Écart constaté »
+- [ ] ✅ Exports CSV (réservations, paiements, stock, journal, invitées) : accents corrects, aucune formule exécutée
+- [ ] ✅ Comptes : création, rôles, désactivation immédiate ; journal d'audit avec l'opérateur de chaque action
+- [ ] 👁 « Effacer la répétition » à la fin : plus aucune invitée, commande ni message de test (Live à zéro)
 
-## F. Caisse (téléphone / tablette)
+## L. Boutique en ligne (TWINT manuel)
+- [ ] ✅ Seul TWINT est proposé ; aucune mention « démonstration » ni « Paiement sécurisé »
+- [ ] 👁 Commande réelle de test sur le site en ligne → page de remerciement avec le numéro TWINT et le numéro de commande ; e-mail reçu
+- [ ] ✅ `/admin` → Commandes → « Paiements TWINT à valider » → « Paiement reçu » (ou « Annuler (remet en stock) »)
 
-- [ ] 👁 « Scanner un pass » : la permission caméra est demandée (HTTPS) ; scan depuis un **autre écran** (le pass de l'invitée) fonctionne sur iPhone **et** Android
-- [ ] 👁 Caméra **refusée** : message clair + recherche de secours ; autorisation rétablie dans les réglages
-- [ ] ✅ Scan : valide, invalide (QR du public, QR étranger), expiré (pas d'encaissement), déjà payé (état affiché, pas de 2ᵉ paiement), déjà remis (pas de 2ᵉ remise), scan répété
-- [ ] ✅ Homonymes : deux « Inès » → liste avec articles / montant / référence ; contrôle du détail avant d'ouvrir
-- [ ] ✅ Non prêt : « En préparation » visible, encaissement possible si valide, **remise impossible**
-- [ ] 👁 Encaissement **carte** : montant exact sur le terminal réel ; seulement après acceptation → coche de vérification → « Confirmer le paiement » ; idem **TWINT** (réception vue) et **espèces**
-- [ ] ✅ Moyen modifié à la caisse (prévu TWINT, payé en espèces) : enregistré tel quel ; référence de transaction facultative ; **aucune donnée de carte demandée**
-- [ ] ✅ Paiement **échoué** : « Paiement échoué / annuler l'encaissement » → retour à « non payée » si encore valide, sinon libérée
-- [ ] 👁 Double toucher sur « Confirmer le paiement » ; couper le réseau **juste après** : rouvrir → état actualisé, **un seul** paiement
-- [ ] ✅ Encaissement en cours **jamais** libéré tout seul ; alerte admin après 10 min
-- [ ] ✅ « Confirmer la remise » uniquement si payé **et** prêt ; étiquette retirée avant remise ; le pass de l'invitée passe à « Payée » puis « Remise », avec « Merci pour votre achat et bienvenue dans l'univers Magalaï. » et le montant réglé
+## M. Sécurité et vie privée
+- [ ] ✅ Sans session : 401 ; mauvais rôle : 403 ; écriture sans l'en-tête interne : 403
+- [ ] 👁 Modifier le jeton dans l'adresse d'un pass → « Nous ne retrouvons pas ce pass »
+- [ ] 👁 Aucun nom, e-mail ni jeton dans les journaux du serveur après la répétition
+- [ ] ✅ 3 appareils de l'équipe connectés : les changements apparaissent partout en moins de 5 s
 
-## G. Administration
-
-- [ ] ✅ Tableau de bord : CA encaissé par moyen = somme des paiements confirmés (comparer au terminal, à TWINT et au tiroir-caisse)
-- [ ] ✅ Annulation (motif obligatoire), prolongation, remboursement (procédure distincte, **sans remise en stock automatique**), « Remettre en stock » / « Écart constaté »
-- [ ] ✅ Exports CSV (réservations, paiements, stock, journal) : ouverture dans Excel/Numbers, accents corrects, pas de formule exécutée
-- [ ] ✅ Journal d'audit : chaque action sensible avec opérateur et heure
-- [ ] ✅ Comptes : création, rôles, désactivation (session fermée aussitôt), mot de passe < 8 caractères refusé
-- [ ] ✅ QR public : aperçu + SVG + PNG (adresse HTTPS saisie à la main)
-
-## H. Sécurité et vie privée
-
-- [ ] ✅ Sans session : toute route équipe répond 401 ; mauvais rôle : 403 ; écriture sans l'en-tête interne : 403
-- [ ] 👁 Un jeton de pass ne permet de voir que **son** pass (essayer de modifier le jeton dans l'URL → « Nous ne retrouvons pas ce pass »)
-- [ ] 👁 Aucune liste de clientes accessible sans connexion ; aucun prénom ni jeton dans les journaux du serveur / du proxy (`grep` des logs après la répétition)
-- [ ] ✅ 3 appareils d'équipe connectés simultanément : les changements apparaissent partout en < 5 s (idéalement instantané)
-
-## I. Hors ligne et secours
-
-- [ ] 👁 Couper la connexion de l'invitée pendant la confirmation : « Nous ne pouvons pas confirmer votre réservation pour le moment. Veuillez réessayer. » — **jamais** de succès affiché ; sélection conservée
+## N. Hors ligne et secours
+- [ ] 👁 Couper la connexion de l'invitée pendant la validation : « Nous ne pouvons pas confirmer votre réservation pour le moment… » — **jamais** de succès affiché ; sélection conservée
 - [ ] 👁 Basculer sur le partage de connexion mobile : tout reprend
-- [ ] 👁 Dérouler la **procédure papier** (README §10) : saisie de secours puis réconciliation du stock
+- [ ] 👁 Dérouler la procédure papier (README §15) puis la saisie de secours
 
-## J. Clôture
-
-- [ ] ✅ Clôture refusée tant qu'un encaissement est en cours ou qu'un remboursement attend son contrôle ; « forcer » annule les réservations actives
-- [ ] ✅ Après clôture : plus de réservation ; stock non vendu rendu à la boutique (**mode réel uniquement** — vérifier sur la répétition que le stock réel est resté identique)
-- [ ] ✅ `npm run event:purge -- --tokens` : les pass ne sont plus lisibles ; `--anonymize 0` : prénoms « Anonyme » (y compris dans le journal)
-- [ ] 👁 Sauvegarde finale de `data/magalai.db` conservée hors du serveur
+## O. Clôture
+- [ ] ✅ Clôture refusée tant qu'un encaissement est en cours ; « forcer » annule les commandes actives ; plus aucune entrée après clôture
+- [ ] ✅ Purge des jetons : pass illisibles ; anonymisation : toutes les coordonnées effacées
+- [ ] 👁 Sauvegarde finale de la base conservée hors du serveur
 
 **Validation de la répétition** : date ______ · appareils ______________________ · terminal ______________ · points en échec ______________________ · décision : ☐ prêt ☐ à corriger

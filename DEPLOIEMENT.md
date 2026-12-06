@@ -11,8 +11,8 @@ Il doit tourner **sur un serveur qui garde ses fichiers** et qui reste allumé (
 | **Vercel seul** | **Non** | Vercel n'a pas de disque persistant : une base SQLite y serait effacée ou dupliquée à chaque instance (documentation Vercel : « SQLite is not supported »). Les commandes et le stock disparaîtraient. |
 | **Vercel en relais devant Infomaniak** | Oui, **facultatif** | Vercel ne fait que transmettre les requêtes à Infomaniak (`deploiement/vercel/vercel.json`) |
 
-**Recommandation** : Infomaniak héberge tout, et le nom de domaine `magalai.ch` pointe directement dessus. N'ajouter Vercel en relais que si vous y tenez : c'est un détour de plus un soir de vente.
-Le temps réel de la caisse retombe de toute façon sur l'interrogation toutes les 4 s si le relais coupe le flux (testé).
+**Décision du 06/12** : Infomaniak fait tourner l'application ; Vercel peut servir de relais **pour la vitrine seulement**. Les pages de la vente privée (`/event`, équipe, Live) doivent pointer **directement** sur Infomaniak — par exemple un sous-domaine `vente.magalai.ch`, ou `www.magalai.ch` si tout est chez Infomaniak (à choisir au branchement du DNS) — pour éviter les coupures du temps réel, de la caméra et des cookies à travers un relais.
+Le temps réel de l'équipe retombe de toute façon sur l'interrogation toutes les 4 s si le flux est coupé (testé).
 
 ## Étapes — Infomaniak
 
@@ -31,7 +31,8 @@ Le temps réel de la caisse retombe de toute façon sur l'interrogation toutes l
    node tools/staff.mjs create prepa1 "Préparation 1" preparation
    ```
    Le mot de passe s'affiche **une seule fois** : le noter. (Aussi possible depuis `/event/admin` → Comptes.)
-9. **E-mails** : `MAIL_MODE=smtp` + `SMTP_*` (boîte info@magalai.ch). Envoyer un test depuis `/admin` → « Alertes & e-mails ».
+9. **E-mails** : `MAIL_MODE=smtp` + `SMTP_*` (boîte info@magalai.ch, `mail.infomaniak.com`, port 465, `SMTP_SECURE=true`) et `EVENT_PUBLIC_URL` = adresse HTTPS de la vente privée (sinon les liens des e-mails pointent vers `localhost`). Envoyer un test depuis `/admin` → « Alertes & e-mails ».
+   **Flux temps réel** : vérifier que `/event/api/staff/stream` n'est pas mis en tampon par le proxy (les changements doivent apparaître en moins d'une seconde sur un 2ᵉ appareil de l'équipe).
 10. **Sauvegarde** : copier chaque soir `data/magalai.db` (et `data/magalai.db-wal` s'il existe) hors du serveur. Avant le 11 décembre : une sauvegarde le matin, une juste avant l'ouverture.
 
 ## Étapes — Vercel (seulement si relais)
@@ -41,19 +42,21 @@ Le temps réel de la caisse retombe de toute façon sur l'interrogation toutes l
 3. Dans Infomaniak, ajouter `TRUST_PROXY=1` (déjà dans l'exemple) : sinon toutes les visiteuses ont la même adresse et les limites anti-abus bloquent tout le monde ensemble.
 4. Le domaine `magalai.ch` pointe alors sur Vercel, qui relaie.
 
-## Les 4 interfaces
+## Les 5 interfaces (cahier des charges v1.0 — détail dans `README-EVENEMENT.md`)
 
 | Interface | Adresse | Qui |
 |---|---|---|
-| Site principal | `/` | Tout le monde. Le bouton **Vente privée** est toujours visible → `/event` |
-| Vente privée (invitées) | `/event` (QR imprimé) | Invitées : choisissent leurs pièces par prénom, obtiennent un pass |
-| Personnel (commandes) | `/event/staff` → `/event/staff/preparation` et `/event/staff/caisse` | Préparation et caisse (un compte par personne) |
-| Vue d'ensemble | `/event/admin` → onglet **Vue d'ensemble** | Vous : commandes de la vente privée + **commandes du site** + stock, alertes, CA. Corrections de stock et statuts des commandes du site : `/admin` |
+| A. Boutique | `/` | Tout le monde ; commande en ligne en TWINT manuel. Le bouton **Vente privée** mène à la porte d'entrée |
+| B. Administration | `/admin` (boutique) · `/event/admin` (vente privée, QR, comptes, exports) | Vous |
+| C. Équipe | `/event/staff` → préparation et caisse | Un compte par personne |
+| D. Vente privée | `/event/<slug>` (QR imprimé) → porte d'entrée : prénom, nom, e-mail **obligatoires** | Invitées |
+| E. MAGALAÏ Live | `/event/live` | Vous (rôle administration) |
 
 ## Avant le 11 décembre (à faire par vous — je ne peux pas l'inventer)
 
-- [ ] **Stock, prix et photos définitifs** : dans le catalogue de départ, 55 pièces sur 57 sont encore marquées « provisoire », 9 n'ont pas de prix et 13 sont inactives. Les corriger dans `/admin` (onglet Pièces). Tant qu'une pièce est provisoire, sa photo est masquée en mode réel (« Photo à venir »).
+- [ ] **Photos** : les 57 pièces du catalogue de départ (49 en vente) sont marquées « provisoire » → photo masquée en mode réel (« Photo à venir »). Cocher la planche `docs/verification-photos.html` ; le marqueur sera retiré sur les pièces confirmées. Nayla n'a aucune photo.
+- [ ] **Stock compté** (49 pièces en vente, 187 unités au catalogue de départ) et prix des 5 pièces masquées si elles doivent être vendues (Mystère, Cléopatre et Nefertiti, Kimia, Malaïka, Rose) — dans `/admin` → Pièces.
 - [ ] **Adresse, n° IDE et TVA** de la facture (`INVOICE_*` dans `.env`).
 - [ ] **Adresse HTTPS définitive du QR** (`EVENT_PUBLIC_URL`, puis imprimer le QR depuis `/event/admin`).
-- [ ] **Répétition générale sur le vrai serveur** avec 2 téléphones + la caisse (checklist `RECETTE-EVENEMENT.md`) : jamais testé sur de vrais iPhone / Android ni avec un vrai terminal de paiement.
+- [ ] **Répétition générale sur le vrai serveur** jeudi 10 avec 2 téléphones, la caisse, Live et le vrai terminal (checklist `RECETTE-EVENEMENT.md`) : jamais testé sur de vrais iPhone / Android ni avec un vrai terminal de paiement. Déroulé de la soirée : `docs/runbook-evenement.md`.
 - [ ] Ouvrir l'événement réel **après** la répétition : `/event/admin` → Événement.

@@ -1,209 +1,190 @@
-# MAGALAÏ — Vente privée du vendredi 11 décembre 2026 (module `/event`)
+# MAGALAÏ — Plateforme de la vente privée (cahier des charges v1.0 du 06/12/2026)
 
-Salle Faguillon, Cologny · fuseau Europe/Zurich · CHF · ~40 invitées · **aucun paiement en ligne : tout se règle physiquement à l'espace Magalaï**
-(carte, TWINT ou espèces). Le site réserve, prépare, encaisse *manuellement confirmé* et remet — il ne prélève jamais rien.
+Vendredi 11 décembre 2026, 20 h · Salle Faguillon, Cologny · fuseau Europe/Zurich · CHF · environ 40 invitées.
+**Aucun paiement en ligne pendant la soirée** : tout se règle sur place (carte, TWINT ou espèces) et la caisse confirme à la main. Le site réserve, prépare, encaisse *après confirmation manuelle* et remet : il ne prélève jamais rien.
 
-> **État honnête du projet** (détail §14) : tout ce qui est décrit ici est implémenté et testé automatiquement, y compris dans un vrai Chrome
-> (format téléphone, caméra factice). **Rien n'a été testé** sur un vrai iPhone / Android, avec un vrai terminal de paiement, un vrai SMTP,
-> ni sur l'hébergement de production (qui n'est pas encore choisi). Voir la checklist `RECETTE-EVENEMENT.md`.
+> **État honnête** (détail §18) : tout ce qui est décrit ici est implémenté et vérifié par **168 tests automatiques** et par des contrôles dans un vrai Chrome au format téléphone (390 px).
+> **Rien n'a encore été testé** sur un vrai iPhone ou Android, avec le vrai terminal de paiement, avec la vraie boîte `info@magalai.ch` (SMTP), sur l'hébergement Infomaniak, ni avec 40 invitées en même temps sur le Wi-Fi de la salle. → `RECETTE-EVENEMENT.md` (répétition de jeudi) et `docs/runbook-evenement.md` (la soirée).
 
 ---
 
-## 1. Parcours en bref
+## 1. Les cinq interfaces
 
-| Qui | Où | Ce qu'elle / il fait |
+| | Interface | Adresse | Qui | Accès |
+|---|---|---|---|---|
+| **A** | Boutique | `/`, `/boutique`, `/produit/…`, `/commande`, `/merci` | public | libre ; commande en ligne en **TWINT manuel** (§11bis) |
+| **B** | Administration | `/admin` (boutique) · `/event/admin` (vente privée) | Magali | `/admin` : mot de passe de la boutique · `/event/admin` : **compte nominatif**, rôle `administration` |
+| **C** | Équipe | `/event/staff` (alias `/staff`), `/event/staff/preparation`, `/event/staff/caisse` | équipe | compte nominatif, rôle `preparation` et/ou `caisse` |
+| **D** | Vente privée | `/event/<slug>` (le QR) ou `/event` → porte d'entrée ; `/event/boutique` ; `/event/selection` ; `/event/pass#jeton` | invitées | **identification obligatoire** (prénom, nom, e-mail) avant tout catalogue |
+| **E** | MAGALAÏ Live | `/event/live` (alias `/live`) | Magali | rôle `administration` uniquement |
+
+Les liens privés (équipe, administration, Live) n'apparaissent nulle part sur le site public. Le bouton « Vente privée » du site mène à la porte d'entrée, qui exige l'identification.
+
+## 2. Parcours de l'invitée (D)
+
+1. **Porte d'entrée** (`/event/<slug>`) : « Bienvenue à notre vente privée » — prénom, nom, e-mail, avec la notice de confidentialité. Le serveur ouvre une **session** (cookie `mgguest` : HttpOnly, SameSite=Lax, chemin `/event`, `Secure` en production, 18 h ; seul son SHA-256 est en base). Sans session : pages redirigées vers la porte, catalogue / disponibilités / sélection refusés (401). L'identité est **déclarative** (e-mail non vérifié) ; deux invitées homonymes ont deux sessions distinctes.
+2. **Boutique** (`/event/boutique`) : recherche par le prénom de la création (insensible à la casse et aux accents), « Ajouter à ma sélection ». La sélection est **tenue par le serveur** (survit au rechargement, visible dans Live) et **ne bloque aucun stock**.
+3. **Sélection** (`/event/selection`) : téléphone, case « Ce numéro est aussi mon numéro WhatsApp » (sinon numéro WhatsApp), « Comment souhaitez-vous être prévenue… » (e-mail ou WhatsApp). « Valider ma sélection » = **réservation tout-ou-rien** dans une transaction, idempotente (double toucher = une seule commande). Une pièce manquante → refus complet, sélection conservée, « Ajuster ma sélection ».
+4. **Pass** (`/event/pass#jeton`) : numéro `R-012`, QR individuel, état en direct (en préparation → prête + heure limite → payée → remise).
+
+## 3. Règles de délai (§5 du cahier) — réglables dans `/event/admin` → Événement
+
+| Étape | Règle | Réglage (défaut) |
 |---|---|---|
-| Invitée | `/event` (QR public imprimé) | Retrouve une création **par son prénom** (insensible casse/accents), l'ajoute à sa sélection (rien n'est bloqué), puis `/event/selection` : prénom seul, moment (régler maintenant / profiter de la soirée / accompagnement), moyen de paiement prévu → **réservation atomique de 45 min** → `/event/pass` (pass nominatif, QR individuel, état en direct) |
-| Préparation | `/event/staff/preparation` | File en temps réel (son activable, badge « nouvelles »), « Prendre en charge » → zone de retrait → « Paquet prêt » ; « Remettre en stock » si le paquet prêt expire |
-| Caisse | `/event/staff/caisse` | « Scanner un pass » (caméra HTTPS) ou recherche de secours → « Commencer l'encaissement » → vérification réelle (terminal / TWINT / espèces) → « Confirmer le paiement » → « Confirmer la remise » |
-| Administration | `/event/admin` | Événement, allocation du stock, réservations, annulations, prolongations, remboursements, CA par moyen, exports CSV, journal d'audit, comptes, QR public, vente de secours |
-| Équipe | `/event/staff` | Connexion unique, puis accès aux écrans selon le rôle |
+| Validation | commande « en préparation », visible tout de suite par l'équipe ; **aucune échéance** tant qu'elle n'est pas prête | — |
+| Préparation longue | alerte « attention », puis « intervention » | `prep_alert_minutes` (10), `prep_max_minutes` (20) |
+| **Clic réel « Commande prête »** (zone de retrait obligatoire) | échéance = heure du clic + délai de retrait ; e-mail automatique « prête » ; bouton WhatsApp pour l'équipe | `pickup_minutes` (**30**) |
+| Prolongation | **une fois**, seulement après « prête », **motif obligatoire**, journalisée, e-mail « prolongée » | `extension_minutes` (15), `max_extensions` (1) |
+| Paiement | une commande payée **n'expire jamais** ; un encaissement en cours n'est **jamais** libéré automatiquement | alerte d'encaissement long (10) |
+| Échéance dépassée | réservation expirée, stock libéré **une seule fois**, e-mail « échéance », paquet « à déballer / remettre en stock » ; l'invitée peut refaire une sélection (rien n'est recréé sans elle) | — |
+| Panier sans activité | « inactif » dans Live (jamais « abandonné », jamais de relance) | `cart_inactive_minutes` (15) |
+| Échéance proche | alerte dans Live | `expiry_warn_minutes` (5) |
 
-États **séparés** (jamais confondus) : réservation `active / expired / cancelled / consumed` · préparation `pending / preparing / ready / return_required / returned` ·
-paiement `unpaid / in_progress / paid / failed / refunded` · remise `pending / handed_over`.
+Le temps restant affiché est informatif : l'échéance est celle du serveur, contrôlée toutes les 15 s et à chaque action, même navigateur fermé.
 
-## 2. Audit du dépôt et plan d'intégration (succinct)
+## 4. Équipe (C)
 
-- **Existant réutilisé** : serveur Node sans dépendance (`node:http`, `node:sqlite`), catalogue + collections + prénoms Brown Sugar (SVG), jetons de design, polices, e-mail « plus en stock », tests `node:test`.
-  Le site a déjà un **backend transactionnel** (SQLite, `BEGIN IMMEDIATE`) : aucune migration vers Supabase/PostgreSQL n'est nécessaire.
-  *(GitHub Pages / hébergement statique seul ne conviennent pas : pas de stock partagé sécurisé.)*
-- **Stock : LIÉ à la boutique (par défaut pour un événement réel).** Une seule source de vérité : `produits.stock`. Les réservations de la soirée (45 min) *retiennent* des unités des deux côtés,
-  un paiement enregistré à la caisse *baisse* le stock de la boutique (journalisé dans `mouvements_stock`), et une commande en ligne réduit aussitôt ce que la soirée peut proposer (§7bis).
-  L'ancienne méthode, l'**allocation explicite** (les unités allouées quittent la boutique et vivent dans `event_inventory`), reste disponible en option pour un événement réel (brouillon uniquement).
-  En **répétition**, l'allocation est une copie : **le stock réel n'est jamais touché**, quel que soit le réglage.
-- **Nouveau** : migrations versionnées (`server/migrations/001-evenement.sql`, table `schema_migrations`), `server/event/{domain,auth,api,qr}.mjs`, 7 pages privées `public/event/…`,
-  modules `public/assets/js/event/…`, feuilles `event.css` / `event-staff.css`, outils `tools/…`, 3 fichiers de tests.
-- **Modifié** (existant) : `server/server.mjs` (routes `/event`, en-têtes de sécurité, tâche d'expiration), `server/db.mjs` (migrations, délai d'attente SQLite), `server/seo.mjs` (`Disallow: /event`), `package.json`, `.env.example`.
+- **Préparation** : file en temps réel (son activable, badge « nouvelles ») ; « Prendre en charge » atomique (une seule personne) ; temps écoulé avec alertes à 10 et 20 min ; « Rendre la commande » (la personne qui l'a prise, ou l'administration — journalisé) ; zone de retrait → « Commande prête » ; « Prévenir sur WhatsApp » ; note de l'équipe affichée. **Ne voit ni e-mail ni téléphone** (masqués par le serveur, pas seulement à l'écran).
+- **Caisse** : « Scanner un pass » (caméra, HTTPS) ou recherche de secours (prénom, nom, référence, homonymes distingués) ; moyen de paiement **jamais présélectionné** ; « Confirmer le paiement » après vérification réelle ; facture ; « Confirmer la remise » seulement si payée **et** prête ; compte à rebours ; prolongation avec motif ; « Renvoyer le dernier e-mail » ; WhatsApp ; note.
 
-## 3. Installation et lancement
+## 5. MAGALAÏ Live (E)
+
+Cockpit mobile de la fondatrice, utilisable d'une main, installable sur l'écran d'accueil de l'iPhone. Onglets **Ma soirée · Invitées · Paniers · Commandes · Alertes · Stats**, un seul instantané calculé par le serveur (`server/event/live.mjs`), rafraîchi en direct.
+
+- **CA encaissé** = paiements confirmés uniquement (remboursements déduits et affichés à part) ; la valeur des paniers ouverts est affichée **séparément** et n'est jamais comptée dans le CA.
+- **Conversion** = invitées ayant payé ÷ invitées identifiées, dénominateur écrit en clair. **Panier moyen** = CA ÷ commandes payées.
+- Invitées nominatives (e-mails masqués, `p••••@example.com`), statut déduit ; paniers ouverts avec disponibilités ; commandes avec échéance, messages, note.
+- Alertes : préparation > 10 / 20 min, échéance < 5 min, WhatsApp « prête » pas encore envoyé, échec d'envoi, encaissement long, paquet à déballer, pièce épuisée encore dans des paniers, file longue.
+- Stats : CA par collection, modèles sélectionnés / réservés / vendus, délais moyens, moyens de paiement ; export CSV des invitées (e-mail complet).
+- Actions (journalisées) : prolonger (motif), note pour l'équipe, renvoyer l'e-mail. **Aucune** modification de panier, **aucune** relance automatique.
+
+## 6. Messages aux invitées
+
+- **E-mails automatiques** depuis `info@magalai.ch` : `created` (« en préparation »), `ready` (« prête », heure limite), `extended`, `expired`. Une file `notifications` (dédupliquée, tentatives limitées) les transmet à la file d'envoi `emails`. Facture à la caisse ; confirmation de commande aux adresses de `EVENT_NOTIFY_EMAILS`.
+- **Sans SMTP** (`MAIL_MODE=outbox`) : les e-mails sont rangés dans `outbox/` et les écrans affichent « E-mail simulé (non reçu) ». **Rien n'est envoyé** tant que la boîte n'est pas configurée.
+- **WhatsApp assisté** (si l'invitée l'a choisi) : « Prévenir sur WhatsApp » génère, **au moment du clic**, un lien `wa.me` avec le message prêt, qui s'ouvre sur le téléphone de l'équipe ; l'équipe marque « Message envoyé » ou « Envoi impossible ». Journalisé **sans** le numéro. Pas d'API WhatsApp officielle (phase 2, validation Meta).
+- **Liens des e-mails** : `EVENT_PUBLIC_URL` ou `PUBLIC_URL` — **à définir en production**, sinon les liens pointent vers `localhost`.
+
+## 7. Architecture
+
+- **Un seul processus Node** (≥ 22.13, aucune dépendance npm : `node:http`, `node:sqlite`) et **une seule base SQLite** (WAL, transactions `BEGIN IMMEDIATE`) pour les cinq interfaces. **Une seule implémentation des règles** : `server/event/domain.mjs`.
+- Fichiers : `server/event/{domain,guest,api,auth,notify,live,qr}.mjs` · migrations `server/migrations/001…004` (additives, appliquées au démarrage) · pages `public/event/*.html`, `public/event/staff/*.html` · scripts `public/assets/js/event/*.js` · styles `event.css`, `event-staff.css`, `event-live.css`.
+- **Temps réel** : flux SSE `/event/api/staff/stream` (type + identifiant, **jamais de donnée personnelle**) → chaque écran recharge son instantané, filtré selon le rôle ; repli automatique par interrogation (4 s). Invitées : disponibilités toutes les 15 s, pass toutes les 5 s.
+- **Droits, contrôlés côté serveur à chaque appel** :
+
+| | Invitée (session) | Préparation | Caisse | Administration |
+|---|---|---|---|---|
+| Catalogue, sa sélection, son pass | ✔ (les siens seulement) | — | — | — |
+| File, prise en charge, « prête », rendre | — | ✔ (sans e-mail ni téléphone) | voir la file | ✔ |
+| Encaisser, remettre, prolonger, renvoyer, note | — | — | ✔ | ✔ |
+| WhatsApp assisté | — | ✔ | ✔ | ✔ |
+| `/event/admin`, Live, exports, comptes | — | 403 | 403 | ✔ |
+
+- **API** (préfixe `/event/api/`) : `guest/*`, `catalogue`, `availability`, `reservations`, `pass` (invitée) · `staff/*` (équipe, selon le rôle) · `admin/*` et `live/*` (administration). Toute écriture exige l'en-tête interne `X-MG-Guest: 1` ou `X-MG-Staff: 1` (anti-CSRF). Limites de débit adaptées à une connexion partagée.
+
+## 8. Installation et lancement (poste de développement)
 
 ```bash
-node --version            # ≥ 22.13 requis (SQLite intégré) — aucune dépendance npm
-cp .env.example .env      # puis éditer (voir §4)
-npm start                 # http://localhost:8800   (ou double-clic sur lancer.command)
+node --version            # ≥ 22.13
+cp .env.example .env      # puis éditer (§9)
+npm start                 # http://localhost:8800
+npm run event:demo        # répétition locale : 3 comptes de test (mots de passe affichés une fois) + événement de répétition ouvert
 ```
 
-**Répétition générale en local** (jamais en production) :
+La caméra n'est autorisée qu'en **HTTPS** (ou `localhost`) : pour scanner depuis un téléphone, il faut le vrai déploiement ou un tunnel HTTPS. Sans HTTPS, la caisse le dit clairement et la recherche de secours reste disponible.
+
+## 9. Variables d'environnement (`.env` du serveur — jamais dans Git)
+
+| Variable | Rôle |
+|---|---|
+| `NODE_ENV=production` | cookies `Secure`, HSTS ; le serveur **refuse de démarrer** avec `ADMIN_PASSWORD` ou `SESSION_SECRET` de démonstration, ou avec `PAYMENT_MODE=demo` |
+| `SESSION_SECRET` | phrase longue et secrète : signe les sessions et dérive les jetons des pass. **Ne pas la changer pendant la soirée** |
+| `ADMIN_PASSWORD` | mot de passe de `/admin` (boutique) |
+| `PUBLIC_URL`, `EVENT_PUBLIC_URL` | adresse du site ; liens des e-mails de la soirée |
+| `DB_FILE` | base SQLite — **à sauvegarder** (§14) |
+| `PAYMENT_MODE=twint-manuel`, `TWINT_NUMBER` | boutique en ligne (§11bis) |
+| `MAIL_MODE`, `MAIL_FROM`, `SMTP_HOST/PORT/SECURE/USER/PASS`, `OWNER_EMAIL` | e-mails (SMTP Infomaniak, port 465 SSL) |
+| `EVENT_NOTIFY_EMAILS`, `INVOICE_NAME/ADDRESS/IDE/TVA` | confirmation interne et en-tête de facture (adresse, IDE, TVA **à compléter**, jamais inventés) |
+| `EVENT_ENABLED` (1), `EVENT_PROVISIONAL_IMAGES` (auto), `EVENT_EXPIRY_INTERVAL_SECONDS` (15) | module, photos provisoires (§13), tâche d'expiration |
+| `TRUST_PROXY=1` | seulement si un relais (Vercel) est devant la vitrine |
+| `HUB_ENABLED` | page `/maquettes` (suivi du stock) : laisser fermée en production |
+
+## 10. Déploiement
+
+Voir **`DEPLOIEMENT.md`** (Infomaniak). Exigences : un seul processus Node en service continu, disque persistant pour `data/`, HTTPS, **flux SSE non mis en tampon** (nginx : `proxy_buffering off; proxy_read_timeout 1h;` sur `/event/api/staff/stream` ; sinon repli à 4 s). Les pages `/event` doivent pointer **directement** sur le serveur Infomaniak (pas à travers Vercel). Vérifier ensuite : `/healthz` → 200 ; `curl -I https://…/event` → `X-Robots-Tag: noindex`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`. **Aucune mise en ligne sans l'accord de Magali.**
+
+## 11. Comptes du personnel
+
+Rôles `preparation`, `caisse`, `administration` (tous les droits ; cumul possible). Un compte **par personne** : le journal d'audit enregistre qui fait quoi.
 
 ```bash
-npm run event:demo        # crée 3 comptes de test (mots de passe aléatoires affichés une fois) + une répétition ouverte
-# puis ouvrir http://localhost:8800/event  (téléphone sur le même Wi-Fi : HOST=0.0.0.0 npm start)
-```
-
-La caméra du navigateur n'est autorisée qu'en **HTTPS** (ou `localhost`). Pour tester le scan depuis un téléphone sur le réseau local, il faut donc HTTPS
-(tunnel type `cloudflared`/`ngrok`, ou le déploiement réel) ; sans HTTPS, la caisse affiche un message clair et la recherche de secours reste disponible.
-
-## 4. Variables d'environnement (`.env`)
-
-| Variable | Défaut | Rôle |
-|---|---|---|
-| `NODE_ENV` | `development` | `production` en ligne : cookies `Secure`, HSTS, refus de démarrer avec un secret par défaut |
-| `SESSION_SECRET` | *(dév. seulement)* | **Obligatoire en production** (phrase longue et secrète). Signe les sessions du personnel et dérive les jetons des pass. **Ne pas le changer pendant l'événement** (déconnecte l'équipe et casse la relecture d'une réservation rejouée) |
-| `PUBLIC_URL` | `https://www.magalai.ch` | Adresse du site (liens, SEO) |
-| `DB_FILE` | `data/magalai.db` | Base SQLite — **à sauvegarder** (§10) |
-| `EVENT_ENABLED` | `1` | `0` : toutes les routes `/event` répondent 404 |
-| `EVENT_PUBLIC_URL` | *(vide)* | Adresse HTTPS **définitive** du QR public. Volontairement vide : elle n'est pas connue et n'est pas inventée |
-| `EVENT_PROVISIONAL_IMAGES` | `auto` | `auto` : photos provisoires **masquées** en mode réel (« Photo à venir »), visibles en répétition · `show` · `hide`. Garantit « pas d'images fictives pour les produits réels » |
-| `EVENT_EXPIRY_INTERVAL_SECONDS` | `15` | Fréquence de la tâche d'expiration côté serveur (min. 5). Chaque réservation / encaissement / lecture de pass recontrôle aussi les échéances |
-| `OWNER_EMAIL`, `MAIL_MODE`, `SMTP_*` | voir `.env.example` | E-mail « plus en stock » (la boîte `info@magalai.ch` n'est pas encore active → mode `outbox`) |
-
-Réglages **de l'événement** (dans `/event/admin` → Événement, pas dans `.env`) : durée de réservation (45 min, validée), rappel (35 min), prolongation (15 min, 1 fois), alerte d'encaissement long (10 min),
-zones de retrait, option « accompagnement ». Les 45 min sont une décision validée ; le reste est une proposition modifiable.
-
-## 5. Déploiement
-
-Exigences : **un seul processus Node** (le temps réel SSE et la tâche d'expiration sont en mémoire), **disque persistant** pour `data/`, **HTTPS** (caméra, cookies `Secure`).
-
-1. Hébergement adapté : un VPS ou un hébergement Node avec volume persistant (p. ex. serveur Infomaniak/Hetzner, Fly.io ou Render avec disque). **Non adapté** : GitHub Pages, fonctions serverless sans disque persistant (Vercel seul), hébergement mutualisé sans Node ≥ 22.13.
-2. Copier le dossier, `cp .env.example .env`, renseigner `NODE_ENV=production`, `SESSION_SECRET`, `PUBLIC_URL`, (SMTP si la boîte existe).
-3. Lancer en service : `systemd` (`ExecStart=/usr/bin/node server/server.mjs`, `Restart=always`) ou `pm2 start server/server.mjs`.
-4. Reverse proxy HTTPS (Caddy ou nginx). **Désactiver la mise en tampon pour le flux temps réel** : nginx `location /event/api/staff/stream { proxy_buffering off; proxy_read_timeout 1h; }` (Caddy : `flush_interval -1`). Sans cela, les écrans retombent automatiquement sur l'interrogation toutes les 4 s (fonctionne, moins réactif).
-5. Vérifier : `curl -I https://…/event` → `X-Robots-Tag: noindex`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`.
-6. Les migrations s'appliquent seules au démarrage (`schema_migrations`). Mise à jour : sauvegarder la base, remplacer les fichiers, redémarrer.
-
-## 6. Comptes du personnel
-
-Rôles : `preparation`, `caisse`, `administration` (l'administration a tous les droits ; un compte peut cumuler des rôles). **Les contrôles sont faits côté serveur** à chaque appel d'API.
-
-```bash
-npm run staff -- create magali "Magali" administration          # mot de passe aléatoire affiché une seule fois
-npm run staff -- create ines "Inès" caisse "mot-de-passe-long"
+npm run staff -- create magali "Magali" administration     # mot de passe aléatoire affiché une seule fois
+npm run staff -- create ines "Inès" caisse
 npm run staff -- create jean "Jean" preparation
-npm run staff -- list
-npm run staff -- password ines            # nouveau mot de passe (ferme les sessions ouvertes, lève un verrou)
-npm run staff -- disable ines             # ou : enable ines
+npm run staff -- list · password <nom> · disable <nom> · enable <nom>
 ```
 
-Un compte par personne (le journal d'audit enregistre l'opérateur de chaque action). Mots de passe hachés (scrypt), sessions de 12 h révocables, verrou de 5 min après 5 échecs, en-tête anti-CSRF sur toute écriture.
-Les comptes se gèrent aussi dans `/event/admin` → Comptes.
+Mots de passe hachés (scrypt), sessions de 12 h révocables, verrou de 5 min après 5 échecs. Les comptes se gèrent aussi dans `/event/admin` → Comptes.
 
-## 7. Stock : import et synchronisation
+## 11bis. Boutique en ligne : TWINT manuel
 
-- **Source de vérité de la boutique** : `/admin` (existant) — fixer les stocks réels **avant l'ouverture**. Les `SKU` sont les références stables `MG-001…` (index unique).
-- **Choix du mode** (`/event/admin` → Événement → « Stock de l'événement », *brouillon d'un événement réel* seulement) : **lié** (recommandé, par défaut) ou **allocation explicite**.
-- **Stock lié — ouverture** : rien à allouer ; « Ouvrir l'événement » suffit. Le tableau « Stock » de l'administration montre, par création : stock de la boutique, retenu (réservations), vendu en soirée, disponible.
-- **Stock lié — pendant** : pour corriger un stock, on passe par `/admin` de la boutique (la correction vaut aussitôt pour la soirée). La modification d'allocation est refusée (`shared_stock`) : elle n'a pas de sens.
-- **Stock lié — clôture** : rien à rendre (le stock n'a jamais quitté la boutique) ; les réservations encore actives doivent être résolues, ou la clôture « forcée » les annule. Si une pièce tombe à zéro, l'e-mail « plus en stock » part vers `info@magalai.ch` (mode réel).
-- **Allocation explicite (option)** : saisir l'allocation par création à l'ouverture ; ces unités quittent le stock de la boutique, se corrigent pendant l'événement (jamais sous « vendues + réservées »), et le non-vendu retourne au stock à la clôture (`returned_to_web`, journalisé).
-- Aucune synchronisation avec un système externe n'existe : la boutique et la soirée sont **le même programme et la même base**.
+Hors mode démonstration, le serveur n'accepte que **TWINT** (« démo », carte simulée et facture → refus 422, stock intact). La commande reste **« en attente de paiement »**, pièces retenues, jusqu'à validation dans `/admin` → Commandes → **« Paiements TWINT à valider »** (« Paiement reçu » ou « Annuler (remet en stock) »). La page de remerciement affiche le numéro TWINT et le numéro de commande à indiquer. La version sans serveur (GitHub Pages) n'enregistre **aucune** commande : elle renvoie vers info@magalai.ch.
 
-## 7bis. Stock lié : les règles exactes
+## 12. Stock : une seule vérité
 
-| Action | Effet sur `produits.stock` | Ce que voit la boutique | Ce que voit la soirée |
-|---|---|---|---|
-| Invitée réserve (45 min) | inchangé | disponible = stock − retenu | disponible = stock − retenu |
-| Réservation expire / annulée | inchangé | l'unité redevient vendable | idem |
-| Paiement confirmé à la caisse | −1 par pièce, trace « vente privée » | stock réel en moins | « vendu » +1, retenu −1 |
-| Remboursement contrôlé et pièce remise en stock | +1, trace « retour vente privée (contrôlé) » | stock en plus | « vendu » −1 |
-| Vente de secours saisie par l'admin | −1, trace « vente privée (saisie de secours) » | stock réel en moins | « vendu » +1 |
-| Commande en ligne | −qté (comme d'habitude) | — | disponible recalculé aussitôt |
-| Commande en ligne alors que la dernière unité est retenue | **refusée** (409 « plus disponible ») | message habituel de rupture | la réservation reste valable |
+- **Stock lié** (par défaut pour un événement réel) : `produits.stock` est le stock physique, partagé par la boutique et la soirée. Disponible = stock − pièces retenues par les réservations actives de la soirée. Une commande en ligne baisse le stock dès sa création, même en attente de paiement TWINT ; l'annuler le rend.
+- Un panier ne réserve rien ; **la validation réserve** ; **le paiement consomme** (le stock baisse une seule fois, trace « vente privée ») ; expiration ou annulation **libère** (tâche « remettre en stock » si le paquet était prêt).
+- Une commande en ligne et une réservation de la soirée **ne peuvent pas** prendre la même dernière paire : même transaction, un seul gagnant (testé avec des requêtes simultanées).
+- **Répétition** : travaille sur une copie ; le stock réel n'est jamais touché. « Effacer la répétition » supprime réservations, paiements, sessions, paniers et messages de test.
+- **Allocation explicite** (option, brouillon d'un événement réel) : les unités allouées quittent la boutique et le non-vendu revient à la clôture.
+- Correction de stock pendant la soirée : dans `/admin` de la boutique (valable aussitôt pour la soirée).
 
-- **Invariant testé** : `stock de départ − ventes en ligne − ventes en soirée = stock courant`, sur 300 opérations mélangées, sans jamais passer sous zéro (`tests/event-stock-lie.test.mjs`).
-- **Répétition** : travaille sur une copie du stock (mode isolé) ; elle n'écrit jamais dans `produits.stock`.
-- **Suivre en direct** : la page `/maquettes` affiche, par pièce, stock / retenu / vendu / disponible côté site et côté soirée (rafraîchi toutes les 4 s ; chiffres seulement, aucune donnée de personne). Elle n'existe qu'en développement ou avec `HUB_ENABLED=1`.
-- **Démonstration en local** : `npm start` · créer un compte admin (`npm run staff -- create …`) · `/event/admin` → « Ouvrir l'événement » (mode réel, stock lié) · réserver une pièce depuis `/event` · observer `/maquettes` et la fiche de la pièce sur `/produit/…`. Pour un essai sans toucher au stock : `npm run event:demo` (répétition, isolée).
+## 13. Photos « provisoires »
 
-## 8. QR code public
+Toutes les pièces sont aujourd'hui marquées `provisoire` : en mode réel, leur photo est **masquée** (« Photo à venir ») pour ne jamais montrer une image qui ne correspond pas à la pièce. Planche à cocher : `docs/verification-photos.html` (régénérée par `npm run photos:planche`). Le marqueur n'est retiré que sur les pièces confirmées par Magali.
 
-Le QR public ouvre `/event` (URL stable). **L'adresse définitive n'est pas connue : rien n'est inventé.** Une fois le domaine choisi :
+## 14. QR code public
+
+Le QR mène à la porte d'entrée de l'événement : **`https://<adresse définitive>/event/<slug>`**. L'adresse définitive n'est pas encore connue : **rien n'est inventé**. `/event/admin` → Outils affiche l'adresse attendue, avertit si l'adresse saisie ne mène pas à la porte d'entrée, et produit l'aperçu, le SVG et le PNG (≥ 2400 px, correction Q, décodés par un lecteur indépendant). Ou : `npm run event:qr -- https://…/event/<slug> ./qr`.
+**Avant impression** : scanner l'épreuve avec un iPhone et un Android ; noir sur blanc, ≥ 3 cm, marge blanche conservée.
+Le QR **individuel** du pass encode `https://…/event/pass#<jeton>` (256 bits, dans le fragment : jamais envoyé au serveur par une simple navigation ; aucune donnée personnelle dans le QR).
+
+## 15. Procédure de secours
+
+- **Sauvegarde** : `sqlite3 data/magalai.db ".backup 'sauvegarde-$(date +%H%M).db'"` toutes les 30 min pendant la soirée, plus une copie hors du serveur en fin de soirée.
+- **Connexion coupée** : bandeau explicite ; **aucune réservation ni aucun paiement n'est confirmé sans réponse du serveur** ; la caisse n'enregistre rien hors ligne. Basculer sur le partage de connexion mobile ; si la coupure dure : papier.
+- **Mode papier** : feuilles numérotées (prénom, créations, montant, moyen, heure, initiales) ; **une seule personne** tient le stock ; au retour du numérique, `/event/admin` → Outils → « Vente de secours (papier) », avec le n° de feuille.
+- **Encaissement incertain** : rouvrir la commande à la caisse ; un nouvel essai réutilise la même clé d'idempotence et **ne peut pas** créer un second paiement.
+- **Serveur redémarré** : sessions de l'équipe et des invitées conservées (en base) ; les écrans se reconnectent seuls.
+
+## 16. Clôture et données personnelles
+
+1. Traiter les commandes actives (ou « forcer » : elles sont annulées). La clôture est **refusée** s'il reste un encaissement en cours ou un remboursement non contrôlé.
+2. `/event/admin` → Événement → « Clôturer ». Exporter les CSV utiles (réservations, paiements, stock, journal, invitées) en lieu sûr.
+3. **Données collectées** : prénom, nom, e-mail déclaré, téléphone (et WhatsApp si différent), sélections, commandes. Elles servent uniquement à la soirée (notice affichée à la porte d'entrée).
+4. **Après la soirée** : `npm run event:purge -- --tokens` (les pass deviennent illisibles), puis, selon la durée de conservation décidée, `npm run event:purge -- --anonymize <jours>` : prénom → « Anonyme » ; nom, e-mail, téléphone, WhatsApp, notes, sessions et e-mails de la soirée **effacés** ; montants et pièces conservés. Les e-mails rangés dans `outbox/` (mode sans SMTP uniquement) sont à supprimer à la main.
+5. **Remboursement** : procédure distincte ; le stock n'est **pas** remis automatiquement (contrôle physique, puis « Remettre en stock » ou « Écart constaté »).
+
+## 17. Sécurité
+
+Pages privées : `noindex`, `no-store`, `Referrer-Policy: no-referrer`, CSP `script-src 'self'` (aucun script externe, aucun suivi), caméra autorisée uniquement sur l'écran caisse. Jetons de pass : 256 bits, seul leur SHA-256 est stocké. Aucune donnée de carte n'est jamais saisie. Exports CSV : formules neutralisées. Aucun secret dans Git, le HTML, le JS ou les journaux.
+
+## 18. Tests réellement exécutés
 
 ```bash
-npm run event:qr -- https://adresse-définitive/event ./qr    # SVG + PNG (≥ 2400 px, marge silencieuse de 4 modules)
+npm test     # 168 tests, tous réussis (6/12/2026)
 ```
 
-ou `/event/admin` → Outils (aperçu + téléchargements). Contrôle automatique effectué : le PNG et le SVG sont décodés par un lecteur indépendant (jsQR) et résistent à la dégradation de 4 modules (niveau de correction Q).
-**À faire avant impression** : scanner l'épreuve avec un iPhone (appareil photo) et un Android (appareil photo / Google Lens) ; noir sur blanc, ≥ 3 cm, marge blanche conservée.
-Le QR **individuel** du pass est différent : il encode `https://…/event/pass#<jeton>` (jeton aléatoire de 256 bits dans le fragment : jamais envoyé au serveur par une simple navigation, jamais dans un référent, aucune donnée personnelle dans le QR).
+- **Vente privée** : `event.test.mjs` (32, règles métier), `event-http.test.mjs` (21, vrai serveur : accès, rôles, concurrence, idempotence, temps réel sans donnée personnelle, parcours complet, prête → 30 min, Live, dernière paire site ↔ soirée simultanée, effacement d'une répétition), `event-parcours.test.mjs` (10, chronologie des messages, WhatsApp), `event-stock-lie.test.mjs` (10, invariant de stock sur 300 opérations), `event-retour-site.test.mjs` (3), `qr.test.mjs` (3).
+- **Boutique et mise en ligne** : `deploiement.test.mjs` (6, dont TWINT manuel et refus de démarrer en production avec `PAYMENT_MODE=demo`), `server.test.mjs`, `db.test.mjs`, etc.
+- **Navigateur réel** (Chrome sans fenêtre piloté par le protocole DevTools, 390 × 844, 6/12/2026) : parcours invitée 13/13, équipe 15/15, Live 11/11, TWINT en ligne + `/admin` 11/11, version sans serveur 4/4, `/event/admin` 6/6, planche photos 8/8. Les anciens scripts `tests/e2e/` (puppeteer, non installé) suivent encore l'ancien parcours.
+- **Non testé** : iPhone / Android réels, terminal réel, SMTP réel, Infomaniak, charge réelle (40 invitées), réseau de la salle.
 
-## 9. Déroulé de la soirée
+## 19. Limites et décisions à confirmer
 
-**Avant (J-7 à J-1)** : stocks réels corrigés ; photos et prix définitifs (`provisoire` retiré) ; comptes créés ; **répétition générale** (Événement → « Créer une répétition générale », ouvrir, jouer le parcours avec 3 appareils et le vrai terminal, « Effacer les données de la répétition ») ; QR imprimé et testé ; connexion de secours (partage de connexion mobile) prête.
-**Ouverture** : `/event/admin` → « Ouvrir l'événement » (stock lié : rien à allouer ; allocation explicite : saisir l'allocation d'abord). Avant l'heure de début, les invitées voient les créations mais ne peuvent pas réserver (message daté).
-**Pendant** : caisse = 1 téléphone/tablette (Scanner un pass), préparation = 1 appareil en arrière-plan (son activé : toucher le bouton une fois), admin = tableau de bord (alertes : encaissement long, « à déballer », remboursement à contrôler).
-**Règles métier clés** : le temps restant affiché est *informatif* — l'échéance est celle du serveur ; un encaissement en cours n'est **jamais** libéré automatiquement ; un scan verrouille la réservation 2 min ; la prolongation (une seule, 15 min) est manuelle et journalisée ; un paquet prêt dont la réservation expire passe en « À déballer / remettre en stock » et ne peut pas être remis sans nouvelle réservation valide.
-**Clôture** : §11.
+- **À fournir / décider** : adresse définitive (domaine ou sous-domaine) et DNS · boîte `info@magalai.ch` en SMTP · photos confirmées (planche) · stock compté et prix manquants · comptes de l'équipe · durée de conservation des données · en-tête de facture (adresse, IDE, TVA).
+- **Écart de charte** : le cahier cite `#5A0B16` / `#F5EFE6` / `#DBC172` ; le site utilise `#6E1423` / `#F1D682`. Le site existant est conservé (changement possible dans `public/assets/css/base.css`).
+- **Limites connues** : un seul processus (pas de grappe) ; e-mail déclaratif (non vérifié) ; pas de plafond par appareil (connexion partagée) ; étiquette du paquet écrite à la main (prénom et référence affichés en grand) ; `/admin` de la boutique garde un mot de passe partagé (administration nominative unifiée : phase 2).
+- **Phase 2** : vrai paiement en ligne (Payrexx ou Stripe avec TWINT, webhook signé), administration unifiée + double authentification, variantes, emplacements de stock, WhatsApp officiel, plusieurs événements simultanés, statistiques avancées.
 
-## 10. Procédure de secours
-
-- **Sauvegarde** : `sqlite3 data/magalai.db ".backup 'sauvegarde-$(date +%H%M).db'"` (ou copie de `data/magalai.db*` serveur arrêté) — toutes les 30 min pendant la soirée (cron) + une copie en fin d'événement.
-- **Connexion coupée** : les pages affichent un bandeau explicite ; **aucune réservation ni aucun paiement n'est confirmé sans réponse du serveur** (jamais de succès fictif). La caisse n'enregistre aucun paiement hors ligne.
-  Basculer sur le partage de connexion mobile ; si la coupure dure : papier.
-- **Mode papier** : feuilles de secours numérotées (prénom, créations, montant, moyen, heure, initiales). **Une seule personne** tient le stock central. Au retour du numérique : `/event/admin` → Outils → « Vente de secours (papier) » — saisie par cette personne, avec le n° de feuille en note, avant de rouvrir les réservations numériques (réconciliation : le stock affiché doit égaler le stock physique compté).
-- **Encaissement incertain** (réseau coupé juste après le paiement) : rouvrir la réservation à la caisse — l'écran est actualisé ; un nouvel essai réutilise la même clé d'idempotence, il **ne peut pas** créer un second paiement.
-- **Serveur redémarré** : les sessions de l'équipe sont conservées (en base) ; les écrans se reconnectent seuls.
-
-## 11. Clôture et conservation des données
-
-1. Traiter les réservations actives (ou « forcer » : elles sont annulées) ; la clôture est **refusée** s'il reste un encaissement en cours ou un remboursement non contrôlé.
-2. `/event/admin` → Événement → « Clôturer ». Exporter les CSV (réservations, paiements, stock, journal) en lieu sûr.
-3. **Minimisation** : prénom seulement (aucun nom, e-mail, téléphone). Après l'événement : `npm run event:purge -- --tokens` (les pass deviennent illisibles) puis, selon la durée de conservation décidée,
-   `npm run event:purge -- --anonymize <jours>` (prénoms remplacés par « Anonyme », y compris dans le journal d'audit). Aucune liste de clientes n'est exposée publiquement.
-4. **Remboursement** : procédure distincte (admin) ; le stock n'est **pas** remis automatiquement — contrôle physique, puis « Remettre en stock » ou « Écart constaté ». Le système ne rembourse rien lui-même.
-
-## 12. Sécurité et vie privée
-
-Pages privées : `noindex`, `no-store`, `Referrer-Policy: no-referrer`, CSP `script-src 'self'` (aucun script externe, aucun service tiers, aucun suivi), caméra autorisée **uniquement** sur l'écran caisse.
-Jetons de pass : 256 bits (HMAC + sel aléatoire), seul leur SHA-256 est stocké ; un jeton ne donne accès qu'à *son* pass ; la résolution côté équipe exige une session authentifiée et le bon rôle.
-Aucune donnée de carte n'est jamais saisie ni stockée (la référence de transaction est facultative). Export CSV : formules Excel neutralisées. Le flux temps réel ne transporte **aucune donnée personnelle** (type d'événement + identifiant).
-Limites de débit adaptées à une connexion partagée (toutes les invitées peuvent avoir la même IP).
-
-## 13. Textes (charte éditoriale)
-
-Tous les libellés visibles par les invitées sont dans **un seul fichier** : `public/assets/js/event/textes.js` (vouvoiement, mots de la charte : « Mes coups de cœur », « Ajouter à ma sélection », « Réserver ma sélection », « Votre pass personnel »…).
-Les écrans du personnel gardent leur vocabulaire opérationnel. Les durées (45 min) viennent des réglages de l'événement.
-
-## 14. Tests réellement exécutés
-
-```bash
-npm test      # 104 tests, tous réussis : boutique existante + règles métier + HTTP de bout en bout + QR + stock lié (10) + maquettes (3)
-npm run test:e2e   # navigateur réel (nécessite puppeteer-core, voir tests/e2e/LISEZMOI.txt) : 59 vérifications
-```
-
-- **Règles** : dernière paire (concurrence), double clic / idempotence, atomicité multi-articles, prix figés en centimes, pass rechargé, expiration 45 / rappel 35 / prolongation unique / libération / signal « à déballer », verrou de scan, encaissement (succès, échec, double clic, expiration pendant l'encaissement), préparation↔paiement dans les deux ordres, remise conditionnée, remboursement sans remise en stock automatique, clôture, rôles, verrouillage de compte, audit, CSV, anonymisation.
-- **HTTP** (vrai serveur, vrai SQLite) : en-têtes privés, 401/403/CSRF, répétition sans toucher au stock réel, requêtes parallèles, **3 clients temps réel simultanés**, fuites de données, QR public réservé à l'admin, clôture et purge.
-- **Navigateur réel** (Chrome, 390×844, `tests/e2e/`, hors `npm test`) : **59 vérifications** — parcours complet cliente ↔ préparation ↔ caisse ↔ admin, QR du pass décodé, **scan caméra avec une caméra factice filmant le QR** (y compris sans `BarcodeDetector`, comme sur iPhone, et avec un `BarcodeDetector` défaillant, comme sur certains Android), caméra refusée, disponibilité mise à jour en direct sans recharger (interrogation légère), conflit sur la dernière paire (sélection conservée, nouvelle confirmation), rappel à 35 min, expiration + « Vérifier mes coups de cœur », hors ligne, flux temps réel coupé (repli par interrogation), actions d'administration.
-- **Non testé** : iPhone/Android réels, terminal de paiement réel, charge réelle (40 invitées simultanées), SMTP réel, hébergement de production.
-
-## 15. Limites, décisions à confirmer, étapes avant la mise en production
-
-**Décisions à confirmer** : URL finale du QR public · hébergement (aujourd'hui : Node + SQLite, déjà en place) · méthode de synchronisation du stock (retenue : **stock lié**, selon votre demande ; l'allocation explicite reste possible) · comptes du personnel (qui, quels rôles) · durée de conservation des prénoms · configuration fiscale (le site **n'ajoute aucune TVA**) · terminal de paiement (confirmation **manuelle** ; aucune intégration bancaire) · rappel 35 min, prolongation 15 min et option « accompagnement » (propositions, modifiables).
-**Écart de charte à trancher** : le cahier cite `#5A0B16` / `#DBC172` ; le site existant (donné dans votre brief) utilise `#6E1423` / `#F1D682`. Le site existant a été respecté — un changement se fait dans `public/assets/css/base.css` (`--bordeaux`, `--or`).
-**Limites connues** : un seul processus (pas de grappe) ; réservations abusives par une personne ayant le QR : l'équipe peut annuler (durée 45 min) — pas de plafond par appareil (connexion partagée) ; le rappel à 35 min n'apparaît que dans la page ouverte (aucune notification hors navigateur, comme demandé) ; les photos des pièces marquées `provisoire` sont masquées en mode réel ; étiquette du paquet à écrire à la main (prénom + référence affichés en grand sur l'écran de préparation).
-**Étapes exactes avant production** : (1) choisir l'hébergement + HTTPS, déployer §5 · (2) définir `SESSION_SECRET`, `NODE_ENV=production` · (3) corriger stocks, photos, prix, retirer `provisoire` · (4) créer les comptes §6 · (5) **répétition générale sur vrais appareils + vrai terminal** (`RECETTE-EVENEMENT.md`) · (6) générer, imprimer et tester le QR public §8 · (7) planifier la sauvegarde §10 · (8) préparer les feuilles de secours · (9) décider la conservation §11.
-
-## 16. Fichiers
-
-**Créés** — `server/migrations.mjs`, `server/migrations/001-evenement.sql`, `server/event/domain.mjs` (règles métier), `server/event/auth.mjs` (comptes, sessions, rôles), `server/event/api.mjs` (API + temps réel), `server/event/qr.mjs` (QR SVG/PNG) ·
-`public/event/{index,selection,pass,admin}.html`, `public/event/staff/{index,preparation,caisse}.html` · `public/assets/js/event/{textes,common,shop,selection,pass,staff-common,staff-login,preparation,caisse,admin}.js` · `public/assets/css/{event,event-staff}.css` ·
-`public/assets/vendor/qrcode/` (qrcode-generator, MIT), `public/assets/vendor/jsqr/` (jsQR, Apache-2.0) · `tools/{staff,qr-public,event-purge,event-demo}.mjs` · `tests/{event,event-http,qr}.test.mjs` · `README-EVENEMENT.md`, `RECETTE-EVENEMENT.md`.
-**Modifiés** — `server/server.mjs`, `server/db.mjs`, `server/seo.mjs`, `package.json`, `.env.example`, `LISEZMOI.txt`, `README-TECHNIQUE.md`.
-**Stock lié (ajouts)** — `server/migrations/002-stock-lie.sql` (colonne `events.stock_mode`), `server/event/domain.mjs` (`sharedAvailability`, `stockLive`, branches `shared` à l'ouverture, au paiement, au remboursement, à la vente de secours), `server/db.mjs` (`heldMap`, `withHolds`, garde de `createOrder`), `server/api.mjs` (`/api/stock-live`), `public/assets/js/event/admin.js` (tableau « lié », choix du mode), `tests/event-stock-lie.test.mjs`, `public/maquettes/` (suivi en direct).
-
-## 16. Parcours du 28/11 (version 19h23) — cahier de la soirée
-**Cliente (téléphone, `/event`)** : elle tape le prénom d'une boucle d'oreilles, l'ajoute à sa sélection, continue ses achats ou **valide son panier**. À la validation, **quatre informations seulement** : prénom, nom, e-mail, téléphone (pas de compte ; ces informations serviront à retrouver ses achats quand elle ouvrira un compte sur le site officiel). Plus de choix « maintenant / plus tard / aide » ni de moyen de paiement côté cliente.
-**Règles affichées (accueil, validation, pass, e-mails)** : rien n'est réservé sans la validation finale du panier ; une fois validé, les pièces sont **réservées 45 minutes** ; **~10 minutes après**, message « votre paquet est prêt » ; il reste **35 minutes** pour le retirer et le régler ; passé 45 minutes, les pièces peuvent être remises en vente et achetées par quelqu'un d'autre, **le panier reste affiché** (bouton « Reprendre mon panier » sur le pass). Délais réglables par événement : `hold_minutes` (45) et `ready_minutes` (10, nouveau, migration 003).
-**E-mails** (`server/event/notify.mjs`) : à la validation (règles + lien du pass), à 10 minutes (« paquet prêt », une seule fois, tick toutes les 15 s), à la facture. Circuit identique à la boutique : SMTP si configuré, sinon rangés dans `outbox/` et l'admin.
-**Personnel** : la commande porte le **nom complet**, un **numéro de commande (R-012) avec son QR** (étiquette du paquet, aussi à la préparation), toutes les coordonnées et le détail, un **aperçu de facture** avec l'en-tête MAGALAÏ. **Scanner le QR d'une commande** (téléphone du personnel connecté) l'ouvre et la **pousse en direct** sur les écrans de caisse (SSE, sans donnée personnelle dans le signal) ; le lien `…/event/staff/caisse?o=R-012` survit à la connexion. **La caissière ne peut pas passer à autre chose** tant que : (1) le moyen de paiement — espèces, TWINT ou carte, **jamais présélectionné** — n'est pas choisi, (2) le paiement n'est pas **approuvé**, (3) la **facture n'est pas envoyée** (ou l'encaissement annulé). « Envoyer la facture » : facture au client + **confirmation de commande à info@magalai.ch et magalimurithk@gmail.com** (`EVENT_NOTIFY_EMAILS`). En-tête de facture : `INVOICE_NAME`, `INVOICE_ADDRESS`, `INVOICE_IDE`, `INVOICE_TVA` (adresse précise, n° IDE et TVA **à compléter** : non inventés).
-**Limites** : l'envoi réel des e-mails exige la boîte `info@magalai.ch` (SMTP) ; le « push » vers le personnel est temps réel dans l'application (pas de notification système/SMS) ; message « prêt » = automatique à l'échéance de 10 min, même si la préparation n'a pas encore marqué le paquet.
-Tests : `tests/event-parcours.test.mjs` ; vérifié à la main dans Chrome (réservation → pass → scan → paiement TWINT → facture → 3 e-mails).
+> Historique : le parcours du 28/11 (prénom seul, réservation de 45 min, « prête » automatique à 10 min, sélection dans le navigateur) est **remplacé** par le cahier v1.0 décrit ici.
