@@ -52,3 +52,33 @@ test('vue d’ensemble : une commande du site apparaît dans l’administration 
   assert.ok(ov.shop.stock.references > 0 && ov.shop.stock.units > 0);
   assert.equal((await fetch(B + '/event/api/admin/overview')).status === 200, false, 'sans connexion : refusé');
 });
+
+test('boutique en ligne — TWINT manuel : « démo » et carte simulée refusés, commande en attente de paiement ; « démo » interdit en production', async () => {
+  const keep = config.paymentMode; config.paymentMode = 'twint-manuel';
+  try {
+    const cat = (await (await fetch(B + '/api/catalogue')).json()); assert.equal(cat.paiement, 'twint-manuel');
+    const p = cat.produits.find((x) => x.stock > 1);
+    const base = { client: { prenom: 'Lou', nom: 'Martin', email: 'lou@example.com', tel: '0791234567' }, adresse: { rue: 'Rue du Rhône 12', npa: '1204', ville: 'Genève' }, livraison: 'standard', lignes: [{ slug: p.slug, qty: 1 }] };
+    const post = (b) => fetch(B + '/api/commandes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+    for (const m of ['demo', 'carte', 'facture', 'bitcoin']) { const r = await post({ ...base, paiement: m }); assert.equal(r.status, 422, m); assert.equal((await r.json()).code, 'paiement'); }
+    const stockApres = async () => (await (await fetch(B + '/api/catalogue')).json()).produits.find((x) => x.slug === p.slug).stock;
+    assert.equal(await stockApres(), p.stock, 'un refus ne touche pas au stock');
+    const ok = await post({ ...base, paiement: 'twint' }); assert.equal(ok.status, 201); const j = await ok.json();
+    assert.equal(j.commande.statut, 'en_attente_paiement'); assert.equal(j.paiement.mode, 'twint-manuel'); assert.ok(j.paiement.twint);
+    const sans = await post(base); assert.equal(sans.status, 201); assert.equal((await sans.json()).commande.statut, 'en_attente_paiement');   // sans choix : TWINT
+    assert.equal(await stockApres(), p.stock - 2, 'la pièce est retenue pendant l’attente du paiement');
+  } finally { config.paymentMode = keep; }
+  const k = { dev: config.dev, pw: config.adminPassword, sec: config.sessionSecret, pm: config.paymentMode };
+  try {
+    config.dev = false; config.adminPassword = 'un-vrai-mot-de-passe'; config.sessionSecret = 'une-longue-phrase-secrete-pour-le-test'; config.paymentMode = 'demo';
+    await assert.rejects(() => start({ port: 0, quiet: true }), /PAYMENT_MODE/);
+  } finally { config.dev = k.dev; config.adminPassword = k.pw; config.sessionSecret = k.sec; config.paymentMode = k.pm; }
+});
+
+test('version sans serveur (aperçu statique) : aucune commande simulée', async () => {
+  const { readFileSync } = await import('node:fs');
+  const api = readFileSync(new URL('../public/assets/js/api.js', import.meta.url), 'utf8');
+  const fn = api.slice(api.indexOf('export async function envoyerCommande'), api.indexOf('export async function lireCommande'));
+  assert.match(fn, /throw Object\.assign/); assert.ok(!/statut: 'payee'|DEMO-|mg\.lastOrder/.test(fn), 'plus de commande « payée » simulée dans le navigateur');
+  assert.ok(!readFileSync(new URL('../public/assets/js/layout.js', import.meta.url), 'utf8').includes('Paiement sécurisé'));
+});

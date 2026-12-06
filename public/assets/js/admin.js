@@ -154,9 +154,25 @@ function openPhotoForm(p) {
 }
 
 // ------------------------------------------------------------------ commandes
+const age = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${Math.floor(m / 1440)} j`; };
+/** Paiements TWINT à valider : la pièce reste retenue tant que la commande n'est ni validée ni annulée */
+function attenteHtml() {
+  const l = D.commandes.filter((o) => o.statut === 'en_attente_paiement').sort((x, y) => String(x.createdAt).localeCompare(String(y.createdAt)));
+  if (!l.length) return '';
+  return `<section class="adm-attente" style="border:2px solid var(--or, #d4b15a);background:#fbf4df;padding:1rem 1.1rem;margin:0 0 1.4rem">
+    <h2 style="font-size:1.4rem;margin:0 0 .3rem">Paiements TWINT à valider (${l.length})</h2>
+    <p style="margin:0 0 .8rem;font-size:.9rem">Vérifiez la réception dans l’application TWINT, puis validez. Les pièces restent retenues (invisibles à la vente) tant que la commande n’est ni validée ni annulée.</p>
+    <table><thead><tr><th>N°</th><th>Cliente</th><th>Total</th><th>En attente depuis</th><th></th></tr></thead><tbody>${l.map((o) => `<tr data-attente="${o.id}"><td><b>${esc(o.numero)}</b></td><td>${esc(o.client.prenom)} ${esc(o.client.nom)}<br><small>${esc(o.client.tel || o.client.email)}</small></td><td>${chf(o.total)}</td><td>${age(o.createdAt)}</td>
+      <td><div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn petit" data-valider="${o.id}">Paiement reçu</button><button type="button" class="btn petit contour" data-annuler="${o.id}">Annuler (remet en stock)</button></div></td></tr>`).join('')}</tbody></table></section>`;
+}
 function viewCommandes() {
   const b = $('#adm-body');
-  b.innerHTML = `<div class="barre"><h1 style="font-size:2.2rem">Commandes</h1></div>${D.commandes.length ? `<table><thead><tr><th>N°</th><th>Date</th><th>Cliente</th><th>Pièces</th><th>Livraison</th><th>Total</th><th>Statut</th></tr></thead><tbody>${D.commandes.map((o) => `<tr data-id="${o.id}"><td><b>${esc(o.numero)}</b></td><td>${dt(o.createdAt)}</td><td>${esc(o.client.prenom)} ${esc(o.client.nom)}<br><small>${esc(o.client.email)} · ${esc(o.client.tel || '')}</small><br><small>${esc(o.adresse.rue)}, ${esc(o.adresse.npa)} ${esc(o.adresse.ville)}</small></td><td>${o.lignes.map((l) => `${esc(l.nom)} ×${l.qty}`).join('<br>')}${o.cadeau?.actif ? `<br><span class="pill wait">cadeau</span> <small>${esc(o.cadeau.message || '')}</small>` : ''}</td><td>${esc(o.livraison)}${o.livraison === 'express' ? ' ⚡' : ''}</td><td>${chf(o.total)}</td><td><select>${Object.entries(STATUTS).map(([k, l]) => `<option value="${k}" ${o.statut === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>` : '<p class="aide">Aucune commande pour le moment.</p>'}`;
+  b.innerHTML = `<div class="barre"><h1 style="font-size:2.2rem">Commandes</h1></div>${attenteHtml()}${D.commandes.length ? `<table><thead><tr><th>N°</th><th>Date</th><th>Cliente</th><th>Pièces</th><th>Livraison</th><th>Total</th><th>Statut</th></tr></thead><tbody>${D.commandes.map((o) => `<tr data-id="${o.id}"><td><b>${esc(o.numero)}</b></td><td>${dt(o.createdAt)}</td><td>${esc(o.client.prenom)} ${esc(o.client.nom)}<br><small>${esc(o.client.email)} · ${esc(o.client.tel || '')}</small><br><small>${esc(o.adresse.rue)}, ${esc(o.adresse.npa)} ${esc(o.adresse.ville)}</small></td><td>${o.lignes.map((l) => `${esc(l.nom)} ×${l.qty}`).join('<br>')}${o.cadeau?.actif ? `<br><span class="pill wait">cadeau</span> <small>${esc(o.cadeau.message || '')}</small>` : ''}</td><td>${esc(o.livraison)}${o.livraison === 'express' ? ' ⚡' : ''}</td><td>${chf(o.total)}</td><td><select>${Object.entries(STATUTS).map(([k, l]) => `<option value="${k}" ${o.statut === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>` : '<p class="aide">Aucune commande pour le moment.</p>'}`;
+  $$('[data-valider],[data-annuler]').forEach((btn) => (btn.onclick = async () => {
+    const id = Number(btn.dataset.valider || btn.dataset.annuler); const statut = btn.dataset.valider ? 'payee' : 'annulee';
+    if (statut === 'annulee' && !confirm('Annuler la commande ? Les pièces seront remises en stock.')) return;
+    btn.disabled = true; try { await api('commande-statut', { id, statut }); await load(); } catch (e) { btn.disabled = false; alert(e.message); }
+  }));
   $$('tr[data-id] select').forEach((s) => (s.onchange = async () => { if (s.value === 'annulee' && !confirm('Annuler la commande ? Les pièces seront remises en stock.')) { await load(); return; } try { await api('commande-statut', { id: Number(s.closest('tr').dataset.id), statut: s.value }); await load(); } catch (e) { alert(e.message); } }));
 }
 

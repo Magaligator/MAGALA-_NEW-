@@ -169,6 +169,9 @@ export async function start({ port = config.port, host = config.host, quiet = fa
   if (!config.dev && config.adminPassword === 'magalai-demo') {
     throw new Error('ADMIN_PASSWORD doit être changé en production : « magalai-demo » est le mot de passe de démonstration, connu de tous. Voir DEPLOIEMENT.md.');
   }
+  if (!config.dev && config.paymentMode === 'demo' && process.env.ALLOW_DEMO_PAYMENT !== '1') {
+    throw new Error('PAYMENT_MODE=demo est interdit en production : les commandes en ligne seraient « payées » sans aucun paiement. Utilisez PAYMENT_MODE=twint-manuel (voir DEPLOIEMENT.md).');
+  }
   openDb();
   const seeded = seedIfEmpty(); seedGalerieIfEmpty(); startNotifier();   // messages automatiques de la vente privée (« paquet prêt » à 10 min)
   ensureDefaultEvent();

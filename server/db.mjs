@@ -243,7 +243,12 @@ export function createOrder(input) {
   if (Object.keys(errors).length) throw new OrderError('Merci de vérifier le formulaire.', { fields: errors });
 
   const cadeau = input.cadeau ? { actif: !!input.cadeau.actif, message: clean(input.cadeau.message, 400), de: clean(input.cadeau.de, 80) } : { actif: false };
-  const paiement = ['demo', 'twint', 'carte', 'facture'].includes(input.paiement) ? input.paiement : 'demo';
+  // Paiement : hors démonstration, SEUL TWINT (manuel) est accepté → la commande reste « en attente de paiement » jusqu'à la
+  // validation par la boutique. Jamais de commande « payée » sans paiement réel (« demo » et « carte » simulée refusés).
+  const demoPay = config.paymentMode === 'demo';
+  let paiement = input.paiement == null || input.paiement === '' ? (demoPay ? 'demo' : 'twint') : String(input.paiement);
+  if (demoPay) { if (!['demo', 'twint', 'carte', 'facture'].includes(paiement)) paiement = 'demo'; }
+  else if (paiement !== 'twint') throw new OrderError('Ce moyen de paiement n’est pas disponible : le règlement se fait par TWINT.', { status: 422, code: 'paiement', fields: { paiement: 'Choisissez TWINT' } });
 
   d.exec('BEGIN IMMEDIATE');
   try {

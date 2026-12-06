@@ -32,8 +32,7 @@ export async function loadCatalogue() {
   } catch { /* pas de serveur */ }
   const r = await fetch(ROOT + 'assets/data/catalogue.json');
   CAT = { ...FALLBACK_EXTRA, ...(await r.json()), mode: 'statique' };
-  // en mode statique, les stocks modifiés localement par les « commandes de démo » sont réappliqués
-  try { const o = JSON.parse(localStorage.getItem('mg.stockLocal') || '{}'); for (const p of CAT.produits) if (o[p.slug] != null) p.stock = o[p.slug]; } catch { /* */ }
+  try { localStorage.removeItem('mg.stockLocal'); } catch { /* */ }   // anciennes « commandes de démo » : on affiche le vrai stock du catalogue
   return CAT;
 }
 export const mode = () => CAT?.mode || 'statique';
@@ -47,24 +46,8 @@ async function post(path, body) {
 
 export async function envoyerCommande(payload) {
   if (mode() === 'serveur') return post('commandes', payload);
-  // Aperçu sans serveur : commande simulée, enregistrée dans le navigateur
-  const cat = await loadCatalogue();
-  const manque = [];
-  for (const l of payload.lignes) { const p = cat.produits.find((x) => x.slug === l.slug); if (!p || p.stock < l.qty) manque.push({ slug: l.slug, nom: p?.nom, disponible: p?.stock ?? 0 }); }
-  if (manque.length) throw Object.assign(new Error('Certaines pièces ne sont plus disponibles.'), { status: 409, data: { code: 'stock', champs: { manque } } });
-  const lignes = payload.lignes.map((l) => { const p = cat.produits.find((x) => x.slug === l.slug); return { slug: p.slug, nom: p.nom, prix: p.prix, qty: l.qty }; });
-  const sousTotal = lignes.reduce((s, l) => s + l.prix * l.qty, 0);
-  const mode_ = cat.livraison.find((x) => x.id === payload.livraison);
-  const frais = mode_.gratuitDes != null && sousTotal >= mode_.gratuitDes ? 0 : mode_.prix;
-  const nbPaires = lignes.reduce((s, l) => s + l.qty, 0);
-  const ecrins = Math.max(0, Math.min(nbPaires, Math.floor(Number(payload.ecrins) || 0))); const ecrinPrix = cat.ecrinCadeau?.prix ?? 2.9;
-  const numero = 'DEMO-' + String(Date.now()).slice(-6);
-  const stock = JSON.parse(localStorage.getItem('mg.stockLocal') || '{}');
-  for (const l of lignes) { const p = cat.produits.find((x) => x.slug === l.slug); p.stock -= l.qty; stock[l.slug] = p.stock; }
-  localStorage.setItem('mg.stockLocal', JSON.stringify(stock));
-  const commande = { numero, statut: 'payee', livraison: payload.livraison, sousTotal, frais, ecrins, ecrinPrix, total: Math.round((sousTotal + frais + ecrins * ecrinPrix) * 100) / 100, lignes, cadeau: payload.cadeau, client: { prenom: payload.client.prenom }, paiement: 'demo' };
-  localStorage.setItem('mg.lastOrder', JSON.stringify(commande));
-  return { commande, token: 'demo', epuises: [], paiement: { mode: 'demo' }, simule: true };
+  // Version sans serveur (aperçu statique) : AUCUNE commande simulée — une cliente ne doit jamais croire avoir commandé
+  throw Object.assign(new Error('La commande en ligne n’est pas disponible sur cette version du site. Écrivez-nous à info@magalai.ch : nous vous réservons la pièce.'), { status: 503, data: { code: 'hors_ligne' } });
 }
 export async function lireCommande(n, t) {
   if (mode() === 'serveur' && t !== 'demo') { const r = await fetch(`${ROOT}api/commandes?n=${encodeURIComponent(n)}&t=${encodeURIComponent(t)}`); if (!r.ok) throw new Error('Commande introuvable'); return r.json(); }

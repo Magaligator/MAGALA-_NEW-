@@ -38,7 +38,7 @@ function render() {
   const g = S.state.cadeau;
   wrap.innerHTML = `<div class="commande">
   <form id="form-commande" novalidate>
-    ${S.state.cat.mode === 'statique' ? `<div class="bandeau-demo">Aperçu sans serveur : la commande est simulée dans votre navigateur (aucun e-mail envoyé, aucun paiement).</div>` : (payMode === 'demo' ? `<div class="bandeau-demo"><b>Mode démonstration</b> — aucun vrai paiement n’est prélevé. Les e-mails sont rangés dans le dossier <code>outbox/</code> tant que la boîte info@magalai.ch n’est pas activée.</div>` : '')}
+    ${S.state.cat.mode === 'statique' ? `<div class="bandeau-demo"><b>Commande en ligne bientôt disponible.</b> Sur cette version du site, aucune commande n’est enregistrée : écrivez-nous à <a class="lien" style="display:inline" href="mailto:info@magalai.ch">info@magalai.ch</a> et nous vous réservons la pièce.</div>` : (payMode === 'demo' ? `<div class="bandeau-demo"><b>Mode démonstration</b> — aucun vrai paiement n’est prélevé. Les e-mails sont rangés dans le dossier <code>outbox/</code> tant que la boîte info@magalai.ch n’est pas activée.</div>` : '')}
     <section class="etape"><h2><b>01</b> Vos coordonnées</h2>
       ${champ('email', 'E-mail', { type: 'email', auto: 'email', ph: 'prenom@exemple.ch' })}
       <div class="ligne2">${champ('prenom', 'Prénom', { auto: 'given-name' })}${champ('nom', 'Nom', { auto: 'family-name' })}</div>
@@ -58,10 +58,10 @@ function render() {
         <div class="detail"><div class="champ"><label for="cadeau-msg">Votre message</label><textarea id="cadeau-msg" maxlength="400" placeholder="Pour toi, parce que chaque boucle d’oreilles raconte une histoire…">${esc(g.message || '')}</textarea></div><div class="champ"><label for="cadeau-de">Signé</label><input id="cadeau-de" maxlength="80" value="${esc(g.de || '')}" placeholder="Camille"></div></div></div></section>
     <section class="etape"><h2><b>05</b> Paiement</h2>
       <div class="liv-choix">
-        ${payMode === 'twint-manuel' ? '' : `<label class="liv-carte"><input type="radio" name="paiement" value="demo" checked>${icon('sparkle')}<span><b>Paiement de démonstration</b><small>Simule un paiement réussi — aucun débit.</small></span><span class="px"></span></label>`}
-        <label class="liv-carte"><input type="radio" name="paiement" value="twint" ${payMode === 'twint-manuel' ? 'checked' : ''}>${icon('phone')}<span><b>TWINT</b><small>Les instructions s’affichent à la confirmation.</small></span><span class="px"></span></label></div></section>
+        ${payMode !== 'demo' ? '' : `<label class="liv-carte"><input type="radio" name="paiement" value="demo" checked>${icon('sparkle')}<span><b>Paiement de démonstration</b><small>Simule un paiement réussi — aucun débit.</small></span><span class="px"></span></label>`}
+        <label class="liv-carte"><input type="radio" name="paiement" value="twint" ${payMode !== 'demo' ? 'checked' : ''}>${icon('phone')}<span><b>TWINT</b><small>Les instructions s’affichent à la confirmation. Votre commande part dès réception du paiement.</small></span><span class="px"></span></label></div></section>
     <p class="err" id="err-global" role="alert" style="color:#a5221f"></p>
-    <button class="btn plein" id="btn-confirmer" type="submit">Confirmer la commande</button>
+    <button class="btn plein" id="btn-confirmer" type="submit" ${S.state.cat.mode === 'statique' ? 'disabled' : ''}>Confirmer la commande</button>
     <p class="aide" style="text-align:center;margin-top:.8rem">En confirmant, vous acceptez les <a class="lien" style="display:inline" href="${urlPage('infos')}">conditions de vente</a>.</p>
   </form>
   <aside class="recap" id="recap" aria-label="Récapitulatif"></aside></div>`;
@@ -101,7 +101,7 @@ async function submit(e) {
   const payload = {
     client: { prenom: v('prenom'), nom: v('nom'), email: v('email'), tel: v('tel') },
     adresse: { rue: v('rue'), complement: v('complement'), npa: v('npa'), ville: v('ville'), pays: $('#pays').value },
-    livraison, paiement: $('input[name="paiement"]:checked')?.value || 'demo',
+    livraison, paiement: $('input[name="paiement"]:checked')?.value || '',   // vide : le serveur applique le mode configuré (TWINT hors démo)
     ecrins: S.ecrins(), cadeau: { actif: g.actif, message: g.message, de: g.de }, lignes: S.state.cart.map((l) => ({ slug: l.slug, qty: l.qty })),
   };
   try {

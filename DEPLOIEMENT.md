@@ -18,7 +18,7 @@ Le temps réel de la caisse retombe de toute façon sur l'interrogation toutes l
 
 1. **Commander l'hébergement Node.js** (Infomaniak → Hébergement Web → Node.js). Choisir **Node 22.13 ou plus récent** (obligatoire : SQLite intégré à Node). Vérifier la version dans les paramètres du site.
 2. **Envoyer le dossier du site** (tout, SAUF `data/*.db*`, `outbox/`, `.env`, `node_modules`). Les fichiers `data/*.json` (catalogue de départ) restent nécessaires.
-3. **Créer le fichier `.env`** sur le serveur à partir de `.env.production.example`. Obligatoire : `ADMIN_PASSWORD` et `SESSION_SECRET` (le serveur **refuse de démarrer** avec les valeurs de démonstration).
+3. **Créer le fichier `.env`** sur le serveur à partir de `.env.production.example`. Obligatoire : `ADMIN_PASSWORD` et `SESSION_SECRET` (le serveur **refuse de démarrer** avec les valeurs de démonstration). Paiement de la boutique en ligne : `PAYMENT_MODE=twint-manuel` (le serveur refuse aussi de démarrer en production avec `PAYMENT_MODE=demo`, qui enregistrerait des commandes « payées » sans paiement). Chaque commande reste « en attente de paiement », pièces retenues, jusqu'à ce que tu la valides dans `/admin` → Commandes → « Paiements TWINT à valider ».
    `SESSION_SECRET` ne doit **plus changer** ensuite (il signe les accès du personnel et les pass des invitées).
 4. **Commande de démarrage** : `node server/server.mjs` (ou `npm start`). Le port est celui indiqué par Infomaniak (variable `PORT`).
 5. **HTTPS** : activer le certificat (Let's Encrypt, inclus). Il est indispensable : la caméra de la caisse ne fonctionne qu'en HTTPS.
