@@ -2,6 +2,15 @@ MAGALAÏ — boutique en ligne (version fonctionnelle)
 Dossier : Magalai La Maison 2026-12-01_21h03 (description de chaque collection visible sur l'accueil ; version d'avant : 20h59)
 ==========================================================================
 
+0. VOIR LES 5 INTERFACES (démonstration, plateforme du 06/12/2026)
+-----------------------------------------------------------------
+Double-clic sur  lancer-demo-soiree.command   (ou : npm run demo)
+→ une page « MAGALAÏ — démonstration locale » s'ouvre dans Chrome avec les liens et les identifiants :
+  boutique (/), administration boutique (/admin), vente privée (/event/lancement-2026), préparation et caisse (/event/staff/…),
+  administration de la soirée (/event/admin), MAGALAÏ Live (/event/live).
+Soirée fictive recréée à chaque lancement (dossier temporaire du Mac ; la vraie base n'est pas touchée).
+Les liens marchent tant que la fenêtre Terminal reste ouverte ; la fermer arrête la démonstration.
+
 1. LANCER LE SITE
 -----------------
 Double-clic sur  lancer.command  →  la page de comparaison des deux maquettes s'ouvre sur http://localhost:8800/maquettes
