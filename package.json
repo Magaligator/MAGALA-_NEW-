@@ -9,6 +9,7 @@
     "start": "node server/server.mjs",
     "dev": "node --watch server/server.mjs",
     "test": "node --test tests/*.test.mjs",
+    "test:navigateur": "node tests/navigateur/verifier.mjs",
     "build": "node tools/build_public.mjs && node tools/build_seo.mjs",
     "seo": "node tools/audit_seo.mjs http://127.0.0.1:8800",
     "staff": "node tools/staff.mjs",

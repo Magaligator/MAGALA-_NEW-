@@ -1,5 +1,11 @@
 Tests de bout en bout (vrai Chrome, format téléphone) — vente privée
 ====================================================================
+
+⚠ ANCIEN PARCOURS (avant le cahier des charges v1.0 du 06/12/2026 : prénom seul, réservation de 45 min,
+  « prête » automatique). Ces scripts ne correspondent plus au site. Les vérifications à jour, sans aucune
+  dépendance à installer, sont dans tests/navigateur/ :   npm run test:navigateur
+  (dossiers conservés pour l'historique ; rien n'a été supprimé.)
+
 Ils ne font PAS partie de « npm test » : le projet n'a volontairement aucune dépendance npm, et ces scripts ont besoin de puppeteer-core.
 
 Installation (une seule fois) :
