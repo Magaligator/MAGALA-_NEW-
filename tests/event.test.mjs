@@ -306,9 +306,19 @@ test('conservation des données : l’anonymisation efface aussi les prénoms du
   D.closeEvent(evId, admin, { force: true });
   assert.ok(db.getDb().prepare("SELECT 1 FROM audit_log WHERE actor_type = 'customer' AND actor_name = 'Éloïse'").get());
   assert.ok(D.purgeTokens(evId, admin) >= 1); assert.throws(() => D.getPass(r.token), (e) => e.code === 'unknown_pass');
+  // données de départ (sinon le contrôle ci-dessous ne prouverait rien) : coordonnées complètes, session, e-mails envoyés
+  const { id: rid, ref } = db.getDb().prepare("SELECT id, ref FROM reservations WHERE event_id = ? AND first_name = 'Éloïse'").get(evId);
+  db.getDb().prepare("UPDATE reservations SET last_name = 'Dupont', email = 'eloise@example.com', phone = '079 123 45 67', whatsapp = '079 765 43 21', internal_note = 'cliente fidèle' WHERE id = ?").run(rid);
+  db.getDb().prepare("INSERT INTO event_sessions (token_hash, event_id, first_name, first_name_norm, last_name, last_name_norm, email, identified_at, last_activity_at, expires_at) VALUES ('h-anonym', ?, 'Éloïse', 'eloise', 'Dupont', 'dupont', 'eloise@example.com', ?, ?, ?)").run(evId, T0, T0, T0 + 1);
+  db.getDb().prepare("INSERT INTO emails (destinataire, sujet, texte, type, ref, created_at) VALUES ('eloise@example.com', 'prête', 'Bonjour Éloïse', 'vp-pret', ?, '2026-12-11'), ('info@magalai.ch', 'Commande', 'E-mail : eloise@example.com · Tél. 079 123 45 67', 'vp-confirmation', ?, '2026-12-11'), ('autre@example.com', 'Commande boutique', 'MG-2026-0001', 'commande', ?, '2026-12-11')").run(ref, ref, ref);
   now = T0 + 40 * 86400000;                                                                          // 40 jours plus tard
   assert.ok(D.anonymizeOlderThan(30, admin) > 0);
+  assert.equal(db.getDb().prepare("SELECT COUNT(*) AS n FROM emails WHERE destinataire = 'autre@example.com'").get().n, 1, 'les e-mails de la boutique en ligne ne sont pas touchés');
   assert.equal(db.getDb().prepare("SELECT COUNT(*) AS n FROM reservations WHERE first_name <> 'Anonyme'").get().n, 0);
   assert.equal(db.getDb().prepare("SELECT COUNT(*) AS n FROM audit_log WHERE actor_type = 'customer' AND actor_name <> 'Anonyme'").get().n, 0);
+  // toutes les coordonnées, pas seulement le prénom : commandes, sessions d'invitées, e-mails de la soirée
+  assert.equal(db.getDb().prepare('SELECT COUNT(*) AS n FROM reservations WHERE last_name IS NOT NULL OR email IS NOT NULL OR phone IS NOT NULL OR whatsapp IS NOT NULL OR internal_note IS NOT NULL').get().n, 0);
+  assert.equal(db.getDb().prepare("SELECT COUNT(*) AS n FROM event_sessions WHERE event_id = ? AND (first_name <> 'Anonyme' OR last_name <> '' OR email <> '')").get(evId).n, 0);
+  assert.equal(db.getDb().prepare("SELECT COUNT(*) AS n FROM emails WHERE type LIKE 'vp-%' AND (destinataire LIKE '%eloise%' OR texte LIKE '%eloise%' OR texte LIKE '%Éloïse%')").get().n, 0);
   now = T0;
 });

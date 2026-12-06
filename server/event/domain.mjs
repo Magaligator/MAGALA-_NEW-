@@ -805,11 +805,20 @@ export function purgeTokens(eventId, actor) {
     return r.changes;
   });
 }
-/** Politique de conservation : remplace les prénoms des événements clôturés depuis plus de `days` jours */
+/** Politique de conservation : pour les événements clôturés depuis plus de `days` jours, efface TOUTES les coordonnées
+ *  des invitées (prénom → « Anonyme » ; nom, e-mail, téléphone, WhatsApp, note interne effacés), leurs sessions, et les
+ *  e-mails de la soirée qui les contiennent (destinataire et contenu). Les montants, pièces et moyens de paiement restent. */
 export function anonymizeOlderThan(days, actor) {
   return tx((d) => {
     const limit = nowMs() - Math.max(0, Number(days)) * 86400000;
-    const r = d.prepare("UPDATE reservations SET first_name = 'Anonyme', first_name_norm = '' WHERE event_id IN (SELECT id FROM events WHERE status = 'closed' AND closed_at < ?) AND first_name <> 'Anonyme'").run(limit);
+    const evs = "SELECT id FROM events WHERE status = 'closed' AND closed_at < ?";
+    // e-mails de la soirée : d'abord, tant que l'adresse et la référence permettent de les retrouver
+    const cibles = d.prepare(`SELECT ref, email FROM reservations WHERE event_id IN (${evs}) AND email IS NOT NULL AND email <> ''`).all(limit);
+    const efface = d.prepare("UPDATE emails SET destinataire = 'anonyme', texte = NULL, html = NULL WHERE type LIKE 'vp-%' AND ref = ? AND (destinataire = ? OR instr(COALESCE(texte, ''), ?) > 0)");
+    for (const c of cibles) efface.run(c.ref, c.email, c.email);
+    const r = d.prepare(`UPDATE reservations SET first_name = 'Anonyme', first_name_norm = '', last_name = NULL, last_name_norm = NULL, email = NULL, phone = NULL, whatsapp = NULL, internal_note = NULL
+      WHERE event_id IN (${evs}) AND (first_name <> 'Anonyme' OR last_name IS NOT NULL OR email IS NOT NULL OR phone IS NOT NULL OR whatsapp IS NOT NULL OR internal_note IS NOT NULL)`).run(limit);
+    d.prepare(`UPDATE event_sessions SET first_name = 'Anonyme', first_name_norm = '', last_name = '', last_name_norm = '', email = '', revoked_at = COALESCE(revoked_at, ?) WHERE event_id IN (${evs}) AND (first_name <> 'Anonyme' OR email <> '')`).run(nowMs(), limit);
     d.prepare("UPDATE audit_log SET actor_name = 'Anonyme' WHERE actor_type = 'customer' AND actor_name <> 'Anonyme' AND event_id IN (SELECT id FROM events WHERE status = 'closed' AND closed_at < ?)").run(limit);
     audit(d, actor ? asStaff(actor) : SYSTEM, 'privacy.anonymize', 'event', null, { days, count: r.changes });
     return r.changes;
