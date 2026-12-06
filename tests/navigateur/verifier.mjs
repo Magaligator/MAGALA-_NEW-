@@ -210,7 +210,8 @@ try {
   br = await launch(TMP);
   for (const [nom, raz] of ORDRE) {
     if (choisis.length && !choisis.includes(nom)) continue;
-    section = nom; if (raz) remiseAZero();
+    section = nom;
+    if (raz) { for (const p of pages) await p.goto('about:blank').catch(() => {}); remiseAZero(); }   // pages précédentes fermées : leurs sessions vont être effacées
     try { await SCENARIOS[nom](br); } catch (e) { ok('erreur', false, e.message); }
   }
 } catch (e) { section = 'lancement'; ok('Chrome', false, e.message); }

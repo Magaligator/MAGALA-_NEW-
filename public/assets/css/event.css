@@ -30,6 +30,7 @@
 .ev-entete-sous .sep { width: 4px; height: 4px; border-radius: 50%; background: var(--or); opacity: .7; }
 @media (min-width: 560px) { .ev-lien-txt { display: inline; } .ev-logo { width: 150px; } }
 @media (max-width: 420px) { .ev-cache-m { display: none; } }
+@media (max-width: 480px) { .ev-logo { width: 104px; } .ev-entete-in { gap: .4rem; } .ev-lien-nav { white-space: nowrap; font-size: .68rem; letter-spacing: .1em; padding: .7rem .45rem; } .ev-coeurs { padding-left: .4rem; } }   /* 390 px : liens sur une ligne */
 
 /* ---------- introduction ---------- */
 .ev-intro { text-align: center; padding: .9rem 0 .5rem; }
