@@ -17,7 +17,7 @@ test('API publique : seuil 49.90, écrin cadeau 2.90, échanges 3 jours, Express
   const c = await (await fetch(B + '/api/catalogue')).json();
   assert.equal(c.livraison.find((m) => m.id === 'standard').gratuitDes, 49.9);
   assert.equal(c.ecrinCadeau.prix, 2.9); assert.equal(c.retours.jours, 3);
-  assert.match(c.livraison.find((m) => m.id === 'express').note, /maison ou au bureau/);
+  assert.match(c.livraison.find((m) => m.id === 'express').note, /maison, au bureau ou au restaurant — vous choisissez/);   // 05/12/2026 : lieu au choix (Genève uniquement : texte d'introduction de la page Livraison)
   const stat = JSON.parse(rd('public/assets/data/catalogue.json'));
   assert.equal(stat.livraison.find((m) => m.id === 'standard').gratuitDes, 49.9); assert.equal(stat.ecrinCadeau.prix, 2.9);
 });
@@ -46,7 +46,7 @@ test('mobile : deux cartes produit côte à côte', () => {
 });
 test('accueil, section occasions : carte « Pour offrir » rouge (livraison à la maison ou au bureau)', async () => {
   const h = rd('public/assets/js/pages/home.js'); assert.ok(h.includes('occ-rouge') && h.includes('À la maison') && h.includes('Au bureau'));
-  assert.match(await (await fetch(B + '/')).text(), /à la maison ou au bureau/);
+  assert.match(await (await fetch(B + '/')).text(), /à la maison, au bureau ou au restaurant/);   // 05/12/2026
   assert.match(rd('public/livraison.html'), /id="express"/);
 });
 test('écrin cadeau : panier et commande', () => {

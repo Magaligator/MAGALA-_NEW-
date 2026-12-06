@@ -174,7 +174,7 @@ html.am .reassure { padding-block: 1rem; }
   html.am #collections .car-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(.8rem, 1.6vw, 1.5rem); overflow: visible; padding-inline: max(1.5rem, calc((100vw - 1360px) / 2)); scroll-snap-type: none; }
   html.am #collections .car-track > * { flex: none; width: auto; min-width: 0; }
   html.am #collections .car-foot { display: none; }
-  html.am #collections .col-carte p { display: none; }
+  html.am #collections .col-carte p { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; max-width: 26ch; margin-inline: auto; font-size: .84rem; line-height: 1.5; color: var(--gris); }   /* 05/12/2026 : petite description sous chaque collection */
 }
 html.am #collections .col-carte { --car-w: auto; }
 
@@ -286,3 +286,49 @@ html.am .pied { padding-bottom: 6.5rem; }
   html.am #occasions-home .occ-txt { padding: 1.1rem 1rem 1.4rem; } html.am #occasions-home .occ-txt p { font-size: .85rem; line-height: 1.45; }
   html.am #occasions-home .occ-rouge .occ-ex { padding: 2.4rem 1.1rem 1.6rem; } html.am #occasions-home .ex-lieux span { font-size: .56rem; padding: .3rem .7rem; }
 }
+
+/* 05/12/2026 — accueil : les photos ivoire remplissent l'arche de chaque collection (fond identique, aucune bordure visible) */
+.col-carte .arche img[src*="/ivoire/"], html.am #collections .col-carte .arche img[src*="/ivoire/"] { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: 50% 42%; border-radius: 999px 999px 0 0; filter: none; transform: translateY(6%) scale(.94); transform-origin: 50% 0; } /* boucles légèrement plus basses (le haut libéré garde le même ivoire) */
+.col-carte:hover .arche img[src*="/ivoire/"], html.am .col-carte:hover .arche img[src*="/ivoire/"] { filter: none; transform: translateY(6%) scale(.98); }
+.col-carte .arche:has(img[src*="/ivoire/"]) { position: relative; background: #EFE2D8; }
+
+/* 05/12/2026 — toute la boutique : même fond ivoire #EFE2D8 derrière chaque boucle, sans ombre portée (photos détourées comprises) */
+.carte-visuel, html.am .carte-visuel, .scene, html.am .scene, .scene .zoom, html.am .scene .zoom { background-color: #EFE2D8; background-image: none; }
+.carte-visuel img, html.am .carte-visuel img, .scene img, html.am .scene img,
+html.am .carte:hover .carte-visuel img.a, html.am .carte:hover .carte-visuel img.b { filter: none; }
+.mega .vitrine img, .ligne-panier .vignette img, .as-piece img { filter: none; }
+.ligne-panier .vignette, .as-piece img { background: #EFE2D8; }
+
+/* 05/12/2026 — menu Boutique : cadre allégé (photo qui remplit l'arche, filet doré très discret, plus de dégradé) */
+.mega .vitrine, html.am .mega .vitrine { background: #EFE2D8; outline: 1px solid rgba(184, 146, 58, .18); outline-offset: 3px; position: relative; }
+.mega .vitrine img[src*="/ivoire/"], .mega .vitrine img[src*="magalai-bijoux"] { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; object-position: 50% 42%; }
+.mega a.col:hover .vitrine img[src*="/ivoire/"] { transform: scale(1.05); }
+
+/* 05/12/2026 — page Livraison : les trois modes sont des options cliquables */
+button.liv-opt { font: inherit; color: inherit; cursor: pointer; width: 100%; appearance: none; -webkit-appearance: none; transition: transform .35s var(--ease), box-shadow .35s, border-color .35s, background .35s; }
+button.liv-opt:hover { border-color: var(--or-deep); box-shadow: 0 18px 40px -26px rgba(61, 10, 19, .45); }
+button.liv-opt:focus-visible { outline: 2px solid var(--or-deep); outline-offset: 4px; }
+button.liv-opt .liv-coche { position: absolute; top: 12px; right: 12px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--ligne); display: grid; place-items: center; font-size: .8rem; color: transparent; background: #fff; transition: all .3s; }
+button.liv-opt .liv-etat { margin-top: .4rem; font-size: .66rem; letter-spacing: .2em; text-transform: uppercase; color: var(--or-ink); }
+button.liv-opt.choisi { border-color: var(--bordeaux); box-shadow: 0 0 0 2px var(--bordeaux), 0 22px 46px -28px rgba(61, 10, 19, .5); }
+button.liv-opt.choisi .liv-coche { background: var(--bordeaux); border-color: var(--bordeaux); color: #fff; }
+button.liv-opt.vedette.choisi { box-shadow: 0 0 0 2px var(--or), 0 26px 50px -26px rgba(61, 10, 19, .6); }
+button.liv-opt.vedette.choisi .liv-coche { background: var(--or); border-color: var(--or); color: var(--bordeaux-deep); }
+button.liv-opt.vedette .liv-etat { color: var(--or); }
+.liv-recap { margin-top: 2.2rem; text-align: center; display: grid; gap: 1rem; justify-items: center; }
+.liv-recap p { margin: 0; color: var(--gris); font-size: 1.05rem; } .liv-recap b { color: var(--bordeaux); }
+
+/* Nomades : photo laissée comme avant (non abaissée) */
+.col-carte[href*="nomades"] .arche img[src*="/ivoire/"], html.am #collections .col-carte[href*="nomades"] .arche img[src*="/ivoire/"] { transform: none; transform-origin: 50% 50%; }
+.col-carte[href*="nomades"]:hover .arche img[src*="/ivoire/"], html.am .col-carte[href*="nomades"]:hover .arche img[src*="/ivoire/"] { transform: scale(1.04); }
+
+/* 05/12/2026 — « Pour offrir » : contenu resserré, lien « Idées cadeaux » calé en bas à la même hauteur que « Voir la sélection » des autres cartes */
+html.am .occ-rouge { align-content: stretch; }
+html.am .occ-rouge .occ-ex { height: 100%; box-sizing: border-box; grid-template-rows: auto auto auto auto 1fr auto; align-content: start; gap: .55rem; padding: 2.4rem 1.4rem 1.7rem; }
+html.am .occ-rouge .occ-ex > .ic { width: 32px; height: 32px; }
+html.am .occ-rouge .ex-lieux { flex-wrap: nowrap; gap: .35rem; }
+html.am .occ-rouge .ex-lieux span { padding: .3rem .6rem; font-size: .55rem; letter-spacing: .14em; white-space: nowrap; }
+html.am .occ-rouge .ex-lieux .ic { width: 13px; height: 13px; }
+html.am .occ-rouge .occ-ex p { max-width: 31ch; font-size: .9rem; line-height: 1.45; align-self: start; }
+html.am .occ-rouge .occ-ex .lien { align-self: end; margin: 0; }
+html.am .occ-rouge .occ-ex .lien { transform: translateY(4px); }

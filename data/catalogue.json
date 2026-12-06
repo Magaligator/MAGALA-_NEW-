@@ -68,7 +68,7 @@
       "prix": 40,
       "stock": 6,
       "nouveau": false,
-      "vedette": true,
+      "vedette": false,
       "actif": true,
       "provisoire": true,
       "matiere": null,
@@ -223,7 +223,7 @@
       "prix": 96,
       "stock": 1,
       "nouveau": true,
-      "vedette": true,
+      "vedette": false,
       "actif": true,
       "provisoire": true,
       "matiere": null,
@@ -368,7 +368,7 @@
       "prix": 79,
       "stock": 3,
       "nouveau": true,
-      "vedette": true,
+      "vedette": false,
       "actif": true,
       "provisoire": true,
       "matiere": "Zircon",
@@ -621,7 +621,7 @@
       "prix": 71,
       "stock": 2,
       "nouveau": false,
-      "vedette": false,
+      "vedette": true,
       "actif": true,
       "provisoire": true,
       "matiere": "Zircon",
@@ -1380,7 +1380,7 @@
       "prix": 83,
       "stock": 3,
       "nouveau": false,
-      "vedette": false,
+      "vedette": true,
       "actif": true,
       "provisoire": true,
       "matiere": null,
@@ -1474,7 +1474,7 @@
       "prix": 33,
       "stock": 6,
       "nouveau": false,
-      "vedette": false,
+      "vedette": true,
       "actif": true,
       "provisoire": true,
       "matiere": null,
@@ -1525,7 +1525,7 @@
       "prix": 101,
       "stock": 3,
       "nouveau": true,
-      "vedette": true,
+      "vedette": false,
       "actif": true,
       "provisoire": true,
       "matiere": "Argent plaqué or, Zircon",
@@ -1822,7 +1822,7 @@
       "prix": 81,
       "stock": 1,
       "nouveau": true,
-      "vedette": true,
+      "vedette": false,
       "actif": true,
       "provisoire": true,
       "matiere": null,
@@ -1911,7 +1911,7 @@
       "slug": "reyhan",
       "nom": "Reyhan",
       "nomSource": "Reyhan",
-      "collection": "nomades",
+      "collection": "audacieuses",
       "type": "pendantes",
       "prix": 83,
       "stock": 1,
@@ -2485,7 +2485,7 @@
       "prix": 110,
       "stock": 3,
       "nouveau": false,
-      "vedette": false,
+      "vedette": true,
       "actif": true,
       "ordre": 3,
       "provisoire": true,
@@ -2579,11 +2579,11 @@
       "nomSource": "Lilianne",
       "collection": "nomades",
       "type": null,
-      "prix": 0,
+      "prix": 75,
       "stock": 1,
       "nouveau": false,
       "vedette": false,
-      "actif": false,
+      "actif": true,
       "ordre": 5,
       "provisoire": true,
       "matiere": "Ivoire (nature à confirmer)",
@@ -2603,7 +2603,18 @@
         "relecture",
         "matière (ivoire)"
       ],
-      "images": []
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/ivoire/lilianne/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/lilianne/vue-1.webp"
+        }
+      ]
     },
     {
       "ref": "MG-054",
@@ -2677,11 +2688,11 @@
       "nomSource": "Rochelle",
       "collection": "nomades",
       "type": null,
-      "prix": 0,
+      "prix": 85,
       "stock": 1,
       "nouveau": false,
-      "vedette": false,
-      "actif": false,
+      "vedette": true,
+      "actif": true,
       "ordre": 8,
       "provisoire": true,
       "matiere": "Ivoire (nature à confirmer), Cauris",
@@ -2701,7 +2712,23 @@
         "relecture",
         "matière (ivoire)"
       ],
-      "images": []
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/ivoire/rochelle/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/rochelle/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/ivoire/rochelle/vue-2.webp"
+        }
+      ]
     },
     {
       "ref": "MG-057",

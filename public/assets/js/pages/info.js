@@ -21,7 +21,19 @@ const dispo = (arr) => arr.filter((p) => p.stock > 0);
 const best = (arr, n) => dispo(arr).sort((a, b) => (b.vedette - a.vedette) || (b.nouveau - a.nouveau)).slice(0, n);
 
 if (page === 'livraison') {
-  $('#liv-cartes').innerHTML = S.livraisons().map((m) => `<div class="liv-grand${m.vedette ? ' vedette' : ''}">${m.vedette ? '<span class="ruban">Le jour même</span>' : ''}${icon(ico[m.id] || 'truck')}<h3>${esc(m.nom)}</h3><p><b>${esc(m.delai)}</b></p><div class="px">${money(m.prix)}</div><p>${esc(m.note || '')}</p></div>`).join('');
+  // les trois modes sont des options cliquables ; le choix est mémorisé et repris à la commande (sessionStorage « mg.liv »)
+  const L = S.livraisons();
+  let choix = sessionStorage.getItem('mg.liv'); if (!L.some((m) => m.id === choix)) choix = (L.find((m) => m.vedette) || L[0])?.id;
+  const zone = $('#liv-cartes');
+  const dessiner = () => {
+    zone.setAttribute('role', 'radiogroup'); zone.setAttribute('aria-label', 'Choisir un mode de livraison');
+    zone.innerHTML = L.map((m) => `<button type="button" role="radio" aria-checked="${m.id === choix}" data-mode="${esc(m.id)}" class="liv-grand liv-opt${m.vedette ? ' vedette' : ''}${m.id === choix ? ' choisi' : ''}">${m.vedette ? '<span class="ruban">Le jour même</span>' : ''}<span class="liv-coche" aria-hidden="true">✓</span>${icon(ico[m.id] || 'truck')}<h3>${esc(m.nom)}</h3><p><b>${esc(m.delai)}</b></p><div class="px">${money(m.prix)}</div><p>${esc(m.note || '')}</p><span class="liv-etat">${m.id === choix ? 'Mode choisi' : 'Choisir ce mode'}</span></button>`).join('');
+    const m = L.find((x) => x.id === choix);
+    $('#liv-recap').innerHTML = m ? `<p>Votre mode de livraison : <b>${esc(m.nom)}</b> — ${esc(m.delai)} · ${money(m.prix)}${m.gratuitDes ? ` (offerte dès ${money(m.gratuitDes)})` : ''}</p><a class="btn" href="${S.cartCount() ? urlPage('commande') : urlBoutique()}">${S.cartCount() ? 'Commander avec ce mode' : 'Choisir mes boucles d’oreilles'}</a>` : '';
+  };
+  zone.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; choix = b.dataset.mode; sessionStorage.setItem('mg.liv', choix); dessiner(); zone.querySelector(`[data-mode="${choix}"]`)?.focus(); });
+  zone.addEventListener('keydown', (e) => { const i = L.findIndex((m) => m.id === choix); const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); choix = L[(i + d + L.length) % L.length].id; sessionStorage.setItem('mg.liv', choix); dessiner(); zone.querySelector(`[data-mode="${choix}"]`)?.focus(); });
+  dessiner();
 }
 if (page === 'histoire') {
   $('#histoire-cols').innerHTML = S.collections().map((c, i) => { const p = S.produits().find((x) => x.collection === c.id && x.vedette) || S.parCollection(c.id)[0];

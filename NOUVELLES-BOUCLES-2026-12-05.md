@@ -8,3 +8,6 @@ Base : dépôt GitHub Magaligator/MAGALA-_NEW- (état du 29/11, commit 1a50e0d).
 - Slider d'accueil « Pièces phares » : inchangé (photos BO-001/002/003).
 - CSS : règle `img[src*="/ivoire/"]` dans assets/css/ambiance.css. Test listing : 44 → 45 pièces actives.
 - Nayla (CHF 90, sans photo) et Elisabeth : prix PROVISOIRES posés le 05/12, mises en vente.
+- Lilianne (CHF 75) et Rochelle (CHF 85) ajoutées (Nomades, prix provisoires). Accueil : emblème de chaque collection = photo ivoire (Lucie, Mété, Elisabeth, Laura, Rochelle), CSS .col-carte dans ambiance.css.
+- Fonds unifiés + ombres retirées sur tout le site : photos ivoire retraitées (14 modèles), visuels du slider (BO-001..003) retraités en place, CSS : fond #EFE2D8 plat et sans ombre portée derrière toutes les cartes/fiches (photos détourées incluses). Réglages par photo (Elisabeth, Rochelle, Lilianne : blanc/cauri/bois protégés).
+- BO-003 (Daniela) = même pièce que le dossier « spirales-argentees » : probablement Daniela, à confirmer.
