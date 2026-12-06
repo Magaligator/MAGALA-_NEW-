@@ -30,7 +30,7 @@ export async function boot({ roles, titre, active }) {
   return me;
 }
 function drawBar(user, titre, active) {
-  const liens = [['/event/staff/preparation', 'Préparation', 'preparation', ['preparation']], ['/event/staff/caisse', 'Caisse', 'caisse', ['caisse']], ['/event/admin', 'Admin', 'admin', ['administration']]]
+  const liens = [['/event/staff/preparation', 'Préparation', 'preparation', ['preparation']], ['/event/staff/caisse', 'Caisse', 'caisse', ['caisse']], ['/event/admin', 'Admin', 'admin', ['administration']], ['/event/live', 'Live', 'live', ['administration']]]
     .filter(([, , , roles]) => hasRole(user, roles)).map(([href, label, key]) => `<a href="${href}"${active === key ? ' class="actif" aria-current="page"' : ''}>${label}</a>`);
   const bar = document.createElement('header'); bar.className = 'st-bar';
   bar.innerHTML = `<a class="logo-mini" href="/event/staff" aria-label="MAGALAÏ — équipe">${logoSvg()}</a><h1>${esc(titre)}</h1><span class="st-etat-co"><i class="st-dot" id="st-dot"></i><span id="st-co">connexion…</span></span><span class="espace"></span>

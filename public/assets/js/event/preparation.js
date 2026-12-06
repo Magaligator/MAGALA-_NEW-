@@ -34,6 +34,7 @@ function carte(r) {
   return `<article class="st-carte ${retour ? 'retour' : r.prepState}${paye ? ' paid' : ''}${urgent ? ' urgent' : ''}" data-id="${r.id}">
     <div class="st-tete-carte"><div><h3 class="st-prenom">${esc(r.firstName)} ${esc(r.lastName || '')}</h3><span class="st-ref" aria-label="Numéro de commande">${esc(r.ref)}</span></div><img class="st-qr-mini" src="/event/api/staff/order-qr.svg?id=${r.id}" width="64" height="64" alt="QR du numéro de commande ${esc(r.ref)}">${tempsHtml(r, { alerteMin: Q.event?.prepAlertMinutes, maxMin: Q.event?.prepMaxMinutes })}</div>
     ${chipsHtml(r)}
+    ${r.internalNote ? `<div class="st-bandeau or" role="note">Note : ${esc(r.internalNote)}</div>` : ''}
     ${r.helpRequested ? '<div class="st-bandeau rouge">Demande d’aide : la cliente est attendue à l’espace Magalaï (aucun déplacement vers elle).</div>' : ''}
     ${articlesHtml(r.items)}
     <div class="st-total"><span>${r.items.reduce((n, i) => n + i.qty, 0)} article(s) · ${paye ? 'payée' : 'à régler'}</span><b>${chf(r.totalCents)}</b></div>

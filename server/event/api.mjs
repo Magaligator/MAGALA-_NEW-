@@ -10,6 +10,7 @@ import * as A from './auth.mjs';
 import { qrSvg, qrPng } from './qr.mjs';
 import * as N from './notify.mjs';
 import * as G from './guest.mjs';
+import * as L from './live.mjs';
 
 const { EventError } = D;
 /** Invitée identifiée (cookie mgguest) ; les écritures exigent en plus l'en-tête X-MG-Guest (anti requêtes intersites, en plus de SameSite) */
@@ -198,6 +199,14 @@ export async function handleEventApi(req, res, url) {
     if (route === 'POST staff/cashin/fail') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.failPayment(Number(b.id), b.reason, u) }); }
     if (route === 'POST staff/handover') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.handover(Number(b.id), u) }); }
     if (route === 'POST staff/extend') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.extend(Number(b.id), u, b.reason) }); }
+
+    // ---------------------------------------------------------------- MAGALAÏ Live (fondatrice : rôle « administration » uniquement, lecture seule)
+    if (sub.startsWith('live/')) {
+      const u = guard(req, [], { write: req.method !== 'GET' }); A.requireRole(u, 'administration');
+      if (route === 'GET live/snapshot') return jsonZ(req, res, 200, L.snapshot());
+      if (route === 'GET live/export/invitees.csv') { res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="magalai-invitees.csv"', 'Cache-Control': 'no-store' }); return res.end(L.guestsCsv()); }
+      return json(res, 404, { erreur: 'Route inconnue', code: 'not_found' });
+    }
 
     // ---------------------------------------------------------------- administration (rôle « administration » uniquement)
     if (sub.startsWith('admin/')) return await handleAdmin(req, res, url, route, sub);

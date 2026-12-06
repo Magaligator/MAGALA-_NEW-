@@ -1,0 +1,43 @@
+/* MAGALAÏ Live — cockpit mobile de la fondatrice (s'appuie sur base.css + event-staff.css) */
+.lv-main { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
+.lv-entete { display: flex; justify-content: space-between; align-items: flex-end; gap: .8rem; margin: .4rem 0 .6rem; }
+.lv-entete h2 { font-size: 1.6rem; } .lv-entete small { color: var(--gris); font-size: .8rem; } .lv-maj { white-space: nowrap; }
+.lv-onglets { position: sticky; top: var(--st-bar-h, 3.4rem); z-index: 40; display: flex; gap: .35rem; overflow-x: auto; scrollbar-width: none; padding: .45rem 0; margin: 0 -.2rem .5rem; background: #F3EFE8; }
+.lv-onglets::-webkit-scrollbar { display: none; }
+.lv-onglets button { flex: 0 0 auto; border: 1px solid #D8CBB8; background: #fff; color: var(--bordeaux-deep); font: 700 .78rem/1 var(--f-texte, inherit); letter-spacing: .08em; text-transform: uppercase; padding: .7rem .85rem; min-height: 44px; display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+.lv-onglets button[aria-selected="true"] { background: var(--bordeaux); color: #fff; border-color: var(--bordeaux); }
+.lv-badge { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .3rem; border-radius: 999px; background: var(--or); color: var(--bordeaux-deep); font-size: .72rem; font-weight: 800; letter-spacing: 0; }
+.lv-badge.crit { background: #A3121F; color: #fff; }
+.lv-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin: .4rem 0 1rem; }
+.lv-tuile { background: #fff; border: 1px solid #E4D9C6; padding: .75rem .8rem; display: grid; gap: .2rem; min-width: 0; }
+.lv-tuile small { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gris); }
+.lv-tuile b { font-family: var(--f-titre); font-weight: 400; font-size: 1.7rem; line-height: 1.05; color: var(--bordeaux); overflow-wrap: anywhere; }
+.lv-tuile span { font-size: .8rem; color: var(--gris); line-height: 1.35; }
+.lv-tuile.large { grid-column: 1 / -1; } .lv-tuile.or { background: #FBF4DF; border-color: var(--or-deep, #C9A63B); } .lv-tuile.or b { font-size: 2.3rem; }
+.lv-bloc { background: #fff; border: 1px solid #E4D9C6; padding: .8rem .9rem; margin: 0 0 .9rem; }
+.lv-bloc h3 { font-size: 1.2rem; margin: 0 0 .6rem; display: flex; align-items: center; gap: .5rem; }
+.lv-etapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.lv-etape { border: 1px solid #E4D9C6; background: #FBF8F3; padding: .6rem .3rem; display: grid; gap: .15rem; text-align: center; cursor: pointer; min-height: 64px; color: var(--encre); }
+.lv-etape b { font-family: var(--f-titre); font-weight: 400; font-size: 1.6rem; color: var(--bordeaux); line-height: 1; } .lv-etape small { font-size: .72rem; line-height: 1.2; }
+.lv-etape.vert b { color: #26503A; } .lv-etape.or b { color: #8A6A12; }
+.lv-note { font-size: .82rem; color: var(--gris); margin: .35rem 0 .6rem; line-height: 1.45; }
+.lv-alertes { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.lv-alerte > * { display: block; width: 100%; text-align: left; padding: .65rem .75rem; border: 1px solid #E4D9C6; border-left-width: 4px; background: #fff; font: inherit; font-size: .92rem; color: var(--encre); cursor: pointer; }
+.lv-alerte.critique > * { border-left-color: #A3121F; background: #FBEDED; font-weight: 700; } .lv-alerte.attention > * { border-left-color: var(--or-deep, #C9A63B); background: #FBF4DF; } .lv-alerte.info > * { border-left-color: #8D8384; }
+.lv-recherche { margin: .2rem 0 .5rem; } .lv-recherche input { width: 100%; }
+.lv-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.lv-ligne { background: #fff; border: 1px solid #E4D9C6; padding: .65rem .75rem; display: grid; gap: .3rem; }
+.lv-ligne.inactif { opacity: .78; }
+.lv-ligne.commande { padding: 0; } .lv-ligne.commande.ouverte { border-color: var(--bordeaux); }
+.lv-tete { display: grid; gap: .3rem; width: 100%; text-align: left; background: none; border: 0; padding: .65rem .75rem; font: inherit; color: inherit; cursor: pointer; min-height: 56px; }
+.lv-l1 { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; } .lv-l1 b { font-size: 1rem; }
+.lv-l2 { display: flex; justify-content: space-between; align-items: center; gap: .4rem .8rem; flex-wrap: wrap; font-size: .84rem; color: var(--gris); }
+.lv-ref { border: 1px solid #D8CBB8; background: #FBF8F3; padding: .3rem .5rem; font: inherit; font-size: .8rem; color: var(--bordeaux); cursor: pointer; }
+.lv-temps { font-family: ui-monospace, Menlo, monospace; font-weight: 700; color: #26503A; } .lv-temps.court { color: #A3121F; } .lv-temps.attente { color: #8A6A12; font-family: inherit; }
+.lv-detail { border-top: 1px solid #EEE5D7; padding: .6rem .75rem .8rem; display: grid; gap: .5rem; }
+.lv-detail textarea { width: 100%; padding: .55rem .7rem; border: 1px solid #CDBFAE; font: inherit; resize: vertical; }
+.lv-articles { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; font-size: .9rem; } .lv-articles li { display: flex; justify-content: space-between; gap: .6rem; }
+.lv-manque { color: #A3121F; font-style: normal; font-weight: 700; font-size: .78rem; }
+.lv-barres { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; } .lv-barres li { display: grid; gap: .2rem; font-size: .88rem; }
+.lv-barres i { display: block; height: 6px; background: #EFE6D6; position: relative; } .lv-barres i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--bordeaux); }
+@media (min-width: 760px) { .lv-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lv-etapes { grid-template-columns: repeat(6, minmax(0, 1fr)); } .lv-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

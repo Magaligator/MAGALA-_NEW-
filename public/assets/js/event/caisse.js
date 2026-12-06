@@ -119,6 +119,7 @@ function detailHtml() {
     <article class="st-carte ${r.prepState === 'ready' ? 'ready' : ''}${r.payState === 'paid' ? ' paid' : ''}${expiree ? ' inactive' : ''}">
       <div class="st-tete-carte"><div><h3 class="st-prenom">${esc(r.firstName)} ${esc(r.lastName || '')}</h3><span class="st-ref" aria-label="Numéro de commande">Commande ${esc(r.ref)}</span></div><img class="st-qr" src="/event/api/staff/order-qr.svg?id=${r.id}" width="96" height="96" alt="QR du numéro de commande ${esc(r.ref)}">${tempsHtml(r)}</div>
       ${contactHtml(r)}
+      ${r.internalNote ? `<div class="st-bandeau or" role="note">Note : ${esc(r.internalNote)}</div>` : ''}
       ${notifHtml(r, { resend: true })}
       <div class="st-etats">${etat('Réservation', ETAT_RESA[r.state], r.state === 'active' ? 'or' : r.state === 'consumed' ? 'bon' : 'mal')}${etat('Préparation', ETAT_PREP[r.prepState], r.prepState === 'ready' ? 'bon' : r.prepState === 'return_required' ? 'mal' : '')}${etat('Paiement', ETAT_PAIE[r.payState], r.payState === 'paid' ? 'bon' : r.payState === 'in_progress' ? 'or' : '')}${etat('Remise', r.handoverState === 'handed_over' ? 'Remise' : 'Non remise', r.handoverState === 'handed_over' ? 'bon' : '')}</div>
       ${articlesHtml(r.items)}

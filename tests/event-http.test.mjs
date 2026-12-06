@@ -289,6 +289,42 @@ test('homonymes et recherche de secours (prénom, référence)', async () => {
   for (const x of [a, b]) await J('/event/api/pass/cancel', { method: 'POST', staff: false, body: { token: x.body.token } });
 });
 
+test('MAGALAÏ Live : administration seulement, invitée visible dès l’identification, e-mails masqués, chiffres sans double comptage, export', async () => {
+  for (const who of ['pre', 'cai', 'deux']) assert.equal((await call('/event/api/live/snapshot', { who })).status, 403);
+  assert.equal((await call('/event/api/live/snapshot')).status, 401);
+  const live = async () => (await J('/event/api/live/snapshot', { who: 'adm' })).body;
+  const paula = (s) => s.guests.find((x) => x.firstName === 'Paula');
+  const s0 = await live();
+  const e = await entrer('Paula', { lastName: 'Zoller', email: 'paula.zoller@example.com' }); assert.equal(e.status, 201);
+  const s1 = await live(); assert.equal(s1.counters.guests.identified, s0.counters.guests.identified + 1);
+  assert.equal(paula(s1).status, 'sans_selection'); assert.equal(paula(s1).email, 'p••••@example.com'); assert.ok(!JSON.stringify(s1).includes('paula.zoller'), 'e-mail jamais en clair dans Live');
+  await choisir(e.cookie, [{ sku: SKU.multi, qty: 2 }]);
+  const s2 = await live(); assert.equal(paula(s2).status, 'selection'); assert.equal(paula(s2).cartPairs, 2);
+  const cart = s2.carts.find((c) => c.guest === 'Paula Zoller'); assert.equal(cart.pairs, 2); assert.equal(s2.counters.carts.open, s1.counters.carts.open + 1);
+  assert.equal(s2.counters.carts.valueCents - s1.counters.carts.valueCents, cart.valueCents); assert.equal(s2.counters.revenue.caCents, s1.counters.revenue.caCents);   // un panier n'est jamais du CA
+  const r = await valider(e.cookie); assert.equal(r.status, 201);
+  const s3 = await live(); assert.equal(paula(s3).status, 'reservee'); assert.equal(s3.counters.carts.open, s1.counters.carts.open);   // panier converti : il quitte les paniers ouverts
+  assert.equal(s3.counters.orders.reservee, s2.counters.orders.reservee + 1); assert.equal(s3.counters.pairs.reserved, s2.counters.pairs.reserved + 2);
+  const id = db.getDb().prepare('SELECT id FROM reservations WHERE first_name = ?').get('Paula').id; const total = D.getStaffView(id).totalCents;
+  await J('/event/api/staff/claim', { method: 'POST', who: 'pre', body: { id } }); await J('/event/api/staff/ready', { method: 'POST', who: 'pre', body: { id, location: 'Zone A' } });
+  assert.equal(paula(await live()).status, 'prete');
+  await J('/event/api/staff/cashin/start', { method: 'POST', who: 'cai', body: { id } });
+  assert.equal((await J('/event/api/staff/cashin/confirm', { method: 'POST', who: 'cai', body: { id, method: 'cash', amountCents: total, idemKey: key() } })).status, 200);
+  const s4 = await live(); assert.equal(paula(s4).status, 'payee'); assert.equal(paula(s4).paidCents, total);
+  assert.equal(s4.counters.revenue.caCents - s3.counters.revenue.caCents, total); assert.equal(s4.counters.revenue.paidOrders, s3.counters.revenue.paidOrders + 1);
+  assert.equal(s4.counters.pairs.sold - s3.counters.pairs.sold, 2); assert.equal(s4.counters.pairs.reserved, s3.counters.pairs.reserved - 2);
+  assert.equal(s4.counters.revenue.averageCents, Math.round(s4.counters.revenue.caCents / s4.counters.revenue.paidOrders));
+  assert.equal(s4.counters.conversion.identified, s4.counters.guests.identified); assert.ok(s4.counters.conversion.paidGuests >= 1);
+  const o = s4.counters.orders; assert.equal(['reservee', 'preparation', 'prete', 'encaissement', 'payee', 'remise', 'expiree', 'annulee', 'remboursee'].reduce((n, k) => n + o[k], 0), o.total);   // chaque commande comptée une fois
+  assert.ok(s4.stats.methods.some((m) => m.method === 'cash' && m.cents >= total));
+  assert.ok(s4.stats.topSold.some((x) => x.sku === SKU.multi));
+  // export (administration) : identité déclarée complète
+  assert.equal((await call('/event/api/live/export/invitees.csv', { who: 'cai' })).status, 403);
+  const csv = await (await call('/event/api/live/export/invitees.csv', { who: 'adm' })).text(); assert.match(csv, /Paula;Zoller;paula\.zoller@example\.com/);
+  const pg = await fetch(B + '/live', { redirect: 'manual' }); assert.equal(pg.status, 302); assert.equal(pg.headers.get('location'), '/event/live');
+  const html = await fetch(B + '/event/live'); assert.equal(html.status, 200); assert.match(html.headers.get('x-robots-tag'), /noindex/); assert.match(await html.text(), /live\.js/);
+});
+
 test('QR public : réservé à l’administration, URL HTTPS exigée (jamais inventée), SVG et PNG valides', async () => {
   assert.equal((await call('/event/api/admin/qr-public.svg?url=https://exemple.test/event', { who: 'cai' })).status, 403);
   assert.equal((await call('/event/api/admin/qr-public.svg', { who: 'adm' })).status, 422);

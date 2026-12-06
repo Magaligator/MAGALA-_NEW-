@@ -3,7 +3,7 @@ import { api, ApiError, esc, $, logoSvg } from './common.js';
 import { ROLES, hasRole } from './staff-common.js';
 
 const root = $('#contenu');
-const next = (() => { const n = new URLSearchParams(location.search).get('next') || ''; return /^\/event\/(staff|admin)(\/|$)/.test(n) ? n : ''; })();
+const next = (() => { const n = new URLSearchParams(location.search).get('next') || ''; return /^\/event\/(staff|admin|live)(\/|$)/.test(n) ? n : ''; })();
 
 function hub(user) {
   root.innerHTML = `<div class="st-login"><div style="width:150px;color:var(--bordeaux);margin-bottom:.8rem">${logoSvg()}</div>
@@ -11,7 +11,7 @@ function hub(user) {
     <nav class="st-hub" aria-label="Écrans de l’équipe">
       ${hasRole(user, ['preparation']) ? '<a href="/event/staff/preparation"><b>Préparation</b><span>File des réservations à préparer, paquets prêts</span></a>' : ''}
       ${hasRole(user, ['caisse']) ? '<a href="/event/staff/caisse"><b>Caisse</b><span>Scanner un pass, encaisser, remettre le paquet</span></a>' : ''}
-      ${hasRole(user, ['administration']) ? '<a href="/event/admin"><b>Administration</b><span>Stock, réservations, paiements, exports, comptes</span></a>' : ''}
+      ${hasRole(user, ['administration']) ? '<a href="/event/live"><b>MAGALAÏ Live</b><span>La soirée en direct : invitées, paniers, commandes, alertes, chiffres</span></a><a href="/event/admin"><b>Administration</b><span>Stock, réservations, paiements, exports, comptes</span></a>' : ''}
     </nav><p style="margin-top:1.2rem"><button type="button" class="st-btn contour petit" id="sortir">Déconnexion</button></p></div>`;
   $('#sortir').addEventListener('click', async () => { try { await api('staff/logout', { method: 'POST', body: {}, staff: true }); } catch { /* */ } form(); });
 }
@@ -30,6 +30,6 @@ function form(msg = '', user = '') {
   });
 }
 (async () => {
-  try { const me = await api('staff/session'); if (!me.user) return form(); if (next && hasRole(me.user, next.includes('/admin') ? ['administration'] : next.includes('caisse') ? ['caisse'] : ['preparation'])) { location.replace(next); return; } hub(me.user); }
+  try { const me = await api('staff/session'); if (!me.user) return form(); if (next && hasRole(me.user, /\/(admin|live)/.test(next) ? ['administration'] : next.includes('caisse') ? ['caisse'] : ['preparation'])) { location.replace(next); return; } hub(me.user); }
   catch { form(); }
 })();
