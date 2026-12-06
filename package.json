@@ -15,6 +15,7 @@
     "event:demo": "node tools/event-demo.mjs",
     "event:demo-lie": "DB_FILE=data/demo-stock-lie.db node tools/event-demo.mjs --lie",
     "event:qr": "node tools/qr-public.mjs",
+    "photos:planche": "node tools/verification-photos.mjs",
     "event:purge": "node tools/event-purge.mjs",
     "test:e2e": "node tests/e2e/event-e2e.mjs && node tests/e2e/event-e2e2.mjs"
   }
