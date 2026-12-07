@@ -104,6 +104,21 @@ export const sel = {
   patch(p) { LS.set(FORM_KEY, { ...LS.get(FORM_KEY, {}), ...p }); },
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && guest.data) sel.reload(); });   // autre onglet ou autre appareil de la même session
+// panier PARTAGÉ avec la vendeuse (07/12/2026) : ce qu'elle ajoute apparaît ici en quelques secondes
+setInterval(() => { if (!document.hidden && guest.data) sel.reload(); }, 8000);
+
+// ------------------------------------------------------------------ « Mon QR » : référence individuelle de la cliente, toujours accessible
+export function ouvrirMonQr() {
+  if (!guest.data?.ref || document.querySelector('.ev-qr-fenetre')) return;
+  const box = document.createElement('div'); box.className = 'ev-qr-fenetre'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', T.monQr);
+  box.innerHTML = `<div class="ev-qr-carte"><button type="button" class="ev-qr-x" aria-label="${T.fermer}">×</button><p class="ev-qr-t">${esc(guest.data.firstName)} ${esc(guest.data.lastName || '')}</p>
+    <img src="${BASE}/api/guest/qr.svg" width="240" height="240" alt="${esc(T.monQr)} ${esc(guest.data.ref)}"><p class="ev-qr-ref">${esc(guest.data.ref)}</p><p class="ev-qr-aide">${T.monQrAide}</p></div>`;
+  const fermer = () => { box.replaceWith(); document.removeEventListener('keydown', key); };
+  const key = (e) => { if (e.key === 'Escape') fermer(); };
+  box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('.ev-qr-x')) fermer(); });
+  document.addEventListener('keydown', key); document.body.append(box); box.querySelector('.ev-qr-x').focus();
+}
+document.addEventListener('click', (e) => { if (e.target.closest?.('[data-mon-qr]')) ouvrirMonQr(); });
 
 /** Pass conservés sur cet appareil (le jeton n'est jamais envoyé ailleurs qu'à notre serveur) */
 export const passes = {
@@ -126,6 +141,7 @@ export function renderHeader({ event = null, active = '' } = {}) {
     <a class="ev-logo" href="/" aria-label="${T.logoAria}" title="${T.siteAccueil}">${logoSvg()}</a>
     <nav class="ev-entete-nav" aria-label="Navigation">
       ${active && active !== 'entree' ? `<a class="ev-lien-nav" href="${BASE}/boutique">${T.evenement}</a>` : ''}
+      ${guest.data?.ref && active !== 'entree' ? `<button type="button" class="ev-lien-nav ev-mon-qr" data-mon-qr aria-haspopup="dialog">${T.monQr}</button>` : ''}
       ${hasPass ? `<a class="ev-lien-nav${active === 'pass' ? ' actif' : ''}" href="${BASE}/pass">${T.monPass}</a>` : ''}
       ${active === 'entree' ? '' : `<a class="ev-coeurs${active === 'selection' ? ' actif' : ''}" href="${BASE}/selection" aria-label="${T.selection}${n ? ` (${n})` : ''}">${icon('heart')}<span class="ev-lien-txt">${T.selection}</span><span class="badge-n" ${n ? '' : 'hidden'}>${n}</span></a>`}
     </nav>

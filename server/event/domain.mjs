@@ -389,15 +389,16 @@ export function createReservation(input) {
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ev.id, seq, ref, firstName, norm(firstName), timing, method, timing === 'help' ? 1 : 0, total, t, noDeadline(ev, t), tokenHash(token), salt, input.idemKey, fingerprint);
     const id = Number(res.lastInsertRowid);
     for (const l of lines) d.prepare('INSERT INTO reservation_items (reservation_id, sku, name, collection, unit_cents, qty, image) VALUES (?,?,?,?,?,?,?)').run(id, l.sku, l.name, l.collection, l.unit, l.qty, l.image);
-    d.prepare('UPDATE reservations SET last_name = ?, last_name_norm = ?, email = ?, phone = ?, session_id = ?, cart_id = ?, notify_pref = ?, whatsapp = ? WHERE id = ?')
-      .run(lastName || null, lastName ? norm(lastName) : null, email || null, phone || null, s?.id ?? null, cart?.id ?? null, notifyPref, whatsapp || null, id);
+    const seller = input.seller ? { id: input.seller.id, name: input.seller.display_name } : s?.seller_id ? { id: s.seller_id, name: s.seller_name } : null;   // vendeuse associée (vente assistée)
+    d.prepare('UPDATE reservations SET last_name = ?, last_name_norm = ?, email = ?, phone = ?, session_id = ?, cart_id = ?, notify_pref = ?, whatsapp = ?, seller_id = ?, seller_name = ? WHERE id = ?')
+      .run(lastName || null, lastName ? norm(lastName) : null, email || null, phone || null, s?.id ?? null, cart?.id ?? null, notifyPref, whatsapp || null, seller?.id ?? null, seller?.name ?? null, id);
     if (cart) {                                         // le panier devient la commande (même transaction) ; un nouveau panier vide sera créé au prochain ajout
       d.prepare("UPDATE event_carts SET status = 'converted', converted_reservation_id = ?, updated_at = ?, version = version + 1 WHERE id = ?").run(id, t, cart.id);
       d.prepare('UPDATE event_sessions SET last_activity_at = ? WHERE id = ?').run(t, s.id);
       signal('cart', cart.id);
     }
     queueNotification(d, { id, email, notify_pref: notifyPref, whatsapp }, 'created');   // « Merci pour votre sélection… » (e-mail ; la page de suivi l'affiche aussitôt)
-    audit(d, { type: 'customer', name: firstName }, 'reservation.create', 'reservation', id, { ref, totalCents: total, lines: lines.length, timing, method: input.method, notifyPref }, ev.id);
+    audit(d, input.seller ? asStaff(input.seller) : { type: 'customer', name: firstName }, 'reservation.create', 'reservation', id, { ref, totalCents: total, lines: lines.length, timing, method: input.method, notifyPref }, ev.id);
     signal('new_reservation', id);
     return { reservationId: id, token, replay: false };
   });
@@ -527,8 +528,8 @@ export function unmarkReady(id, actor) {
 export function returnToStock(id, actor) {
   return tx((d) => {
     const t = nowMs(); const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+    if (r?.pay_state === 'paid') throw new EventError('already_paid', 'Cette commande est payée : ne pas la déballer', { status: 409 });
     if (!r || r.prep_state !== 'return_required') throw new EventError('bad_prep_state', 'Ce paquet n’est pas à remettre en stock');
-    if (r.pay_state === 'paid') throw new EventError('already_paid', 'Cette commande est payée : ne pas la déballer', { status: 409 });
     if (r.pay_state === 'in_progress') throw new EventError('cashin_in_progress', 'Paiement en cours à la caisse : ne pas déballer pour l’instant', { status: 409 });
     if (r.state === 'active') {                       // « À déballer » après le délai : la réservation se termine maintenant (et seulement maintenant)
       d.prepare("UPDATE reservations SET state = 'expired', prep_state = 'returned', pickup_location = NULL, ended_at = ?, lock_until = NULL, version = version + 1 WHERE id = ? AND state = 'active'").run(t, r.id);

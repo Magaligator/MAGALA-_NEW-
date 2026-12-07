@@ -11,6 +11,7 @@ import { qrSvg, qrPng } from './qr.mjs';
 import * as N from './notify.mjs';
 import * as G from './guest.mjs';
 import * as L from './live.mjs';
+import * as V from './vente.mjs';
 
 const { EventError } = D;
 /** Invitée identifiée (cookie mgguest) ; les écritures exigent en plus l'en-tête X-MG-Guest (anti requêtes intersites, en plus de SameSite) */
@@ -50,7 +51,7 @@ function limited(req, key, max, windowMs, id = '') {
 const staffOf = (req) => A.sessionUser(COOKIE_RE.exec(req.headers.cookie || '')?.[1]);
 /** Vérifie la session ET le rôle (côté serveur). Les écritures exigent l'en-tête X-MG-Staff (anti requêtes intersites). */
 /** Moindre accès : la préparation (sans rôle caisse ni administration) ne reçoit ni e-mail ni téléphone de la cliente */
-const vue = (v, u) => (v && !A.hasRole(u, 'caisse') ? { ...v, email: '', phone: '', whatsapp: '' } : v);
+const vue = (v, u) => (v && !A.hasRole(u, 'caisse', 'vente') ? { ...v, email: '', phone: '', whatsapp: '' } : v);   // vendeuses : elles saisissent elles-mêmes ces coordonnées
 function guard(req, roles, { write = false } = {}) {
   const u = staffOf(req); A.requireRole(u, ...roles);
   if (write && req.headers['x-mg-staff'] !== '1') throw new EventError('csrf', 'Requête non autorisée', { status: 403 });
@@ -115,6 +116,10 @@ export async function handleEventApi(req, res, url) {
       G.touch(s); return json(res, 200, { guest: G.guestPublic(s), cart: G.getCart(s), event: D.publicEvent(D.eventRow(getDb(), s.event_id)) }); }
     if (route === 'PUT guest/me') { const s = guest(req, { write: true }); const b = await readJson(req, 4_000); return json(res, 200, { guest: G.guestPublic(G.updateIdentity(s, b)) }); }
     if (route === 'POST guest/logout') { G.logout(G.guestOf(req)); res.setHeader('Set-Cookie', guestCookie('', 0)); return json(res, 200, { ok: true }); }
+    if (route === 'GET guest/qr.svg') {   // QR individuel de la cliente (référence C-xxx) : il reste dans son interface
+      const s = guest(req); if (!s.ref) return json(res, 404, { erreur: 'Référence absente', code: 'no_ref' });
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'private, no-store' }); return res.end(qrSvg(G.clientQrText(s.ref)));
+    }
     if (route === 'GET guest/cart') { const s = guest(req); return json(res, 200, { cart: G.getCart(s) }); }
     if (route === 'PUT guest/cart') {
       const s = guest(req, { write: true }); if (limited(req, 'cart', 240, 60_000, `s${s.id}`)) throw new EventError('rate_limited', 'Trop de requêtes.', { status: 429 });
@@ -161,45 +166,62 @@ export async function handleEventApi(req, res, url) {
     if (route === 'GET staff/session') { const u = staffOf(req); return json(res, 200, u ? { user: A.publicUser(u), event: D.publicEvent(D.currentEvent()) } : { user: null }); }   // sans session : 200 « user: null » (pas d'erreur dans la console du navigateur)
     if (route === 'GET staff/me') { const u = A.requireRole(staffOf(req), 'preparation', 'caisse', 'vente', 'administration'); return json(res, 200, { user: A.publicUser(u), event: D.publicEvent(D.currentEvent()) }); }
     if (route === 'GET staff/stream') {
-      guard(req, ['preparation', 'caisse', 'administration']);
+      guard(req, ['preparation', 'caisse', 'administration', 'vente']);
       res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       res.write('retry: 3000\n\n'); sse.add(res); req.on('close', () => sse.delete(res)); return true;
     }
 
+    // ---------------------------------------------------------------- vente assistée (vendeuses : Claire, Magali)
+    if (sub.startsWith('vente/')) {
+      const u = guard(req, ['vente'], { write: req.method !== 'GET' });
+      if (route === 'GET vente/catalogue') { const c = D.eventCatalogue(showProvisional()); return jsonZ(req, res, 200, { ...c, collections: getCollections().map((x) => ({ id: x.id, nom: x.nom })) }); }
+      if (route === 'GET vente/availability') return json(res, 200, D.availability());
+      if (route === 'GET vente/clients') return json(res, 200, { results: V.findClients(url.searchParams.get('q')) });
+      if (route === 'POST vente/clients') { const b = await readJson(req, 4_000); return json(res, 201, V.createClient(b, u)); }
+      if (route === 'GET vente/client') return json(res, 200, V.clientView(Number(url.searchParams.get('id'))));
+      if (route === 'GET vente/client-qr.svg') { const c = V.clientView(Number(url.searchParams.get('id'))); res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'private, no-store' }); return res.end(qrSvg(c.qrText || c.client.ref || '')); }
+      if (route === 'POST vente/scan') { const b = await readJson(req, 4_000); return json(res, 200, V.byCode(b.code)); }
+      if (route === 'PUT vente/cart') { const b = await readJson(req, 4_000); return json(res, 200, V.setCartItem(b, u)); }
+      if (route === 'POST vente/validate') { const b = await readJson(req, 4_000); return json(res, 201, V.validate(b, u)); }
+      if (route === 'POST vente/take-over') { const b = await readJson(req, 2_000); return json(res, 200, V.takeOver(Number(b.id), u)); }
+      if (route === 'GET vente/mine') return json(res, 200, { orders: V.mine(u) });
+      return json(res, 404, { erreur: 'Route inconnue', code: 'not_found' });
+    }
+
     // ---------------------------------------------------------------- préparation
-    if (route === 'GET staff/queue') { const u = guard(req, ['preparation', 'caisse']); const q = D.listQueue(); return jsonZ(req, res, 200, { ...q, reservations: q.reservations.map((r) => vue(r, u)) }); }
+    if (route === 'GET staff/queue') { const u = guard(req, ['preparation', 'caisse', 'vente']); const q = D.listQueue(); return jsonZ(req, res, 200, { ...q, reservations: q.reservations.map((r) => vue(r, u)) }); }
     if (route === 'POST staff/claim') { const u = guard(req, ['preparation'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: vue(D.claim(Number(b.id), u), u) }); }
     if (route === 'POST staff/ready') { const u = guard(req, ['preparation'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: vue(D.markReady(Number(b.id), b.location, u), u) }); }
     if (route === 'POST staff/release') { const u = guard(req, ['preparation'], { write: true }); const b = await readJson(req); D.releaseClaim(Number(b.id), u, { admin: A.hasRole(u, 'administration') }); return json(res, 200, { ok: true }); }
     // messages à la cliente : WhatsApp assisté (lien remis au geste, journalisé) et renvoi d'e-mail
-    if (route === 'POST staff/whatsapp/open') { const u = guard(req, ['preparation', 'caisse'], { write: true }); const b = await readJson(req); return json(res, 200, N.whatsappFor(b.id, u)); }
+    if (route === 'POST staff/whatsapp/open') { const u = guard(req, ['preparation', 'caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, N.whatsappFor(b.id, u)); }
     if (route === 'POST staff/whatsapp/mark') {
-      const u = guard(req, ['preparation', 'caisse'], { write: true }); const b = await readJson(req);
+      const u = guard(req, ['preparation', 'caisse', 'vente'], { write: true }); const b = await readJson(req);
       if (!['sent', 'failed'].includes(b.status)) throw new EventError('invalid', 'État inconnu', { status: 422 });
       N.markWhatsapp(Number(b.id), b.status, u); return json(res, 200, { reservation: vue(D.getStaffView(b.id), u) });
     }
-    if (route === 'POST staff/notify/resend') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { queued: N.resend(Number(b.id), u), reservation: D.getStaffView(b.id) }); }
-    if (route === 'POST staff/note') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.setInternalNote(Number(b.id), b.note, u) }); }
+    if (route === 'POST staff/notify/resend') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { queued: N.resend(Number(b.id), u), reservation: D.getStaffView(b.id) }); }
+    if (route === 'POST staff/note') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.setInternalNote(Number(b.id), b.note, u) }); }
     if (route === 'POST staff/unready') { const u = guard(req, ['preparation'], { write: true }); const b = await readJson(req); D.unmarkReady(Number(b.id), u); return json(res, 200, { ok: true }); }
     if (route === 'POST staff/return') { const u = guard(req, ['preparation'], { write: true }); const b = await readJson(req); D.returnToStock(Number(b.id), u); return json(res, 200, { ok: true }); }
 
     // ---------------------------------------------------------------- caisse
-    if (route === 'POST staff/reservation') { const u = guard(req, ['caisse', 'preparation'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: vue(D.getStaffView(b.id), u) }); }
-    if (route === 'POST staff/resolve') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.resolve({ token: b.token, id: b.id }, u) }); }
-    if (route === 'POST staff/scan') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.scan({ ref: b.ref, token: b.token, id: b.id }, u) }); }
+    if (route === 'POST staff/reservation') { const u = guard(req, ['caisse', 'preparation', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: vue(D.getStaffView(b.id), u) }); }
+    if (route === 'POST staff/resolve') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.resolve({ token: b.token, id: b.id }, u) }); }
+    if (route === 'POST staff/scan') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.scan({ ref: b.ref, token: b.token, id: b.id }, u) }); }
     if (route === 'GET staff/order-qr.svg') {           // QR du numéro de commande : le scanner avec un téléphone ouvre la commande à la caisse
-      guard(req, ['caisse', 'preparation', 'administration']); const r = getDb().prepare('SELECT ref FROM reservations WHERE id = ?').get(Number(url.searchParams.get('id')));
+      guard(req, ['caisse', 'preparation', 'administration', 'vente']); const r = getDb().prepare('SELECT ref FROM reservations WHERE id = ?').get(Number(url.searchParams.get('id')));
       if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
       const origin = process.env.EVENT_PUBLIC_URL ? N.baseUrl() : `http://${req.headers.host || 'localhost'}`;
       res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }); return res.end(qrSvg(`${origin}/event/staff/caisse?o=${encodeURIComponent(r.ref)}`));
     }
-    if (route === 'GET staff/invoice') { guard(req, ['caisse', 'preparation', 'administration']); const inv = N.invoiceFor(url.searchParams.get('id')); return json(res, 200, { invoice: { number: inv.number, ref: inv.ref, totalCents: inv.totalCents, methode: inv.methode, client: inv.client, html: inv.html, text: inv.text } }); }
-    if (route === 'POST staff/invoice/send') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: N.sendInvoice(Number(b.id), u, { resend: !!b.resend }), mailMode: config.mailMode }); }
-    if (route === 'GET staff/invoice.pdf') { guard(req, ['caisse', 'administration']); return pdfOut(res, N.invoicePdfOf(Number(url.searchParams.get('id'))), `Facture-${url.searchParams.get('id')}.pdf`); }
-    if (route === 'POST staff/search') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { results: D.searchReservations(b.q, u) }); }
-    if (route === 'POST staff/cashin/start') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.startCashin(Number(b.id), u) }); }
+    if (route === 'GET staff/invoice') { guard(req, ['caisse', 'preparation', 'administration', 'vente']); const inv = N.invoiceFor(url.searchParams.get('id')); return json(res, 200, { invoice: { number: inv.number, ref: inv.ref, totalCents: inv.totalCents, methode: inv.methode, client: inv.client, html: inv.html, text: inv.text } }); }
+    if (route === 'POST staff/invoice/send') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: N.sendInvoice(Number(b.id), u, { resend: !!b.resend }), mailMode: config.mailMode }); }
+    if (route === 'GET staff/invoice.pdf') { guard(req, ['caisse', 'administration', 'vente']); return pdfOut(res, N.invoicePdfOf(Number(url.searchParams.get('id'))), `Facture-${url.searchParams.get('id')}.pdf`); }
+    if (route === 'POST staff/search') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { results: D.searchReservations(b.q, u) }); }
+    if (route === 'POST staff/cashin/start') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.startCashin(Number(b.id), u) }); }
     if (route === 'POST staff/cashin/confirm') {
-      const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req);
+      const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req);
       const r = D.confirmPayment({ id: Number(b.id), method: b.method, amountCents: b.amountCents, reference: b.reference, idemKey: b.idemKey }, u);
       if (!r.replay && D.currentEvent()?.mode === 'live') for (const sku of r.soldOut) {   // « plus en stock » : e-mail à la boutique si plus rien nulle part
         const p = getDb().prepare('SELECT * FROM produits WHERE ref = ?').get(sku); if (p && p.stock === 0) mail.send(mail.templates.stockEpuise(rowToProduct(p), { enAttente: 0 }));
@@ -212,9 +234,9 @@ export async function handleEventApi(req, res, url) {
       }
       return json(res, 200, { reservation, replay: r.replay, soldOut: r.soldOut, invoice });
     }
-    if (route === 'POST staff/cashin/fail') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.failPayment(Number(b.id), b.reason, u) }); }
-    if (route === 'POST staff/handover') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.handover(Number(b.id), u) }); }
-    if (route === 'POST staff/extend') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.extend(Number(b.id), u, b.reason) }); }
+    if (route === 'POST staff/cashin/fail') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.failPayment(Number(b.id), b.reason, u) }); }
+    if (route === 'POST staff/handover') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.handover(Number(b.id), u) }); }
+    if (route === 'POST staff/extend') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.extend(Number(b.id), u, b.reason) }); }
 
     // ---------------------------------------------------------------- MAGALAÏ Live (fondatrice : rôle « administration » uniquement, lecture seule)
     if (sub.startsWith('live/')) {

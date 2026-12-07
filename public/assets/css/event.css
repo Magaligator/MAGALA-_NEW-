@@ -225,3 +225,13 @@
 .ev-identite { border: 0; padding: 0; margin: 0 0 1rem; display: grid; gap: .8rem; }
 .ev-coche-ligne { display: flex; gap: .6rem; align-items: center; margin: .9rem 0 .2rem; min-height: 44px; cursor: pointer; }
 .ev-coche-ligne input { width: 22px; height: 22px; accent-color: var(--bordeaux); }
+
+/* ---------- « Mon QR » de la cliente (07/12/2026) ---------- */
+button.ev-lien-nav { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.ev-qr-fenetre { position: fixed; inset: 0; z-index: 90; background: rgba(30, 8, 12, .6); display: grid; place-items: center; padding: 1rem; }
+.ev-qr-carte { position: relative; background: #fff; width: min(360px, 100%); padding: 1.6rem 1.4rem 1.3rem; text-align: center; border-top: 4px solid var(--bordeaux, #6E1423); }
+.ev-qr-carte img { width: min(240px, 70vw); height: auto; display: block; margin: .4rem auto; }
+.ev-qr-t { margin: 0; font-family: var(--f-titre); font-size: 1.35rem; color: var(--bordeaux, #6E1423); }
+.ev-qr-ref { margin: .2rem 0 .5rem; font-weight: 700; letter-spacing: .18em; font-size: 1.2rem; }
+.ev-qr-aide { margin: 0; font-size: .92rem; color: #5b4d50; line-height: 1.5; }
+.ev-qr-x { position: absolute; top: .3rem; right: .3rem; width: 44px; height: 44px; border: 0; background: none; font-size: 1.8rem; color: var(--bordeaux, #6E1423); cursor: pointer; }

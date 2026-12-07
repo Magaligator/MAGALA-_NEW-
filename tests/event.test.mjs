@@ -196,7 +196,7 @@ test('délai passé : « Payer maintenant » encore possible (paquet remis norma
   const tot = res(r.reservationId).total_cents;
   D.confirmPayment({ id: r.reservationId, method: 'twint', amountCents: tot, idemKey: key() }, caisse);
   assert.equal(res(r.reservationId).pay_state, 'paid'); assert.equal(res(r.reservationId).prep_state, 'ready');   // le paquet n'est plus « à déballer »
-  assert.throws(() => D.returnToStock(r.reservationId, prep), (e) => e.code === 'bad_prep_state');
+  assert.throws(() => D.returnToStock(r.reservationId, prep), (e) => e.code === 'already_paid');
   D.handover(r.reservationId, caisse);
   now = T0; const r2 = reserve('Paula', [{ sku: SKU.nala, qty: 1 }]); pret(r2.reservationId);
   now = T0 + 31 * MIN; D.expireDue(); D.returnToStock(r2.reservationId, prep);

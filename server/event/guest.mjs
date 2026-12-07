@@ -46,13 +46,20 @@ export function identify(input) {
     const sid = randomBytes(32).toString('base64url');
     const r = d.prepare(`INSERT INTO event_sessions (token_hash, event_id, first_name, first_name_norm, last_name, last_name_norm, email, identified_at, last_activity_at, expires_at)
       VALUES (?,?,?,?,?,?,?,?,?,?)`).run(sha(sid), ev.id, f.firstName, norm(f.firstName), f.lastName, norm(f.lastName), f.email, t, t, t + SESSION_MS);
-    const id = Number(r.lastInsertRowid);
-    D.audit(d, { type: 'customer', name: f.firstName }, 'guest.identify', 'session', id, null, ev.id);   // ni e-mail ni nom de famille dans le journal
+    const id = Number(r.lastInsertRowid); assignRef(d, id, ev.id, input.staff || null);
+    D.audit(d, input.staff ? { type: 'staff', id: input.staff.id, name: input.staff.display_name } : { type: 'customer', name: f.firstName }, input.staff ? 'vente.client_create' : 'guest.identify', 'session', id, null, ev.id);   // ni e-mail ni nom de famille dans le journal
     D.pushSignal('guest', id);
     return { cookie: `${sid}.${sign(sid)}`, maxAge: SESSION_MS / 1000, session: d.prepare('SELECT * FROM event_sessions WHERE id = ?').get(id) };
   });
 }
 
+/** Référence individuelle (C-001…) attribuée dès l'identification — imprimée dans le QR de la cliente ; ne réserve aucun stock */
+function assignRef(d, id, eventId, staff) {
+  const n = d.prepare('SELECT COUNT(*) AS n FROM event_sessions WHERE event_id = ? AND ref IS NOT NULL').get(eventId).n + 1;
+  d.prepare("UPDATE event_sessions SET ref = ?, created_by = ?, seller_id = ?, seller_name = ? WHERE id = ?").run(`C-${String(n).padStart(3, '0')}`, staff ? 'staff' : 'guest', staff?.id ?? null, staff?.display_name ?? null, id);
+}
+/** Lien du QR de la cliente : ouvre sa fiche dans l'écran des vendeuses (réservé au personnel connecté) */
+export const clientQrText = (ref) => `${(process.env.EVENT_PUBLIC_URL || config.publicUrl || `http://localhost:${config.port}`).replace(/\/$/, '').replace(/\/event(\/[a-z0-9-]*)?\/?$/, '')}/event/staff/vente?c=${encodeURIComponent(ref)}`;
 /** Session valide pour l'événement EN COURS, ou null (jeton inconnu, signature fausse, expirée, révoquée, autre événement) */
 export function sessionFromCookie(value) {
   const [sid, sig] = String(value || '').split('.'); if (!sid || !sig) return null;
@@ -86,7 +93,7 @@ export function updateIdentity(s, input) {
     return d.prepare('SELECT * FROM event_sessions WHERE id = ?').get(s.id);
   });
 }
-export const guestPublic = (s) => ({ firstName: s.first_name, lastName: s.last_name, email: s.email, identifiedAt: s.identified_at });
+export const guestPublic = (s) => ({ firstName: s.first_name, lastName: s.last_name, email: s.email, identifiedAt: s.identified_at, ref: s.ref || null });
 
 // ------------------------------------------------------------------ panier (« Mes coups de cœur »)
 const activeCart = (d, s) => d.prepare("SELECT * FROM event_carts WHERE session_id = ? AND status = 'active'").get(s.id);

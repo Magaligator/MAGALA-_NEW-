@@ -6,8 +6,8 @@ import { boot, api, ApiError, syncClock, connectLive, watchHors, esc, $, chf, he
 const root = $('#contenu');
 let S = null; let tab = 'soiree'; let message = ''; let info = ''; let filtre = ''; let ouvert = null; let majA = 0; let enAttente = false; let busy = false;
 const ONGLETS = [['soiree', 'Ma soirée'], ['invitees', 'Invitées'], ['paniers', 'Paniers'], ['commandes', 'Commandes'], ['alertes', 'Alertes'], ['stats', 'Stats']];
-const STATUT = { sans_selection: 'Sans sélection', selection: 'Sélection en cours', panier_inactif: 'Panier inactif', reservee: 'Réservée', preparation: 'En préparation', prete: 'Prête, non payée', encaissement: 'Encaissement', payee: 'Payée', remise: 'Remise', expiree: 'Expirée', annulee: 'Annulée', remboursee: 'Remboursée' };
-const TON = { selection: 'or', panier_inactif: 'gris', reservee: 'bord', preparation: 'bord', prete: 'vert', encaissement: 'or', payee: 'vert', remise: 'vert', expiree: 'rouge', annulee: 'gris', remboursee: 'gris', sans_selection: '' };
+const STATUT = { sans_selection: 'Sans sélection', selection: 'Sélection en cours', panier_inactif: 'Panier inactif', reservee: 'Réservée', preparation: 'En préparation', prete: 'Prête, non payée', deballer: 'Délai passé — à déballer', encaissement: 'Encaissement', payee: 'Payée', remise: 'Remise', expiree: 'Expirée', annulee: 'Annulée', remboursee: 'Remboursée' };
+const TON = { selection: 'or', panier_inactif: 'gris', reservee: 'bord', preparation: 'bord', prete: 'vert', deballer: 'rouge', encaissement: 'or', payee: 'vert', remise: 'vert', expiree: 'rouge', annulee: 'gris', remboursee: 'gris', sans_selection: '' };
 const METH = { card: 'Carte', twint: 'TWINT', cash: 'Espèces' };
 const qui = (a) => `${esc(a.ref || '')}${a.firstName ? ' · ' + esc(a.firstName) : ''}`;
 const ALERTE = {

@@ -20,11 +20,12 @@ export function orderStatus(r) {
   if (r.pay_state === 'paid') return 'payee';
   if (r.state === 'expired') return 'expiree';
   if (r.pay_state === 'in_progress') return 'encaissement';
+  if (r.unpack_at && r.state === 'active') return 'deballer';   // délai de retrait passé : encore réservée, en attente du déballage
   if (r.prep_state === 'ready') return 'prete';
   if (r.prep_state === 'preparing') return 'preparation';
   return 'reservee';
 }
-const ACTIVE_UNPAID = new Set(['reservee', 'preparation', 'prete', 'encaissement']);
+const ACTIVE_UNPAID = new Set(['reservee', 'preparation', 'prete', 'deballer', 'encaissement']);
 
 /** Statut d'une invitée, déduit de ses commandes et de sa sélection */
 function guestStatus(cart, rs, t, inactiveMs) {
@@ -49,7 +50,7 @@ export function snapshot() {
     const nom = (sku) => prod.get(sku)?.nom || sku;
 
     // ---- données brutes de l'événement
-    const sessions = d.prepare('SELECT id, first_name, last_name, email, identified_at, last_activity_at, revoked_at FROM event_sessions WHERE event_id = ? ORDER BY identified_at DESC').all(ev.id);
+    const sessions = d.prepare('SELECT id, ref, seller_name, created_by, first_name, last_name, email, identified_at, last_activity_at, revoked_at FROM event_sessions WHERE event_id = ? ORDER BY identified_at DESC').all(ev.id);
     const cartRows = d.prepare("SELECT id, session_id, updated_at FROM event_carts WHERE event_id = ? AND status = 'active'").all(ev.id);
     const cartItems = group(d.prepare("SELECT ci.cart_id, ci.sku, ci.qty FROM event_cart_items ci JOIN event_carts c ON c.id = ci.cart_id WHERE c.event_id = ? AND c.status = 'active' ORDER BY ci.added_at").all(ev.id), 'cart_id');
     const resv = d.prepare('SELECT * FROM reservations WHERE event_id = ? ORDER BY id DESC').all(ev.id);
@@ -67,7 +68,7 @@ export function snapshot() {
     // ---- invitées
     const guests = sessions.map((s) => {
       const rs = resBySession.get(s.id) || []; const cart = cartBySession.get(s.id);
-      return { id: s.id, firstName: s.first_name, lastName: s.last_name, email: maskEmail(s.email), identifiedAt: s.identified_at, lastActivityAt: s.last_activity_at, active: !s.revoked_at && t - s.last_activity_at <= inactiveMs,
+      return { id: s.id, ref: s.ref || null, sellerName: s.seller_name || null, byStaff: s.created_by === 'staff', firstName: s.first_name, lastName: s.last_name, email: maskEmail(s.email), identifiedAt: s.identified_at, lastActivityAt: s.last_activity_at, active: !s.revoked_at && t - s.last_activity_at <= inactiveMs,
         status: guestStatus(cart, rs, t, inactiveMs), cartPairs: cart?.pairs || 0, cartCents: cart?.valueCents || 0, orders: rs.map((r) => ({ id: r.id, ref: r.ref, status: orderStatus(r), totalCents: r.total_cents })),
         paidCents: sum(rs.filter((r) => r.pay_state === 'paid'), (r) => r.total_cents) };
     });
@@ -76,7 +77,7 @@ export function snapshot() {
     const orders = resv.slice(0, 400).map((r) => {
       const its = items.get(r.id) || []; const dl = D.deadlineOf(r);
       return { id: r.id, ref: r.ref, firstName: r.first_name, lastName: r.last_name || '', status: orderStatus(r), totalCents: r.total_cents, pairs: sum(its, (i) => i.qty), items: its.map((i) => ({ name: i.name, qty: i.qty })),
-        createdAt: r.created_at, readyAt: r.ready_at || null, paidAt: r.paid_at || null, expiresAt: dl, remainingMs: dl ? dl - t : null, extendedCount: r.extended_count, maxExtensions: ev.max_extensions, claimedByName: r.claimed_by_name || null,
+        createdAt: r.created_at, readyAt: r.ready_at || null, paidAt: r.paid_at || null, expiresAt: dl, remainingMs: dl ? dl - t : null, extendedCount: r.extended_count, maxExtensions: ev.max_extensions, claimedByName: r.claimed_by_name || null, sellerName: r.seller_name || null,
         pickupLocation: r.pickup_location || null, notifyPref: r.notify_pref || 'email', notifications: D.notifState(d, r.id), internalNote: r.internal_note || '', source: r.source };
     });
     const st = resv.map(orderStatus); const nb = (k) => st.filter((x) => x === k).length;

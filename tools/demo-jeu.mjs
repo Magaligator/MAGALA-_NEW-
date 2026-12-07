@@ -4,7 +4,9 @@
 // Les modules du serveur sont importés ici, APRÈS que l'appelant a réglé l'environnement (base, mots de passe…).
 
 export const SLUG = 'lancement-2026';
-export const COMPTES = [['magali', 'Magali', ['administration']], ['ines', 'Inès', ['caisse']], ['jean', 'Jean', ['preparation']]];
+// Équipe du 11/12/2026 (organisation du 07/12/2026). Thimothée et son ami (service), Oscar (photographe) et Fabrice (DJ) n'ont AUCUN compte :
+// ils n'ont accès à aucune donnée commerciale.
+export const COMPTES = [['magali', 'Magali', ['administration', 'vente']], ['claire', 'Claire', ['vente']], ['nolann', 'Nolann', ['caisse']], ['diego', 'Diego', ['preparation']]];
 
 /** @param {{ B: string, motDePasse: (identifiant: string) => string }} o */
 export async function preparerSoiree({ B, motDePasse }) {
@@ -22,7 +24,7 @@ export async function preparerSoiree({ B, motDePasse }) {
     const r = await fetch(B + p, { method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...(staff ? { 'x-mg-staff': '1' } : {}), ...(guest ? { 'x-mg-guest': '1' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({})); if (!r.ok) console.log(`  (jeu d'essai) ${method} ${p} → ${r.status} ${j.code || ''}`); return { status: r.status, body: j, headers: r.headers };
   }
-  for (const u of ['jean', 'ines']) ck[u] = (await J('/event/api/staff/login', { method: 'POST', body: { username: u, password: PW[u] } })).headers.get('set-cookie').split(';')[0];
+  for (const u of ['diego', 'nolann', 'claire']) ck[u] = (await J('/event/api/staff/login', { method: 'POST', body: { username: u, password: PW[u] } })).headers.get('set-cookie').split(';')[0];
   const equipe = (u, p, body) => J('/event/api/staff/' + p, { method: 'POST', body, cookie: ck[u], staff: true });
   async function invitee(prenom, nom, skus, valider) {
     const g = await J('/event/api/guest/identify', { method: 'POST', guest: true, body: { firstName: prenom, lastName: nom, email: `${prenom.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()}.${nom.toLowerCase()}@example.com`, slug: SLUG } });
@@ -35,16 +37,26 @@ export async function preparerSoiree({ B, motDePasse }) {
   const dispo = (await J('/event/api/catalogue', { cookie: nina.cookie })).body.products.filter((p) => p.available >= 3).map((p) => p.sku);
   const sku = (i) => dispo[i % dispo.length];
   const lea = await invitee('Léa', 'Rochat', [sku(0), sku(1)], { phone: '079 210 33 44', notifyPref: 'email', sameNumber: true });   // payée et remise
-  await equipe('jean', 'claim', { id: lea.id }); await equipe('jean', 'ready', { id: lea.id, location: 'Zone A' });
-  const total = (await equipe('ines', 'reservation', { id: lea.id })).body.reservation?.totalCents;
-  await equipe('ines', 'cashin/start', { id: lea.id }); await equipe('ines', 'cashin/confirm', { id: lea.id, method: 'card', amountCents: total, idemKey: cle() });
-  await equipe('ines', 'invoice/send', { id: lea.id }); await equipe('ines', 'handover', { id: lea.id });
+  await equipe('diego', 'claim', { id: lea.id }); await equipe('diego', 'ready', { id: lea.id });
+  const total = (await equipe('nolann', 'reservation', { id: lea.id })).body.reservation?.totalCents;
+  await equipe('nolann', 'cashin/start', { id: lea.id }); await equipe('nolann', 'cashin/confirm', { id: lea.id, method: 'card', amountCents: total, idemKey: cle() });
+  await equipe('nolann', 'handover', { id: lea.id });   // la facture PDF part automatiquement à l'approbation du paiement
   const maya = await invitee('Maya', 'Keller', [sku(2)], { phone: '079 444 55 66', notifyPref: 'whatsapp', sameNumber: true });   // prête, WhatsApp à envoyer
-  await equipe('jean', 'claim', { id: maya.id }); await equipe('jean', 'ready', { id: maya.id, location: 'Zone B' });
+  await equipe('diego', 'claim', { id: maya.id }); await equipe('diego', 'ready', { id: maya.id });
   const jade = await invitee('Jade', 'Martin', [sku(3)], { phone: '078 555 66 77', notifyPref: 'email', sameNumber: true });   // en préparation
-  await equipe('jean', 'claim', { id: jade.id });
+  await equipe('diego', 'claim', { id: jade.id });
   await invitee('Sofia', 'Bianchi', [sku(4), sku(5)], { phone: '076 123 45 67', notifyPref: 'whatsapp', sameNumber: true });   // à préparer
   await invitee('Clara', 'Meier', [sku(6), sku(7)], null);   // sélection en cours, pas validée
+  // délai de retrait passé : « À déballer », encore réservée (on avance son échéance pour la démonstration)
+  const sarah = await invitee('Sarah', 'Dubois', [sku(8)], { phone: '079 333 22 11', notifyPref: 'email', sameNumber: true });
+  await equipe('diego', 'claim', { id: sarah.id }); await equipe('diego', 'ready', { id: sarah.id });
+  db.getDb().prepare('UPDATE reservations SET expires_at = ? WHERE id = ?').run(Date.now() - 1000, sarah.id); D.expireDue();
+  // vente assistée : Claire saisit Zoé, ajoute deux pièces avec son accord (panier partagé), puis valide Emma
+  const vente = (p, body, method = 'POST') => J('/event/api/vente/' + p, { method, body, cookie: ck.claire, staff: true });
+  const zoe = (await vente('clients', { firstName: 'Zoé', lastName: 'Favre', email: 'zoe.favre@example.com' })).body.client;
+  if (zoe) for (const x of [sku(9), sku(10)]) await vente('cart', { id: zoe.id, sku: x, qty: 1, consent: true }, 'PUT');
+  const emma = (await vente('clients', { firstName: 'Emma', lastName: 'Roux', email: 'emma.roux@example.com' })).body.client;
+  if (emma) { await vente('cart', { id: emma.id, sku: sku(11), qty: 1, consent: true }, 'PUT'); await vente('validate', { id: emma.id, phone: '078 222 11 00', notifyPref: 'email', idemKey: cle() }); }
   const prod = (await (await fetch(B + '/api/catalogue')).json()).produits.find((x) => x.stock > 2);   // boutique en ligne : commande TWINT en attente
   await fetch(B + '/api/commandes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client: { prenom: 'Lou', nom: 'Martin', email: 'lou.martin@example.com', tel: '079 123 45 67' }, adresse: { rue: 'Rue du Rhône 12', npa: '1204', ville: 'Genève' }, livraison: 'standard', paiement: 'twint', lignes: [{ slug: prod.slug, qty: 1 }] }) });
   return { PW, SLUG };
@@ -55,12 +67,13 @@ export const LIENS = [
   ['A', 'Boutique en ligne', '/', 'Ce que voient les clientes du site. La commande se règle par TWINT.', null],
   ['B', 'Administration de la boutique', '/admin', 'Pièces, stock, galerie, commandes — « Paiements TWINT à valider ».', 'admin'],
   ['D', 'Vente privée — écran des invitées', `/event/${SLUG}`, 'Ce qu’ouvre le QR code. Pour jouer une 2ᵉ invitée : fenêtre de navigation privée (⌘⇧N).', null],
-  ['C', 'Équipe — préparation', '/event/staff/preparation', 'Prendre en charge, « Commande prête », WhatsApp assisté. Sans e-mail ni téléphone des clientes.', 'jean'],
-  ['C', 'Équipe — caisse', '/event/staff/caisse', 'Scanner un pass, encaisser, prolonger, remettre.', 'ines'],
+  ['V', 'Équipe — vente (vendeuses)', '/event/staff/vente', 'Claire et Magali : scanner ou chercher une cliente, sélection partagée, valider, suivre, encaisser.', 'claire'],
+  ['C', 'Équipe — préparation', '/event/staff/preparation', 'Diego : « Préparer la commande », « Commande prête », « À déballer » → « Remettre en stock ».', 'diego'],
+  ['C', 'Équipe — caisse', '/event/staff/caisse', 'Nolann : scanner, encaisser (facture PDF automatique), « Payer maintenant », remettre.', 'nolann'],
   ['B', 'Administration de la soirée', '/event/admin', 'Stock, réservations, exports, comptes, QR code, remise à zéro de la répétition.', 'magali'],
   ['E', 'MAGALAÏ Live', '/event/live', 'Ta soirée en direct : invitées, paniers, commandes, alertes, chiffres.', 'magali'],
 ];
-export const RESUME_SOIREE = 'Dans la soirée fictive : Léa a payé et emporté ses boucles · Maya est prête (WhatsApp à envoyer) · Jade est en préparation · Sofia attend d’être préparée · Clara a un panier non validé · Nina vient d’arriver · Lou a commandé en ligne (TWINT à valider dans l’administration de la boutique).';
+export const RESUME_SOIREE = 'Dans la soirée fictive : Léa a payé et emporté ses boucles (facture PDF envoyée) · Maya est prête (WhatsApp à envoyer) · Jade est en préparation · Sofia et Emma (validée par Claire) attendent d’être préparées · Sarah a dépassé son délai : « À déballer », encore réservée · Zoé est accompagnée par Claire (sélection partagée) · Clara a un panier non validé · Nina vient d’arriver · Lou a commandé en ligne (TWINT à valider dans l’administration de la boutique). Magali a aussi accès à l’écran Vente.';
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** Page « Démo MAGALAÏ » : les liens des 5 interfaces et leurs comptes.

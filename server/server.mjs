@@ -22,11 +22,11 @@ import { getDb } from './db.mjs';
 //   /event (ou /event/<slug>, cible du QR) = porte d'entrée OBLIGATOIRE ; /event/boutique et /event/selection exigent une invitée identifiée.
 const EVENT_PAGES = {
   '/event': 'event/index.html', '/event/boutique': 'event/boutique.html', '/event/selection': 'event/selection.html', '/event/pass': 'event/pass.html',
-  '/event/staff': 'event/staff/index.html', '/event/staff/preparation': 'event/staff/preparation.html', '/event/staff/caisse': 'event/staff/caisse.html', '/event/admin': 'event/admin.html',
+  '/event/staff': 'event/staff/index.html', '/event/staff/preparation': 'event/staff/preparation.html', '/event/staff/caisse': 'event/staff/caisse.html', '/event/staff/vente': 'event/staff/vente.html', '/event/admin': 'event/admin.html',
   '/event/live': 'event/live.html',
 };
 const GUEST_ONLY = new Set(['/event/boutique', '/event/selection']);
-const ALIASES = { '/staff': '/event/staff', '/staff/preparation': '/event/staff/preparation', '/staff/caisse': '/event/staff/caisse', '/live': '/event/live' };
+const ALIASES = { '/staff': '/event/staff', '/staff/preparation': '/event/staff/preparation', '/staff/caisse': '/event/staff/caisse', '/staff/vente': '/event/staff/vente', '/vente': '/event/staff/vente', '/live': '/event/live' };
 const noStoreRedirect = (res, to) => { res.writeHead(302, { Location: to, 'Cache-Control': 'no-store' }); res.end(); };
 const EVENT_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const eventEnabled = () => process.env.EVENT_ENABLED !== '0';
@@ -91,7 +91,7 @@ export function createServer() {
         if (GUEST_ONLY.has(clean) && !guestOf(req)) return noStoreRedirect(res, '/event');   // aucun accès au catalogue avant l'identification (y compris par lien direct)
         if (page) {
           res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('Content-Security-Policy', EVENT_CSP);
-          if (p.replace(/\/+$/, '') === '/event/staff/caisse') res.setHeader('Permissions-Policy', 'camera=(self)');   // scan des pass : caméra autorisée sur cet écran seulement
+          if (['/event/staff/caisse', '/event/staff/vente'].includes(p.replace(/\/+$/, ''))) res.setHeader('Permissions-Policy', 'camera=(self)');   // scan des QR : caméra autorisée à la caisse et à l'écran des vendeuses seulement
           return sendHtml(req, res, readFileSync(path.join(config.publicDir, page), 'utf8'), 200, { 'Cache-Control': 'no-store' });
         }
       }

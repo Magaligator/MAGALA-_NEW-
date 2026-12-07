@@ -50,12 +50,12 @@ let guestCk = null; const GET = (p, ck = guestCk) => J(p, { headers: ck ? { cook
 const prods = () => db.listProducts();
 let EVT; const SKU = {};
 
-test('pages privées : jamais indexées, jamais en cache, référent supprimé, CSP, caméra seulement à la caisse', async () => {
-  for (const p of ['/event', '/event/pass', '/event/staff', '/event/staff/preparation', '/event/staff/caisse', '/event/admin']) {
+test('pages privées : jamais indexées, jamais en cache, référent supprimé, CSP, caméra seulement à la caisse et chez les vendeuses', async () => {
+  for (const p of ['/event', '/event/pass', '/event/staff', '/event/staff/preparation', '/event/staff/caisse', '/event/staff/vente', '/event/admin']) {
     const r = await fetch(B + p); assert.equal(r.status, 200, p); assert.match(r.headers.get('x-robots-tag'), /noindex/); assert.match(r.headers.get('cache-control'), /no-store/);
     assert.equal(r.headers.get('referrer-policy'), 'no-referrer'); assert.match(r.headers.get('content-security-policy'), /script-src 'self'/);
     assert.match(await r.text(), /<meta name="robots" content="noindex, nofollow, noarchive">/);
-    assert.equal(/camera=\(self\)/.test(r.headers.get('permissions-policy') || ''), p === '/event/staff/caisse', p);
+    assert.equal(/camera=\(self\)/.test(r.headers.get('permissions-policy') || ''), ['/event/staff/caisse', '/event/staff/vente'].includes(p), p);
   }
   assert.match(await (await fetch(B + '/robots.txt')).text(), /Disallow: \/event/);
   assert.equal((await fetch(B + '/event/index.html')).status, 404); assert.equal((await fetch(B + '/event/inconnu')).status, 404);
