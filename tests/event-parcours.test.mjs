@@ -56,13 +56,18 @@ test('chronologie : validée → « en préparation » (e-mail) ; jamais « prê
   now = t0 + 26 * MIN; D.markReady(id, 'Zone A', prep);
   const p = D.getPass(D.tokenOf(resRow(id))); assert.equal(p.display, 'ready'); assert.equal(p.readyAt, t0 + 26 * MIN); assert.equal(p.expiresAt, t0 + 56 * MIN); assert.equal(p.pickupMinutes, 30);
   assert.equal(N.tick(), 1); assert.equal(N.tick(), 0, 'une seule fois'); const prêt = emails('vp-pret'); assert.equal(prêt.length, 1); assert.equal(prêt[0].destinataire, 'ines@example.com');
-  assert.ok(prêt[0].texte.includes(`Bonne nouvelle ! Votre sélection MAGALAÏ ${ref} est prête. Vous pouvez la récupérer à notre espace caisse.`)); assert.match(prêt[0].texte, /jusqu’à \d{2}:\d{2}, soit 30 minutes à compter de leur mise à disposition/);
-  assert.ok(!/il vous reste/.test(prêt[0].texte), 'envoyé aussitôt : pas de délai réduit à annoncer');
+  // texte exact demandé le 07/12/2026
+  assert.ok(prêt[0].texte.includes('Bonne nouvelle ! Votre sélection MAGALAÏ est prête. Vous pouvez dès maintenant venir régler et récupérer votre commande. Vos pièces vous sont réservées pendant 30 minutes.'));
+  assert.ok(prêt[0].texte.includes(ref), 'numéro de commande rappelé');
   assert.equal(resRow(id).ready_notified_at, t0 + 26 * MIN);
   now = t0 + 55 * MIN; D.expireDue(); assert.equal(resRow(id).state, 'active');
-  now = t0 + 56 * MIN; assert.equal(D.getPass(D.tokenOf(resRow(id))).display, 'expired'); assert.equal(av().available, 3, 'les pièces sont remises à disposition');
+  // délai passé : « À déballer » — toujours réservée, message « vous attend encore » (texte exact), aucune remise en vente automatique
+  now = t0 + 56 * MIN; assert.equal(D.getPass(D.tokenOf(resRow(id))).display, 'unpack'); assert.equal(av().available, 2, 'la pièce reste réservée');
+  assert.equal(N.tick(), 1); const att = emails('vp-deballer').find((x) => x.destinataire === 'ines@example.com');
+  assert.ok(att.texte.includes('Votre sélection MAGALAÏ vous attend encore ! Il vous reste 10 minutes pour venir régler et récupérer votre commande avant que vos articles soient remis en vente. Si vous êtes dans la file d’attente, merci de vous adresser à un membre de notre équipe.'));
+  now = t0 + 90 * MIN; D.expireDue(); assert.equal(av().available, 2, 'même après les 10 minutes : rien sans déballage'); assert.equal(N.tick(), 0, 'un seul message');
+  D.returnToStock(id, prep); assert.equal(av().available, 3, 'disponibles après le déballage');
   assert.equal(N.tick(), 1); const ech = emails('vp-echeance').find((x) => x.destinataire === 'ines@example.com'); assert.ok(ech.texte.includes(`Votre réservation ${ref} est arrivée à échéance.`));
-  D.returnToStock(id, prep);
 });
 test('WhatsApp assisté : message prêt à envoyer par l’équipe (lien wa.me), état suivi, jamais deux fois ; e-mail de secours', () => {
   now = T0 + 200 * MIN;
@@ -72,7 +77,7 @@ test('WhatsApp assisté : message prêt à envoyer par l’équipe (lien wa.me),
   const notifs = db.getDb().prepare("SELECT channel, kind, status FROM notifications WHERE reservation_id = ? AND kind = 'ready' ORDER BY channel").all(id);
   assert.deepEqual(notifs.map((n) => `${n.channel}:${n.status}`), ['email:queued', 'whatsapp:queued']);   // e-mail automatique + WhatsApp à envoyer par l'équipe
   const link = N.whatsappLink(resRow(id), 'ready'); assert.match(link, /^https:\/\/wa\.me\/41794445566\?text=/);
-  assert.ok(decodeURIComponent(link.split('text=')[1]).includes(`Votre sélection MAGALAÏ ${resRow(id).ref} est prête`));
+  assert.ok(decodeURIComponent(link.split('text=')[1]).includes('Bonne nouvelle ! Votre sélection MAGALAÏ est prête.')); assert.ok(decodeURIComponent(link).includes(resRow(id).ref));
   N.markWhatsapp(id, 'opened', prep); N.markWhatsapp(id, 'sent', prep);
   const wa = db.getDb().prepare("SELECT status, actor_name FROM notifications WHERE reservation_id = ? AND channel = 'whatsapp'").all(id); assert.equal(wa.length, 1); assert.equal(wa[0].status, 'sent'); assert.equal(wa[0].actor_name, 'prep');
   assert.equal(D.getStaffView(id).notifications.whatsapp.status, 'sent');
@@ -118,7 +123,7 @@ test('écrans cliente : porte d’entrée à trois champs, identité reprise (co
   assert.ok(!sel.includes('name="timing"') && !sel.includes('T.moyenTitre'), 'plus de choix du moment ni du moyen de paiement côté cliente');
   assert.ok(!sel.includes('localStorage') && !rd('public/assets/js/event/common.js').includes("'mg.event.sel'"), 'la sélection n’est plus tenue par le navigateur');
   assert.match(tx, /Bienvenue à notre vente privée/); assert.match(tx, /Accéder à la vente privée/);
-  assert.match(tx, /seule la validation de votre sélection réserve vos créations/); assert.match(tx, /vous disposez alors de \$\{retrait\} minutes/); assert.ok(!/45 minutes|pendant \$\{hold\}/.test(tx));
+  assert.match(tx, /seule la validation de votre sélection réserve vos créations/); assert.match(tx, /vos pièces vous sont alors réservées pendant \$\{retrait\} minutes/); assert.match(tx, /il vous reste 10 minutes avant que vos articles soient remis en vente/); assert.ok(!/45 minutes|pendant \$\{hold\}/.test(tx));
   const pass = rd('public/assets/js/event/pass.js'); assert.ok(pass.includes('enPreparation') && pass.includes('pretReste') && pass.includes('T.regles') && pass.includes('merciSelection'));
 });
 test('écran de caisse : QR de commande, coordonnées, facture, moyen de paiement imposé, facture obligatoire avant de passer à autre chose, scan poussé', () => {

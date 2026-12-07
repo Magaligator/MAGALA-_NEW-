@@ -81,12 +81,21 @@ function fail(res, e) {
   return json(res, 500, { erreur: 'Erreur interne', code: 'internal' });
 }
 
+function pdfOut(res, pdf, name) {
+  res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': pdf.length, 'Content-Disposition': `inline; filename="${String(name).replace(/[^\w.-]/g, '')}"`, 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' });
+  return res.end(pdf);
+}
 /** Retourne true si la route a été traitée */
 export async function handleEventApi(req, res, url) {
   const sub = url.pathname.replace(/^\/event\/api\//, '');
   const route = `${req.method} ${sub}`;
   try {
     // ---------------------------------------------------------------- public
+    if (req.method === 'GET' && /^facture\/[A-Za-z0-9_-]{32}$/.test(sub)) {   // lien sécurisé envoyé à la cliente (e-mail, WhatsApp)
+      if (limited(req, 'facture', 60, 60000)) return json(res, 429, { erreur: 'Trop de demandes', code: 'rate_limited' });
+      const f = N.invoiceByToken(sub.slice(8)); if (!f) return json(res, 404, { erreur: 'Facture introuvable', code: 'not_found' });
+      return pdfOut(res, f.pdf, `Facture-MAGALAI-${f.number}.pdf`);
+    }
     if (route === 'GET state') {
       const slug = url.searchParams.get('slug'); const ev = slug ? (D.eventBySlug(getDb(), slug) || null) : D.currentEvent();
       return json(res, 200, { event: D.publicEvent(ev), current: !!ev && ev.id === D.currentEvent()?.id });
@@ -150,7 +159,7 @@ export async function handleEventApi(req, res, url) {
     }
     if (route === 'POST staff/logout') { A.logout(COOKIE_RE.exec(req.headers.cookie || '')?.[1]); res.setHeader('Set-Cookie', `${A.COOKIE}=; HttpOnly; SameSite=Strict; Path=/event; Max-Age=0`); return json(res, 200, { ok: true }); }
     if (route === 'GET staff/session') { const u = staffOf(req); return json(res, 200, u ? { user: A.publicUser(u), event: D.publicEvent(D.currentEvent()) } : { user: null }); }   // sans session : 200 « user: null » (pas d'erreur dans la console du navigateur)
-    if (route === 'GET staff/me') { const u = A.requireRole(staffOf(req), 'preparation', 'caisse', 'administration'); return json(res, 200, { user: A.publicUser(u), event: D.publicEvent(D.currentEvent()) }); }
+    if (route === 'GET staff/me') { const u = A.requireRole(staffOf(req), 'preparation', 'caisse', 'vente', 'administration'); return json(res, 200, { user: A.publicUser(u), event: D.publicEvent(D.currentEvent()) }); }
     if (route === 'GET staff/stream') {
       guard(req, ['preparation', 'caisse', 'administration']);
       res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
@@ -186,6 +195,7 @@ export async function handleEventApi(req, res, url) {
     }
     if (route === 'GET staff/invoice') { guard(req, ['caisse', 'preparation', 'administration']); const inv = N.invoiceFor(url.searchParams.get('id')); return json(res, 200, { invoice: { number: inv.number, ref: inv.ref, totalCents: inv.totalCents, methode: inv.methode, client: inv.client, html: inv.html, text: inv.text } }); }
     if (route === 'POST staff/invoice/send') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: N.sendInvoice(Number(b.id), u, { resend: !!b.resend }), mailMode: config.mailMode }); }
+    if (route === 'GET staff/invoice.pdf') { guard(req, ['caisse', 'administration']); return pdfOut(res, N.invoicePdfOf(Number(url.searchParams.get('id'))), `Facture-${url.searchParams.get('id')}.pdf`); }
     if (route === 'POST staff/search') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { results: D.searchReservations(b.q, u) }); }
     if (route === 'POST staff/cashin/start') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.startCashin(Number(b.id), u) }); }
     if (route === 'POST staff/cashin/confirm') {
@@ -194,7 +204,13 @@ export async function handleEventApi(req, res, url) {
       if (!r.replay && D.currentEvent()?.mode === 'live') for (const sku of r.soldOut) {   // « plus en stock » : e-mail à la boutique si plus rien nulle part
         const p = getDb().prepare('SELECT * FROM produits WHERE ref = ?').get(sku); if (p && p.stock === 0) mail.send(mail.templates.stockEpuise(rowToProduct(p), { enAttente: 0 }));
       }
-      return json(res, 200, { reservation: r.reservation, replay: r.replay, soldOut: r.soldOut });
+      // facture PDF automatique dès l'approbation du paiement (e-mail : PDF joint + lien sécurisé). Un échec d'envoi n'annule jamais le paiement.
+      let invoice = null; let reservation = r.reservation;
+      if (!r.replay) {
+        try { reservation = vue(N.sendInvoice(Number(b.id), u), u); invoice = { sent: true, mailMode: config.mailMode }; }
+        catch (e) { try { N.issueInvoice(Number(b.id)); } catch { /* */ } invoice = { sent: false, erreur: e.message, code: e.code }; reservation = D.getStaffView(Number(b.id)); }
+      }
+      return json(res, 200, { reservation, replay: r.replay, soldOut: r.soldOut, invoice });
     }
     if (route === 'POST staff/cashin/fail') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.failPayment(Number(b.id), b.reason, u) }); }
     if (route === 'POST staff/handover') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.handover(Number(b.id), u) }); }
@@ -219,6 +235,9 @@ async function handleAdmin(req, res, url, route, sub) {
   A.requireRole(u, 'administration');
   const ev = D.currentEvent();
   if (route === 'GET admin/overview') return jsonZ(req, res, 200, { ...D.overview(), user: A.publicUser(u), qrPublicUrl: process.env.EVENT_PUBLIC_URL || null });
+  if (route === 'GET admin/invoices') return json(res, 200, { invoices: N.listInvoices() });
+  if (route === 'POST admin/invoice/resend') { const b = await readJson(req); return json(res, 200, { reservation: N.sendInvoice(Number(b.id), u, { resend: true }), mailMode: config.mailMode }); }
+  if (route === 'POST admin/invoice/whatsapp') { const b = await readJson(req); return json(res, 200, N.invoiceWhatsapp(Number(b.id), u)); }
   if (route === 'GET admin/journal') return json(res, 200, { journal: D.journal(300) });
   if (route === 'GET admin/users') return json(res, 200, { users: A.listStaff() });
   if (route === 'POST admin/users') { const b = await readJson(req); if (b.id) { A.updateStaff(Number(b.id), b, u); } else A.createStaff(b, u); return json(res, 200, { users: A.listStaff() }); }

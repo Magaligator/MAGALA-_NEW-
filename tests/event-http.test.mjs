@@ -192,15 +192,14 @@ test('parcours complet via l’API : réservation → préparation → paiement 
   const id = res.id;
   assert.equal((await J('/event/api/staff/claim', { method: 'POST', who: 'pre', body: { id } })).status, 200);
   assert.equal((await J('/event/api/staff/claim', { method: 'POST', who: 'deux', body: { id } })).status, 409);   // pas de double prise en charge
-  assert.equal((await J('/event/api/staff/ready', { method: 'POST', who: 'pre', body: { id } })).status, 422);       // zone obligatoire
-  const tPret = Date.now(); assert.equal((await J('/event/api/staff/ready', { method: 'POST', who: 'pre', body: { id, location: 'Zone B' } })).status, 200);
+  const tPret = Date.now(); assert.equal((await J('/event/api/staff/ready', { method: 'POST', who: 'pre', body: { id } })).status, 200);   // plus de zone à choisir (07/12/2026)
   const pr = (await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass; assert.equal(pr.display, 'ready');
   assert.ok(Math.abs(pr.expiresAt - pr.readyAt - 30 * MIN) < 5 && pr.readyAt >= tPret - 5);   // 30 minutes à partir du clic réel
   // la caisse : scan du jeton (session obligatoire), encaissement
   assert.equal((await J('/event/api/staff/resolve', { method: 'POST', who: 'pre', body: { token } })).status, 403);
   assert.equal((await J('/event/api/staff/resolve', { method: 'POST', staff: true, body: { token } })).status, 401);
   assert.equal((await J('/event/api/staff/resolve', { method: 'POST', who: 'cai', body: { token: 'x'.repeat(43) } })).status, 404);
-  const sc = await J('/event/api/staff/resolve', { method: 'POST', who: 'cai', body: { token } }); assert.equal(sc.status, 200); assert.equal(sc.body.reservation.id, id); assert.equal(sc.body.reservation.pickupLocation, 'Zone B');
+  const sc = await J('/event/api/staff/resolve', { method: 'POST', who: 'cai', body: { token } }); assert.equal(sc.status, 200); assert.equal(sc.body.reservation.id, id); assert.equal(sc.body.reservation.pickupLocation, D.DEFAULT_ZONE);
   const total = sc.body.reservation.totalCents;
   assert.equal((await J('/event/api/staff/handover', { method: 'POST', who: 'cai', body: { id } })).status, 409);   // pas payé : pas de remise
   assert.equal((await J('/event/api/staff/cashin/confirm', { method: 'POST', who: 'cai', body: { id, method: 'card', amountCents: total, idemKey: key() } })).status, 409);   // encaissement non commencé
@@ -245,7 +244,7 @@ test('équipe : moindre accès, WhatsApp assisté remis au geste et journalisé,
   assert.ok(!JSON.stringify((await J('/event/api/staff/queue', { who: 'cai' })).body).includes('wa.me'));
   assert.equal((await J('/event/api/staff/whatsapp/open', { method: 'POST', who: 'pre', staff: false, body: { id } })).status, 403);   // sans X-MG-Staff
   const wa = await J('/event/api/staff/whatsapp/open', { method: 'POST', who: 'pre', body: { id } }); assert.equal(wa.status, 200);
-  assert.match(wa.body.link, /^https:\/\/wa\.me\/41791234567\?text=/); assert.match(decodeURIComponent(wa.body.link), /Votre sélection MAGALAÏ R-\d{3} est prête/);
+  assert.match(wa.body.link, /^https:\/\/wa\.me\/41791234567\?text=/); assert.match(decodeURIComponent(wa.body.link), /Bonne nouvelle ! Votre sélection MAGALAÏ est prête\.[\s\S]*R-\d{3}/);
   assert.equal((await voir('pre')).notifications.whatsapp.status, 'opened');
   assert.equal((await J('/event/api/staff/whatsapp/mark', { method: 'POST', who: 'pre', body: { id, status: 'oops' } })).status, 422);
   const mk = await J('/event/api/staff/whatsapp/mark', { method: 'POST', who: 'pre', body: { id, status: 'sent' } }); assert.equal(mk.status, 200);
@@ -266,17 +265,18 @@ test('équipe : moindre accès, WhatsApp assisté remis au geste et journalisé,
   await J('/event/api/pass/cancel', { method: 'POST', staff: false, body: { token: r.body.token } });
 });
 
-test('expiration côté serveur (horloge), déballage signalé, scan d’un pass expiré', async () => {
+test('délai passé côté serveur (horloge) : « À déballer », encore réservée ; déballage → expirée, plus d’encaissement', async () => {
   const base = Date.now(); D.setClock(() => base);
   const r = await reserve('Hélène', [{ sku: SKU.multi, qty: 1 }]); const id = db.getDb().prepare('SELECT id FROM reservations WHERE first_name = ?').get('Hélène').id; const token = r.body.token;
   await J('/event/api/staff/claim', { method: 'POST', who: 'pre', body: { id } }); await J('/event/api/staff/ready', { method: 'POST', who: 'pre', body: { id, location: 'Zone A' } });
   D.setClock(() => base + 29 * MIN); assert.equal((await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass.display, 'ready');
   D.setClock(() => base + 31 * MIN); D.expireDue();   // tâche planifiée
-  const p = (await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass; assert.equal(p.display, 'expired'); assert.equal(p.serverNow, base + 31 * MIN);
-  const q = (await J('/event/api/staff/queue', { who: 'pre' })).body.reservations.find((x) => x.id === id); assert.equal(q.prepState, 'return_required');   // signal « à déballer »
-  const sc = await J('/event/api/staff/resolve', { method: 'POST', who: 'cai', body: { token } }); assert.equal(sc.body.reservation.state, 'expired');
-  assert.equal((await J('/event/api/staff/cashin/start', { method: 'POST', who: 'cai', body: { id } })).status, 409);   // pas d'encaissement sur une réservation expirée
-  assert.equal((await J('/event/api/staff/return', { method: 'POST', who: 'pre', body: { id } })).status, 200);
+  const p = (await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass; assert.equal(p.display, 'unpack'); assert.equal(p.serverNow, base + 31 * MIN); assert.equal(p.expiresAt, base + 41 * MIN);
+  const q = (await J('/event/api/staff/queue', { who: 'pre' })).body.reservations.find((x) => x.id === id); assert.equal(q.prepState, 'return_required'); assert.ok(q.unpackAt);   // « À déballer »
+  const sc = await J('/event/api/staff/resolve', { method: 'POST', who: 'cai', body: { token } }); assert.equal(sc.body.reservation.state, 'active');   // encore réservée : « Payer maintenant » possible
+  assert.equal((await J('/event/api/staff/return', { method: 'POST', who: 'pre', body: { id } })).status, 200);   // déballée
+  assert.equal((await J('/event/api/pass', { method: 'POST', staff: false, body: { token } })).body.pass.display, 'expired');
+  assert.equal((await J('/event/api/staff/cashin/start', { method: 'POST', who: 'cai', body: { id } })).status, 409);   // plus d'encaissement après le déballage
   assert.equal((await J('/event/api/staff/extend', { method: 'POST', who: 'cai', body: { id } })).status, 409);   // pas de prolongation d'une expirée
   D.setClock(null);
 });

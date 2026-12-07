@@ -47,7 +47,8 @@ export const config = {
   // vente privée : la confirmation de chaque commande payée est envoyée à ces adresses (séparées par des virgules)
   eventNotifyEmails: env('EVENT_NOTIFY_EMAILS', 'info@magalai.ch,magalimurithk@gmail.com').split(',').map((s) => s.trim()).filter(Boolean),
   // en-tête des factures : seules les informations connues sont affichées ; adresse, n° IDE et TVA se complètent ici ou dans .env
-  invoice: { nom: env('INVOICE_NAME', 'MAGALAÏ'), adresse: env('INVOICE_ADDRESS', 'Genève, Suisse'), ide: env('INVOICE_IDE', ''), tva: env('INVOICE_TVA', '') },
+  // aucune mention de TVA (entreprise non assujettie, 07/12/2026) ; téléphone des factures donné par Magali le 07/12/2026 — « à confirmer »
+  invoice: { nom: env('INVOICE_NAME', 'MAGALAÏ'), adresse: env('INVOICE_ADDRESS', 'Genève, Suisse'), ide: env('INVOICE_IDE', ''), tel: env('INVOICE_PHONE', '+41 79 851 00 79') },
   mailFrom: env('MAIL_FROM', 'MAGALAÏ <info@magalai.ch>'),
   mailMode: env('MAIL_MODE', 'outbox'),                // outbox | smtp
   smtp: {

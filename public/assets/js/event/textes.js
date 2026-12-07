@@ -80,8 +80,8 @@ export const T = {
   regles: (prep = 10, retrait = 30) => [
     'Choisir une pièce ne la réserve pas : seule la validation de votre sélection réserve vos créations.',
     `Dès la validation, vos créations vous sont réservées et notre équipe prépare votre commande (environ ${prep} minutes).`,
-    `Lorsqu’elle est prête, nous vous prévenons : vous disposez alors de ${retrait} minutes pour venir la récupérer et la régler à notre espace caisse.`,
-    'Passé ce délai, les pièces sont remises à disposition. Votre sélection reste affichée : vous pourrez la valider de nouveau si elles sont encore disponibles.',
+    `Lorsqu’elle est prête, nous vous prévenons : vos pièces vous sont alors réservées pendant ${retrait} minutes pour venir les régler et les récupérer.`,
+    'Passé ce délai, nous vous prévenons encore une fois : il vous reste 10 minutes avant que vos articles soient remis en vente.',
   ],
   prenomRequis: 'Merci d’indiquer votre prénom.',
   moments: (m = 45) => ({
@@ -122,6 +122,8 @@ export const T = {
   merciSelection: (ref) => `Merci pour votre sélection ! Votre commande ${ref} est en cours de préparation. Nous vous informerons dès qu’elle sera prête à être récupérée.`,
   reserveeJusqua: (h) => `Vos pièces vous sont réservées jusqu’à ${h}.`,
   enPreparation: (m) => `Notre équipe prépare votre commande (environ ${m} minutes). Vos créations vous sont réservées : aucune échéance ne court tant qu’elle n’est pas prête.`,
+  attendEncore: 'Votre sélection MAGALAÏ vous attend encore ! Il vous reste 10 minutes pour venir régler et récupérer votre commande avant que vos articles soient remis en vente. Si vous êtes dans la file d’attente, merci de vous adresser à un membre de notre équipe.',
+  attendEncoreFin: 'Merci de vous adresser sans tarder à un membre de notre équipe.',
   pretReste: (m) => `Bonne nouvelle : votre commande est prête ! Il vous reste ${m} minute${m > 1 ? 's' : ''} pour venir la récupérer et la régler à notre espace caisse.`,
   prevenueWhatsapp: 'Nous vous prévenons par WhatsApp et par e-mail dès qu’elle est prête.',
   prevenueEmail: 'Nous vous prévenons par e-mail dès qu’elle est prête.',
@@ -142,7 +144,7 @@ export const T = {
   achatConfirme: 'Votre achat est confirmé',
   montantRegle: 'Montant réglé',
   remise: { pending: 'Remise : à venir', handed_over: 'Remise effectuée' },
-  etats: { reservee: 'Réservée', preparation: 'En préparation', prete: 'Prête', payee: 'Payée', remise: 'Remise', expiree: 'Expirée', annulee: 'Annulée', enCours: 'Règlement en cours', remboursee: 'Remboursée' },
+  etats: { reservee: 'Réservée', preparation: 'En préparation', prete: 'Prête', attend: 'À régler maintenant', payee: 'Payée', remise: 'Remise', expiree: 'Expirée', annulee: 'Annulée', enCours: 'Règlement en cours', remboursee: 'Remboursée' },
   detailCreations: 'Vos créations',
   conserverTitre: 'Conserver mon pass',
   copierLien: 'Copier mon lien privé',

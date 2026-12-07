@@ -103,13 +103,18 @@ export function buildMime(msg, from = config.mailFrom) {
     `Date: ${new Date().toUTCString()}`,
     `Message-ID: <${Date.now().toString(36)}.${Math.random().toString(36).slice(2)}@magalai.local>`,
     'MIME-Version: 1.0',
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
-  ].join('\r\n');
+  ];
   const text = msg.texte ?? msg.text ?? '';
   const html = msg.html ?? '';
   const parts = [`--${boundary}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(text)}`];
   if (html) parts.push(`--${boundary}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(html)}`);
-  return `${head}\r\n\r\n${parts.join('\r\n')}\r\n--${boundary}--\r\n`;
+  const alt = `${parts.join('\r\n')}\r\n--${boundary}--\r\n`;
+  let pj = []; try { pj = msg.pj ? JSON.parse(msg.pj) : (msg.attachments || []).map((a) => ({ name: a.name, mime: a.mime, b64: Buffer.from(a.data).toString('base64') })); } catch { pj = []; }
+  if (!pj.length) return `${head.join('\r\n')}\r\nContent-Type: multipart/alternative; boundary="${boundary}"\r\n\r\n${alt}`;
+  // pièce jointe (facture PDF) : multipart/mixed = [texte + HTML] puis les fichiers
+  const mixed = '=_magalai_m_' + Math.random().toString(36).slice(2);
+  const files = pj.map((a) => `--${mixed}\r\nContent-Type: ${a.mime}; name="${encWord(a.name)}"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename="${encWord(a.name)}"\r\n\r\n${a.b64.replace(/(.{76})/g, '$1\r\n')}`);
+  return `${head.join('\r\n')}\r\nContent-Type: multipart/mixed; boundary="${mixed}"\r\n\r\n--${mixed}\r\nContent-Type: multipart/alternative; boundary="${boundary}"\r\n\r\n${alt}${files.join('\r\n')}\r\n--${mixed}--\r\n`;
 }
 
 /** Client SMTP minimal (TLS implicite sur 465 ou STARTTLS sur 587) */

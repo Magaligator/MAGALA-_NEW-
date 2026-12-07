@@ -75,7 +75,7 @@ function commande(o) {
       <span class="lv-l2"><span>${o.pairs} paire(s) · ${chf(o.totalCents)}</span>${temps}</span></button>
     ${open ? `<div class="lv-detail">
       <ul class="lv-articles">${o.items.map((i) => `<li><span>${esc(i.name)} × ${i.qty}</span></li>`).join('')}</ul>
-      <p class="lv-note">Validée ${heure(o.createdAt)}${o.claimedByName ? ` · préparée par ${esc(o.claimedByName)}` : ''}${o.readyAt ? ` · prête ${heure(o.readyAt)}${o.pickupLocation ? ` (${esc(o.pickupLocation)})` : ''}` : ''}${o.expiresAt && o.status === 'prete' ? ` · à récupérer avant ${heure(o.expiresAt)}${o.extendedCount ? ' (prolongée)' : ''}` : ''}${o.paidAt ? ` · payée ${heure(o.paidAt)}` : ''}</p>
+      <p class="lv-note">Validée ${heure(o.createdAt)}${o.claimedByName ? ` · préparée par ${esc(o.claimedByName)}` : ''}${o.readyAt ? ` · prête ${heure(o.readyAt)}` : ''}${o.expiresAt && o.status === 'prete' ? ` · à récupérer avant ${heure(o.expiresAt)}${o.extendedCount ? ' (prolongée)' : ''}` : ''}${o.paidAt ? ` · payée ${heure(o.paidAt)}` : ''}</p>
       ${notifLigne(o) ? `<p class="lv-note">Messages : ${notifLigne(o)}</p>` : ''}
       <label class="st-motif"><span>Note pour l’équipe (visible en préparation et à la caisse, jamais par la cliente)</span><textarea id="note-${o.id}" rows="2" maxlength="300">${esc(o.internalNote)}</textarea></label>
       <div class="st-ligne-btn"><button type="button" class="st-btn contour" data-act="note" data-id="${o.id}" ${busy ? 'disabled' : ''}>Enregistrer la note</button>

@@ -91,7 +91,7 @@ export const getProduct = (slug) => rowToProduct(getDb().prepare('SELECT * FROM 
 /** Pièces RETENUES par les réservations actives (jusqu'au paiement, au plus 30 min après « prête ») d'une vente privée à stock lié : pas encore payées, mais déjà plus achetables en ligne. */
 export function heldMap(d = getDb()) {
   const rows = d.prepare(`SELECT ri.sku AS sku, SUM(ri.qty) AS held FROM reservation_items ri
-    JOIN reservations r ON r.id = ri.reservation_id AND r.state = 'active'
+    JOIN reservations r ON r.id = ri.reservation_id AND r.state = 'active'   -- « À déballer » (délai passé) reste active : retenue jusqu'au déballage réel
     JOIN events e ON e.id = r.event_id AND e.status = 'open' AND e.stock_mode = 'shared'
     GROUP BY ri.sku`).all();
   return new Map(rows.map((r) => [r.sku, r.held]));
@@ -336,7 +336,7 @@ export function setOrderStatus(id, statut) {
     } else if (o.statut === 'annulee' && statut !== 'annulee') {
       for (const l of o.lignes) { adjustStock(l.slug, -l.qty, 'réactivation', o.numero); }
     }
-    d.prepare('UPDATE commandes SET statut = ?, updated_at = ? WHERE id = ?').run(statut, now(), id);
+    d.prepare("UPDATE commandes SET statut = ?, updated_at = ?, livree_at = CASE WHEN ? = 'livree' THEN COALESCE(livree_at, ?) ELSE livree_at END WHERE id = ?").run(statut, now(), statut, now(), id);   // réception effective : départ du délai de retour
     d.exec('COMMIT');
     return { commande: getOrder(id), restock };
   } catch (e) { try { d.exec('ROLLBACK'); } catch { /* */ } throw e; }
@@ -356,8 +356,9 @@ export const markAlertNotified = (id) => getDb().prepare('UPDATE alertes_stock S
 export const listAlerts = () => getDb().prepare('SELECT * FROM alertes_stock ORDER BY id DESC LIMIT 300').all();
 
 export function insertEmail(m) {
-  const r = getDb().prepare('INSERT INTO emails (destinataire, sujet, texte, html, type, ref, statut, created_at) VALUES (?,?,?,?,?,?,?,?)')
-    .run(m.to, m.subject, m.text || '', m.html || '', m.type || null, m.ref || null, 'en_attente', now());
+  const pj = Array.isArray(m.attachments) && m.attachments.length ? JSON.stringify(m.attachments.map((a) => ({ name: String(a.name), mime: String(a.mime || 'application/octet-stream'), b64: Buffer.from(a.data).toString('base64') }))) : null;
+  const r = getDb().prepare('INSERT INTO emails (destinataire, sujet, texte, html, type, ref, statut, created_at, pj) VALUES (?,?,?,?,?,?,?,?,?)')
+    .run(m.to, m.subject, m.text || '', m.html || '', m.type || null, m.ref || null, 'en_attente', now(), pj);
   return Number(r.lastInsertRowid);
 }
 export const getEmail = (id) => getDb().prepare('SELECT * FROM emails WHERE id = ?').get(id);

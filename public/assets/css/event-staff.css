@@ -2,7 +2,8 @@
    MAGALAÏ — vente privée : écrans du personnel (préparation · caisse · administration)
    Vocabulaire opérationnel, contrastes élevés, boutons larges (téléphone / tablette). Mêmes couleurs de marque.
    ========================================================================== */
-body.st { background: #F3EFE8; color: var(--encre); font-size: 1.05rem; line-height: 1.45; min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); }
+html:has(body.st) { scroll-behavior: auto; }   /* les écrans sont redessinés en direct : jamais de défilement animé qui ramène la page en arrière */
+body.st { overflow-y: auto; background: #F3EFE8; color: var(--encre); font-size: 1.05rem; line-height: 1.45; min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); }
 .st h1, .st h2, .st h3 { font-family: var(--f-titre); color: var(--bordeaux); }
 .st-bar { position: sticky; top: 0; z-index: 60; background: var(--bordeaux-deep); color: #fff; display: flex; align-items: center; gap: .7rem; padding: .55rem .9rem; padding-top: calc(.55rem + env(safe-area-inset-top)); border-bottom: 2px solid var(--or-deep); flex-wrap: wrap; }
 .st-bar a.logo-mini { width: 96px; color: var(--or); display: block; } .st-bar a.logo-mini svg { width: 100%; height: auto; fill: currentColor; }
@@ -186,3 +187,32 @@ body.st { background: #F3EFE8; color: var(--encre); font-size: 1.05rem; line-hei
 .st-notifs a.st-wa { display: block; text-align: center; text-decoration: none; }
 .st-notifs .st-lien { justify-self: start; }
 .st-motif { display: grid; gap: .3rem; margin-top: .5rem; } .st-motif input { padding: .55rem .7rem; border: 1px solid #CDBFAE; font: inherit; }
+
+/* ---------- Préparation (07/12/2026) : une commande par ligne, liste défilante, commande en grand ---------- */
+.pr-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; max-height: calc(100dvh - 15rem); min-height: 12rem; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-right: .2rem; }
+.pr-ligne { display: grid; grid-template-columns: 1fr auto; gap: .6rem; align-items: center; background: #fff; border: 1px solid var(--ligne); border-left: 6px solid var(--or-deep); padding: .45rem .55rem .45rem 0; }
+.pr-ligne.urgent { border-left-color: #A3121F; } .pr-ligne.retour { border-left-color: #A3121F; background: #FFF6F6; }
+.pr-ligne > .st-btn { min-width: 12.5rem; }
+.pr-ouvrir { all: unset; cursor: pointer; display: grid; grid-template-columns: 4.2rem minmax(8rem, 1.1fr) 2fr auto auto; gap: .2rem .9rem; align-items: baseline; padding: .55rem .2rem .55rem .8rem; min-height: 44px; }
+.pr-ouvrir:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+.pr-ouvrir:hover .pr-nom { text-decoration: underline; text-underline-offset: 4px; }
+.pr-ref { font-weight: 700; color: var(--bordeaux); letter-spacing: .06em; }
+.pr-nom { font-family: var(--f-titre); font-size: 1.2rem; color: var(--encre); }
+.pr-art { font-size: .9rem; color: #5b4d50; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-prix { font-weight: 700; white-space: nowrap; }
+.pr-temps { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--bordeaux); min-width: 3.4rem; text-align: right; } .pr-temps.doux { color: #7a6b6b; font-weight: 400; }
+.pr-aide-i { font-style: normal; font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; background: #A3121F; color: #fff; padding: .1rem .35rem; vertical-align: middle; }
+.pr-aide { color: #5b4d50; font-size: .86rem; }
+.pr-vendeuse { display: block; color: #5b4d50; font-size: .85rem; }
+.pr-voile { position: fixed; inset: 0; z-index: 80; background: rgba(30, 8, 12, .55); display: grid; place-items: start center; overflow-y: auto; padding: max(1rem, env(safe-area-inset-top)) .7rem 2rem; }
+.pr-fenetre { position: relative; width: min(760px, 100%); margin-top: 3vh; }
+.pr-fermer { position: absolute; right: .4rem; top: .4rem; z-index: 2; width: 48px; height: 48px; border: 0; background: #fff; color: var(--bordeaux); font-size: 2rem; line-height: 1; cursor: pointer; }
+.pr-grand { padding: 1.2rem 1.3rem 1.4rem; font-size: 1.12rem; }
+.pr-grand .st-prenom { font-size: 1.9rem; } .pr-grand .st-article { font-size: 1.1rem; } .pr-grand .vig { width: 88px; height: 110px; }
+.pr-grand .st-tete-carte { padding-right: 3rem; }
+@media (max-width: 760px) {
+  .pr-ligne { grid-template-columns: 1fr; padding: .3rem .5rem .6rem 0; }
+  .pr-ligne > .st-btn { margin-left: .8rem; min-width: 0; }
+  .pr-ouvrir { grid-template-columns: auto 1fr auto; } .pr-art { grid-column: 1 / -1; white-space: normal; } .pr-prix { grid-column: 2; } .pr-temps { grid-column: 3; grid-row: 1; }
+  .pr-liste { max-height: none; overflow: visible; }   /* téléphone : la page défile, pas une boîte dans la page */
+}

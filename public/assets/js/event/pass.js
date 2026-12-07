@@ -32,7 +32,7 @@ async function refresh() {
 }
 
 // ------------------------------------------------------------------ états
-const ACTIFS = ['reserved', 'preparing', 'ready', 'in_progress'];
+const ACTIFS = ['reserved', 'preparing', 'ready', 'unpack', 'in_progress'];
 function etapes(p) {
   const prep = p.prepState; const paid = ['paid', 'refunded'].includes(p.payState); const rem = p.handoverState === 'handed_over';
   const flags = [true, prep === 'preparing' || prep === 'ready', prep === 'ready', paid, rem];
@@ -55,6 +55,7 @@ function etatPrincipal(p) {
     case 'reserved': return `${badge(T.etats.reservee)}<p class="grand">${T.commandeNo(esc(p.ref))}</p><p>${T.merciSelection(esc(p.ref))}</p><p>${p.notifyPref === 'whatsapp' ? T.prevenueWhatsapp : T.prevenueEmail}</p>`;
     case 'preparing': return `${badge(T.etats.preparation, 'or')}<p class="grand">${T.preparation}</p><p>${T.enPreparation(p.prepMinutes || 10)}</p><p>${p.notifyPref === 'whatsapp' ? T.prevenueWhatsapp : T.prevenueEmail}</p>`;
     case 'ready': return `${badge(T.etats.prete, 'vert')}<p class="grand">${T.pretReste(Math.max(1, Math.ceil(((p.expiresAt || serverNow()) - serverNow()) / 60000)))}</p>${p.expiresAt ? `<p>${T.reserveeJusqua(heure(p.expiresAt))}</p>` : ''}`;
+    case 'unpack': return `${badge(T.etats.attend, 'or')}<p class="grand">${T.attendEncore}</p>${p.expiresAt && p.expiresAt <= serverNow() ? `<p>${T.attendEncoreFin}</p>` : ''}`;
     case 'in_progress': return `${badge(T.etats.enCours, 'or')}<p class="grand">${T.enCours}</p>`;
     case 'paid': return `${badge(T.etats.payee, 'vert')}<p class="grand">${T.achatConfirme}</p><p>${T.preparation}</p>`;
     case 'paid_ready': return `${badge(T.etats.payee, 'vert')}<p class="grand">${T.achatConfirme}</p><p>${T.prete}</p>`;
@@ -72,7 +73,7 @@ function draw() {
   if (!token || !pass) {
     root.innerHTML = `<div class="ev-vide"><span class="italique">${esc(erreur || T.aucunPass)}</span><a class="ev-btn" href="/event/boutique" style="max-width:320px;margin:0 auto">${T.decouvrirCreations}</a></div>`; return;
   }
-  const p = pass; const h = entete(p); const inactif = !['reserved', 'preparing', 'ready', 'in_progress', 'paid', 'paid_ready'].includes(p.display);
+  const p = pass; const h = entete(p); const inactif = !['reserved', 'preparing', 'ready', 'unpack', 'in_progress', 'paid', 'paid_ready'].includes(p.display);
   const impaye = ACTIFS.includes(p.display);
   root.innerHTML = `<article class="ev-pass" aria-labelledby="pass-titre">
     <div class="ev-pass-tete"><p class="kicker centre">${T.passTitre}${p.ref ? ` · ${esc(T.commandeNo(p.ref))}` : ''}</p><h1 id="pass-titre">${esc(h.titre)}</h1><p>${esc(h.sous)}</p></div>
@@ -110,7 +111,7 @@ function tick() {
   if (c && actif(p) && echeance) c.textContent = `${T.tempsRestant} ${mmss(reste)}`;      // compte à rebours (heure du serveur)
   const r = $('#rappel');
   if (r) r.innerHTML = actif(p) && echeance && p.display !== 'in_progress' && p.reminderAt && serverNow() >= p.reminderAt && reste > 0 ? `<p class="ev-rappel" role="status">${T.rappel}<br><b>${T.limite(heure(echeance))}</b></p>` : '';
-  if (actif(p) && echeance && p.display !== 'in_progress' && reste <= 0) refresh();      // c'est le serveur qui décide de l'expiration
+  if (actif(p) && echeance && !['in_progress', 'unpack'].includes(p.display) && reste <= 0) refresh();      // c'est le serveur qui décide (fin du délai → « vous attend encore », jamais de remise en vente automatique)
 }
 
 // ------------------------------------------------------------------ actions

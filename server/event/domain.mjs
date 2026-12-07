@@ -17,7 +17,11 @@ export const nowMs = () => clock();
 export class EventError extends Error {
   constructor(code, message, { status = 409, details = null } = {}) { super(message || code); this.code = code; this.status = status; this.details = details; }
 }
-export const ROLES = ['preparation', 'caisse', 'administration'];
+export const ROLES = ['preparation', 'caisse', 'vente', 'administration'];   // vente : vendeuses (vente assistée) — 07/12/2026
+/** « À déballer » : minutes annoncées à la cliente pour venir régler (information ; aucune remise en stock automatique à leur fin) */
+export const UNPACK_MINUTES = 10;
+/** Emplacement unique (caché) : les zones de retrait ne sont plus montrées dans les interfaces (07/12/2026) */
+export const DEFAULT_ZONE = 'Retrait';
 export const METHODS = ['card', 'twint', 'cash'];
 export const TIMINGS = ['now', 'later', 'help'];
 
@@ -118,7 +122,8 @@ export function updateEvent(id, f, actor) {
 }
 
 // ------------------------------------------------------------------ inventaire
-/** Stock LIÉ : physique = stock de la boutique (en direct) ; réservé = réservations actives de l'événement ; vendu = ventes de l'événement (information) */
+/** Stock LIÉ : physique = stock de la boutique (en direct) ; réservé = réservations actives de l'événement, y compris « À déballer » après le délai
+ *  (les pièces restent retenues jusqu'au clic « Remettre en stock » de la préparation, jamais libérées par une minuterie) ; vendu = ventes de l'événement (information) */
 function sharedAvailability(d, eventId) {
   const rows = d.prepare(`SELECT p.ref AS sku, p.stock AS pool,
       COALESCE((SELECT SUM(ri.qty) FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = :e AND ri.sku = p.ref AND r.state = 'active'), 0) AS reserved,
@@ -292,10 +297,20 @@ function finishReservation(d, r, newState, t, actor, reason) {
   audit(d, actor, `reservation.${newState}`, 'reservation', r.id, { reason: reason || null, ref: r.ref, prep }, r.event_id);
   signal(prep === 'return_required' ? 'return_required' : 'reservation', r.id);
 }
-/** Libère les réservations échues (horloge serveur). Ne touche jamais à un encaissement en cours ni à un verrou de consultation actif. */
+/** Échéances (horloge serveur). Ne touche jamais à un encaissement en cours ni à un verrou de consultation actif.
+ *  · Commande PRÊTE dont le délai de retrait est passé → « À déballer » : elle reste RÉSERVÉE (aucune remise en stock automatique),
+ *    la cliente reçoit le message « Il vous reste 10 minutes… », la caisse peut encore l'encaisser ; seule la préparation la remet en stock.
+ *  · Commande jamais marquée prête (cas limite : lendemain de la soirée) → échue comme avant. */
 export function expireInTx(d, t = nowMs()) {
-  const due = d.prepare(`SELECT * FROM reservations WHERE state = 'active' AND expires_at <= ? AND pay_state <> 'in_progress' AND (lock_until IS NULL OR lock_until <= ?)`).all(t, t);
-  for (const r of due) finishReservation(d, r, 'expired', t, SYSTEM, 'délai de réservation écoulé');
+  const due = d.prepare(`SELECT * FROM reservations WHERE state = 'active' AND expires_at <= ? AND pay_state <> 'in_progress' AND unpack_at IS NULL AND (lock_until IS NULL OR lock_until <= ?)`).all(t, t);
+  for (const r of due) {
+    if (!r.ready_at) { finishReservation(d, r, 'expired', t, SYSTEM, 'délai de réservation écoulé'); continue; }
+    d.prepare("UPDATE reservations SET prep_state = 'return_required', unpack_at = ?, expires_at = ?, version = version + 1 WHERE id = ? AND unpack_at IS NULL").run(t, t + UNPACK_MINUTES * 60000, r.id);
+    const fresh = d.prepare('SELECT * FROM reservations WHERE id = ?').get(r.id);
+    queueNotification(d, fresh, 'unpack');   // « Votre sélection MAGALAÏ vous attend encore ! Il vous reste 10 minutes… » (e-mail automatique + WhatsApp)
+    audit(d, SYSTEM, 'reservation.unpack', 'reservation', r.id, { ref: r.ref }, r.event_id);
+    signal('return_required', r.id);
+  }
   return due.length;
 }
 export const expireDue = () => tx((d) => expireInTx(d));
@@ -413,7 +428,7 @@ export function staffView(r, items, ev, t = nowMs(), { role = 'all' } = {}) {
   const contact = role !== 'preparation'; const deadline = deadlineOf(r);
   return { payment: pay ? { method: pay.method, amountCents: pay.amount_cents, at: pay.confirmed_at, reference: pay.reference, operator: pay.operator_name, source: pay.source } : null, id: r.id, ref: r.ref, firstName: r.first_name, lastName: r.last_name || '',
     email: contact ? r.email || '' : '', phone: contact ? r.phone || '' : '', whatsapp: contact ? r.whatsapp || '' : '', notifyPref: r.notify_pref || 'email', notifications: notifState(d, r.id), internalNote: r.internal_note || '',
-    readyAt: r.ready_at || null, readyNotifiedAt: r.ready_notified_at || null, invoiceNo: r.invoice_no || null, invoiceSentAt: r.invoice_sent_at || null, scannedAt: r.scanned_at || null, timing: r.timing, helpRequested: !!r.help_requested, plannedMethod: r.payment_method_planned, totalCents: r.total_cents,
+    readyAt: r.ready_at || null, unpackAt: r.unpack_at || null, sellerId: r.seller_id ?? null, sellerName: r.seller_name || null, readyNotifiedAt: r.ready_notified_at || null, invoiceNo: r.invoice_no || null, invoiceSentAt: r.invoice_sent_at || null, scannedAt: r.scanned_at || null, timing: r.timing, helpRequested: !!r.help_requested, plannedMethod: r.payment_method_planned, totalCents: r.total_cents,
     state: r.state, prepState: r.prep_state, payState: r.pay_state, handoverState: r.handover_state, source: r.source, pickupLocation: r.pickup_location, claimedBy: r.claimed_by ?? null, claimedByName: r.claimed_by_name, claimedAt: r.claimed_at || null,
     createdAt: r.created_at, ageMs: t - r.created_at, expiresAt: deadline, remainingMs: deadline ? deadline - t : null, endedAt: r.ended_at || null, extendedCount: r.extended_count, maxExtensions: ev?.max_extensions ?? 0, extensionMinutes: ev?.extension_minutes ?? 0,
     lockUntil: r.lock_until, cashinStartedAt: r.cashin_started_at, paidAt: r.paid_at, handedOverAt: r.handed_over_at, restockPending: !!r.restock_pending, version: r.version, items: items || [], serverNow: t };
@@ -430,11 +445,12 @@ export function customerView(d, r, ev, t = nowMs()) {
   else if (r.handover_state === 'handed_over') display = 'handed_over';
   else if (r.pay_state === 'paid') display = r.prep_state === 'ready' ? 'paid_ready' : 'paid';
   else if (r.pay_state === 'in_progress') display = 'in_progress';
+  else if (r.unpack_at) display = 'unpack';   // délai de retrait passé : réservée encore, à régler au plus vite
   else display = r.prep_state === 'ready' ? 'ready' : r.prep_state === 'preparing' ? 'preparing' : 'reserved';
   const pay = payOf(d, r.id); const st = settingsOf(ev); const deadline = deadlineOf(r);
   return { ref: r.ref, firstName: r.first_name, display, items: items.map((i) => ({ sku: i.sku, name: i.name, qty: i.qty, unitCents: i.unitCents, image: i.image })), totalCents: r.total_cents, plannedMethod: r.payment_method_planned, timing: r.timing,
-    createdAt: r.created_at, readyAt: r.ready_at || null, prepMinutes: st.prepMinutes, pickupMinutes: st.pickupMinutes, expiresAt: deadline, reminderAt: deadline ? deadline - st.expiryWarnMinutes * 60000 : null, endedAt: r.ended_at || null,
-    state: r.state, prepState: ['preparing', 'ready'].includes(r.prep_state) ? r.prep_state : 'pending', payState: r.pay_state, handoverState: r.handover_state, notifyPref: r.notify_pref || 'email',
+    createdAt: r.created_at, readyAt: r.ready_at || null, unpackAt: r.unpack_at || null, unpackMinutes: UNPACK_MINUTES, prepMinutes: st.prepMinutes, pickupMinutes: st.pickupMinutes, expiresAt: deadline, reminderAt: deadline ? deadline - st.expiryWarnMinutes * 60000 : null, endedAt: r.ended_at || null,
+    state: r.state, prepState: ['preparing', 'ready'].includes(r.prep_state) ? r.prep_state : r.unpack_at ? 'ready' : 'pending', payState: r.pay_state, handoverState: r.handover_state, notifyPref: r.notify_pref || 'email',
     paid: pay ? { amountCents: pay.amount_cents, method: pay.method, at: pay.confirmed_at } : null, serverNow: t, event: publicEvent(ev, t) };
 }
 export function getPass(token) {
@@ -484,7 +500,7 @@ export function markReady(id, location, actor) {
   return tx((d) => {
     const t = nowMs(); expireInTx(d, t);
     const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
-    const loc = String(location || '').trim().slice(0, 40); if (!loc) throw new EventError('location_required', 'Indiquez la zone de retrait', { status: 422 });
+    const loc = String(location || '').trim().slice(0, 40) || DEFAULT_ZONE;   // zones retirées des écrans : emplacement unique par défaut
     if (r.prep_state !== 'preparing') throw new EventError('bad_prep_state', 'Le paquet doit d’abord être en préparation');
     if (!['active', 'consumed'].includes(r.state)) throw new EventError('not_active', 'La réservation n’est plus valide');
     // clic réel « Commande prête » : l'échéance démarre MAINTENANT (ready_at + délai de retrait), jamais avant
@@ -506,12 +522,21 @@ export function unmarkReady(id, actor) {
     return true;
   });
 }
+/** « Remettre en stock » (préparation) : confirme le déballage PHYSIQUE du paquet. C'est le seul geste qui rend les pièces disponibles.
+ *  Refusé si la commande est payée ou en cours de paiement à la caisse. */
 export function returnToStock(id, actor) {
   return tx((d) => {
-    const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
-    const u = d.prepare("UPDATE reservations SET prep_state = 'returned', pickup_location = NULL, version = version + 1 WHERE id = ? AND prep_state = 'return_required'").run(id);
-    if (!r || !u.changes) throw new EventError('bad_prep_state', 'Ce paquet n’est pas à remettre en stock');
-    audit(d, asStaff(actor), 'prep.returned', 'reservation', id, { ref: r.ref }, r.event_id); signal('reservation', id);
+    const t = nowMs(); const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id));
+    if (!r || r.prep_state !== 'return_required') throw new EventError('bad_prep_state', 'Ce paquet n’est pas à remettre en stock');
+    if (r.pay_state === 'paid') throw new EventError('already_paid', 'Cette commande est payée : ne pas la déballer', { status: 409 });
+    if (r.pay_state === 'in_progress') throw new EventError('cashin_in_progress', 'Paiement en cours à la caisse : ne pas déballer pour l’instant', { status: 409 });
+    if (r.state === 'active') {                       // « À déballer » après le délai : la réservation se termine maintenant (et seulement maintenant)
+      d.prepare("UPDATE reservations SET state = 'expired', prep_state = 'returned', pickup_location = NULL, ended_at = ?, lock_until = NULL, version = version + 1 WHERE id = ? AND state = 'active'").run(t, r.id);
+      d.prepare("UPDATE notifications SET status = 'skipped', updated_at = ? WHERE reservation_id = ? AND status = 'queued' AND kind IN ('ready','extended','unpack')").run(t, r.id);
+      queueNotification(d, { ...r, state: 'expired' }, 'expired');
+      audit(d, asStaff(actor), 'reservation.expired', 'reservation', r.id, { ref: r.ref, reason: 'déballée après le délai de retrait' }, r.event_id);
+    } else d.prepare("UPDATE reservations SET prep_state = 'returned', pickup_location = NULL, version = version + 1 WHERE id = ?").run(r.id);
+    audit(d, asStaff(actor), 'prep.returned', 'reservation', r.id, { ref: r.ref }, r.event_id); signal('stock', r.id); signal('reservation', r.id);
     return true;
   });
 }
@@ -615,7 +640,7 @@ export function confirmPayment({ id, method, amountCents, reference, idemKey }, 
     }
     d.prepare("UPDATE payments SET method = ?, status = 'paid', reference = ?, idem_key = ?, operator_id = ?, operator_name = ?, confirmed_at = ? WHERE reservation_id = ? AND status = 'in_progress'")
       .run(method, reference ? String(reference).slice(0, 60) : null, idemKey, actor.id, actor.display_name, t, id);
-    d.prepare("UPDATE reservations SET pay_state = 'paid', state = 'consumed', paid_at = ?, lock_until = NULL, version = version + 1 WHERE id = ?").run(t, id);
+    d.prepare("UPDATE reservations SET pay_state = 'paid', state = 'consumed', paid_at = ?, lock_until = NULL, prep_state = CASE WHEN prep_state = 'return_required' AND unpack_at IS NOT NULL THEN 'ready' ELSE prep_state END, version = version + 1 WHERE id = ?").run(t, id);   // payée pendant « À déballer » : le paquet est remis normalement
     audit(d, asStaff(actor), 'payment.confirm', 'reservation', id, { ref: r.ref, method, amountCents: r.total_cents }, r.event_id); signal('paid', id);
     return { replay: false, soldOut, reservation: staffView(d.prepare('SELECT * FROM reservations WHERE id = ?').get(id), items, eventRow(d, r.event_id), t) };
   });
@@ -626,7 +651,7 @@ export function failPayment(id, reason, actor) {
     if (!r || r.pay_state !== 'in_progress') throw new EventError('not_in_progress', 'Aucun encaissement en cours');
     d.prepare("UPDATE payments SET status = 'failed', note = ?, confirmed_at = ? WHERE reservation_id = ? AND status = 'in_progress'").run(String(reason || 'échec confirmé').slice(0, 120), t, id);
     audit(d, asStaff(actor), 'payment.failed', 'reservation', id, { ref: r.ref, reason }, r.event_id);
-    if (r.expires_at > t) d.prepare("UPDATE reservations SET pay_state = 'unpaid', cashin_started_at = NULL, version = version + 1 WHERE id = ?").run(id);   // retour à la réservation si encore valide
+    if (r.expires_at > t || r.ready_at) d.prepare("UPDATE reservations SET pay_state = 'unpaid', cashin_started_at = NULL, version = version + 1 WHERE id = ?").run(id);   // retour à la réservation (une commande prête n'est jamais libérée ici : « À déballer » si le délai est passé)
     else { d.prepare("UPDATE reservations SET pay_state = 'unpaid' WHERE id = ?").run(id); finishReservation(d, { ...r, pay_state: 'unpaid' }, 'expired', t, asStaff(actor), 'échec de paiement après échéance'); }
     signal('reservation', id);
     return staffView(d.prepare('SELECT * FROM reservations WHERE id = ?').get(id), itemsOf(d, [id]).get(id), eventRow(d, r.event_id), t);
@@ -652,7 +677,8 @@ export function extend(id, actor, reason = '') {
     if (r.state !== 'active') throw new EventError('not_active', 'Seule une réservation active peut être prolongée');
     if (!r.ready_at) throw new EventError('not_ready_yet', 'Aucune échéance tant que la commande n’est pas prête : rien à prolonger');
     if (r.extended_count >= ev.max_extensions) throw new EventError('extension_used', 'La prolongation a déjà été accordée');
-    d.prepare('UPDATE reservations SET expires_at = expires_at + ?, extended_count = extended_count + 1, version = version + 1 WHERE id = ?').run(ev.extension_minutes * 60000, id);
+    if (r.unpack_at) d.prepare("UPDATE reservations SET prep_state = 'ready', unpack_at = NULL, expires_at = ?, extended_count = extended_count + 1, version = version + 1 WHERE id = ?").run(t + ev.extension_minutes * 60000, id);   // prolongée depuis « À déballer » : de nouveau prête
+    else d.prepare('UPDATE reservations SET expires_at = expires_at + ?, extended_count = extended_count + 1, version = version + 1 WHERE id = ?').run(ev.extension_minutes * 60000, id);
     const fresh = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id);
     if (fresh.pay_state === 'unpaid') queueNotification(d, fresh, 'extended', { suffix: String(fresh.extended_count) });   // la cliente est informée de la nouvelle échéance
     audit(d, asStaff(actor), 'reservation.extend', 'reservation', id, { ref: r.ref, minutes: ev.extension_minutes, reason: cleanTxt(reason, 120) || null, until: fresh.expires_at }, r.event_id); signal('reservation', id);

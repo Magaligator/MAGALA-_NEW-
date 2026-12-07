@@ -6,11 +6,11 @@ import { chf, heure } from './textes.js';
 export { api, ApiError, serverNow, syncClock, mmss, esc, $, chf, heure };
 
 export const METHODE = { card: 'Carte bancaire', twint: 'TWINT', cash: 'Espèces' };
-export const ETAT_PREP = { pending: 'À préparer', preparing: 'En préparation', ready: 'Paquet prêt', return_required: 'À déballer / remettre en stock', returned: 'Remis en stock' };
+export const ETAT_PREP = { pending: 'À préparer', preparing: 'En préparation', ready: 'Commande prête', return_required: 'À déballer', returned: 'Remis en stock' };
 export const ETAT_PAIE = { unpaid: 'Non payée', in_progress: 'Encaissement en cours', paid: 'Payée', failed: 'Échec', refunded: 'Remboursée' };
 export const ETAT_RESA = { active: 'Réservation active', expired: 'Expirée', cancelled: 'Annulée', consumed: 'Consommée (payée)' };
 export const ETAT_REMISE = { pending: 'Non remise', handed_over: 'Remise' };
-export const ROLES = { preparation: 'Préparation', caisse: 'Caisse', administration: 'Administration' };
+export const ROLES = { preparation: 'Préparation', caisse: 'Caisse', vente: 'Vente', administration: 'Administration' };
 export const hasRole = (user, roles) => user.roles.includes('administration') || roles.some((r) => user.roles.includes(r));
 
 // ------------------------------------------------------------------ session
@@ -30,7 +30,7 @@ export async function boot({ roles, titre, active }) {
   return me;
 }
 function drawBar(user, titre, active) {
-  const liens = [['/event/staff/preparation', 'Préparation', 'preparation', ['preparation']], ['/event/staff/caisse', 'Caisse', 'caisse', ['caisse']], ['/event/admin', 'Admin', 'admin', ['administration']], ['/event/live', 'Live', 'live', ['administration']]]
+  const liens = [['/event/staff/vente', 'Vente', 'vente', ['vente']], ['/event/staff/preparation', 'Préparation', 'preparation', ['preparation']], ['/event/staff/caisse', 'Caisse', 'caisse', ['caisse']], ['/event/admin', 'Admin', 'admin', ['administration']], ['/event/live', 'Live', 'live', ['administration']]]
     .filter(([, , , roles]) => hasRole(user, roles)).map(([href, label, key]) => `<a href="${href}"${active === key ? ' class="actif" aria-current="page"' : ''}>${label}</a>`);
   const bar = document.createElement('header'); bar.className = 'st-bar';
   bar.innerHTML = `<a class="logo-mini" href="/event/staff" aria-label="MAGALAÏ — équipe">${logoSvg()}</a><h1>${esc(titre)}</h1><span class="st-etat-co"><i class="st-dot" id="st-dot"></i><span id="st-co">connexion…</span></span><span class="espace"></span>
@@ -107,7 +107,7 @@ export const tempsHtml = (r, { alerteMin = 10, maxMin = 20 } = {}) => {
     const age = serverNow() - r.createdAt; const cls = age >= maxMin * 60000 ? ' court' : age >= alerteMin * 60000 ? ' attention' : '';
     return `<div class="st-temps${cls}" data-depuis="${r.createdAt}" data-alerte="${alerteMin}" data-max="${maxMin}"><b>${mmssPlus(age)}</b><small>en préparation · pas d’échéance avant « prête »</small></div>`;
   }
-  const ms = reste(r); return `<div class="st-temps${ms < 300000 ? ' court' : ''}" data-expire="${r.expiresAt}"><b>${r.payState === 'in_progress' ? 'En cours' : mmss(ms)}</b><small>à récupérer avant ${heure(r.expiresAt)}${r.extendedCount ? ' · prolongée' : ''}</small></div>`;
+  const ms = reste(r); return `<div class="st-temps${ms < 300000 ? ' court' : ''}" data-expire="${r.expiresAt}"><b>${r.payState === 'in_progress' ? 'En cours' : mmss(ms)}</b><small>${r.unpackAt ? 'délai passé · encore réservée · ' : ''}à récupérer avant ${heure(r.expiresAt)}${r.extendedCount ? ' · prolongée' : ''}</small></div>`;
 };
 /** Rafraîchit uniquement les compteurs affichés (sans redessiner la liste) */
 export function tickTemps(root = document) {
@@ -115,10 +115,10 @@ export function tickTemps(root = document) {
   for (const el of root.querySelectorAll('[data-depuis]')) { const age = serverNow() - Number(el.dataset.depuis); const b = el.querySelector('b'); if (b) b.textContent = mmssPlus(age); el.classList.toggle('attention', age >= Number(el.dataset.alerte) * 60000 && age < Number(el.dataset.max) * 60000); el.classList.toggle('court', age >= Number(el.dataset.max) * 60000); }
 }
 // ------------------------------------------------------------------ messages à la cliente : état visible + WhatsApp assisté
-const ETAPE = { created: 'validation', ready: '« prête »', extended: 'prolongation', expired: 'échéance' };
+const ETAPE = { created: 'validation', ready: '« prête »', extended: 'prolongation', unpack: '« vous attend encore »', expired: 'échéance' };
 /** Liens WhatsApp obtenus sur CE poste (le serveur ne les liste jamais : le numéro n'est remis qu'au geste « Prévenir », journalisé) */
 export const waLinks = new Map();
-export function notifHtml(r, { resend = false } = {}) {
+export function notifHtml(r, { resend = false, wa = true } = {}) {
   const n = r.notifications || {}; const lignes = [];
   const em = n.email;
   if (em) {
@@ -126,7 +126,7 @@ export function notifHtml(r, { resend = false } = {}) {
     const lib = em.status === 'sent' ? (simu ? 'simulation — non reçu (boîte e-mail pas encore branchée)' : 'envoyé') : em.status === 'queued' ? 'en cours d’envoi' : em.status === 'failed' ? 'échec de l’envoi' : em.status === 'skipped' ? 'annulé' : em.status;
     lignes.push(`<li class="${em.status === 'failed' ? 'mal' : simu ? 'or' : em.status === 'sent' ? 'bon' : ''}">E-mail (${ETAPE[em.kind] || esc(em.kind)}) : ${esc(lib)}</li>`);
   }
-  const attendWa = r.notifyPref === 'whatsapp' && r.state === 'active' && r.prepState === 'ready' && r.payState === 'unpaid';
+  const attendWa = r.notifyPref === 'whatsapp' && r.state === 'active' && (r.prepState === 'ready' || (r.prepState === 'return_required' && r.unpackAt)) && r.payState === 'unpaid';
   const w = n.whatsapp;
   if (r.notifyPref === 'whatsapp') {
     const qui = esc(w?.by || 'l’équipe');
@@ -137,7 +137,7 @@ export function notifHtml(r, { resend = false } = {}) {
   if (!lignes.length) return '';
   const confirmer = `<div class="st-ligne-btn"><button type="button" class="st-btn contour" data-act="wa-sent" data-id="${r.id}">Message envoyé</button><button type="button" class="st-btn contour" data-act="wa-failed" data-id="${r.id}">Envoi impossible</button></div>`;
   let btns = '';
-  if (attendWa && w?.status !== 'sent') {
+  if (wa && attendWa && w?.status !== 'sent') {   // la caisse n'a plus le bouton WhatsApp (07/12/2026) : elle voit seulement l'état
     const link = waLinks.get(r.id);
     btns = link ? `<a class="st-btn ok plein st-wa" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Ouvrir WhatsApp — message prêt</a>${confirmer}`
       : `<button type="button" class="st-btn ok plein" data-act="wa-open" data-id="${r.id}">Prévenir sur WhatsApp</button>${w?.status === 'opened' ? confirmer : ''}`;

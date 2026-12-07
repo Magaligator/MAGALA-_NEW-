@@ -79,16 +79,22 @@ test('pass : retrouvé après rechargement, heure serveur exacte, jeton jamais s
   D.cancelReservation(r.reservationId, 'test', admin);
 });
 
-test('aucune échéance avant « prête » ; puis 30 minutes à partir du clic (horloge serveur) ; libération effective', () => {
+test('aucune échéance avant « prête » ; puis 30 minutes à partir du clic ; délai passé → « À déballer », pièces gardées jusqu’au déballage', () => {
   now = T0; const r = reserve('Gaëlle', [{ sku: SKU.nala, qty: 2 }]);
   now = T0 + 3 * 60 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');   // jamais « prête » ni expirée automatiquement, même trois heures plus tard
   assert.equal(D.getPass(r.token).display, 'reserved');
   const tReady = now; pret(r.reservationId); assert.equal(res(r.reservationId).ready_at, tReady); assert.equal(res(r.reservationId).expires_at, tReady + 30 * MIN);
   now = tReady + 29 * MIN + 59000; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');
-  now = tReady + 30 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'expired');
-  assert.equal(D.getPass(r.token).display, 'expired'); assert.equal(av(SKU.nala).reserved, 0);
-  assert.equal(res(r.reservationId).prep_state, 'return_required');   // le paquet était prêt : tâche « remettre en stock »
-  D.returnToStock(r.reservationId, prep); now = T0;
+  now = tReady + 30 * MIN; D.expireDue();
+  // 07/12/2026 : plus de remise en vente automatique — la commande passe « À déballer » et reste réservée
+  assert.equal(res(r.reservationId).state, 'active'); assert.equal(res(r.reservationId).prep_state, 'return_required');
+  assert.equal(res(r.reservationId).unpack_at, now); assert.equal(res(r.reservationId).expires_at, now + 10 * MIN);   // les 10 minutes annoncées à la cliente
+  assert.equal(D.getPass(r.token).display, 'unpack'); assert.equal(av(SKU.nala).reserved, 2);
+  assert.ok(db.getDb().prepare("SELECT 1 FROM audit_log WHERE action = 'reservation.unpack' AND entity_id = ?").get(r.reservationId), 'passage « À déballer » journalisé');
+  now = tReady + 3 * 60 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'active'); assert.equal(av(SKU.nala).reserved, 2);   // même bien plus tard : rien n'est libéré sans déballage
+  D.returnToStock(r.reservationId, prep);
+  assert.equal(res(r.reservationId).state, 'expired'); assert.equal(res(r.reservationId).prep_state, 'returned'); assert.equal(av(SKU.nala).reserved, 0);   // disponible seulement maintenant
+  assert.equal(D.getPass(r.token).display, 'expired'); now = T0;
 });
 
 test('prolongation manuelle : une seule fois, 15 minutes, journalisée, jamais automatique', () => {
@@ -103,21 +109,24 @@ test('prolongation manuelle : une seule fois, 15 minutes, journalisée, jamais a
   D.cancelReservation(r.reservationId, 'test', admin); now = T0;
 });
 
-test('paquet prêt puis expiration : signal « à déballer / remettre en stock », jamais remis', () => {
+test('paquet prêt puis délai passé : « À déballer », toujours réservé, remis en stock seulement au déballage (refusé en cours de paiement)', () => {
   now = T0; const r = reserve('Inès', [{ sku: SKU.nala, qty: 1 }]);
   D.claim(r.reservationId, prep); D.markReady(r.reservationId, 'Zone B', prep);
   now = T0 + 31 * MIN; D.expireDue();
-  assert.equal(res(r.reservationId).state, 'expired'); assert.equal(res(r.reservationId).prep_state, 'return_required');
+  assert.equal(res(r.reservationId).state, 'active'); assert.equal(res(r.reservationId).prep_state, 'return_required');
+  D.startCashin(r.reservationId, caisse);
+  assert.throws(() => D.returnToStock(r.reservationId, prep), (e) => e.code === 'cashin_in_progress');   // jamais déballée pendant le paiement
+  D.failPayment(r.reservationId, 'cliente partie', caisse); assert.equal(res(r.reservationId).state, 'active');
   assert.ok(D.listQueue().reservations.some((x) => x.id === r.reservationId && x.prepState === 'return_required'));
   assert.throws(() => D.handover(r.reservationId, caisse), (e) => e.code === 'not_paid');
   D.returnToStock(r.reservationId, prep); assert.equal(res(r.reservationId).prep_state, 'returned'); now = T0;
 });
 
-test('préparation : pas de double prise en charge ; « prêt » exige une zone', () => {
+test('préparation : pas de double prise en charge ; « prête » sans zone (emplacement unique par défaut, caché)', () => {
   now = T0; const r = reserve('Jade', [{ sku: SKU.nala, qty: 1 }]);
   D.claim(r.reservationId, prep);
   assert.throws(() => D.claim(r.reservationId, prep), (e) => e.code === 'already_claimed');
-  assert.throws(() => D.markReady(r.reservationId, '', prep), (e) => e.code === 'location_required');
+  D.markReady(r.reservationId, '', prep); assert.equal(res(r.reservationId).pickup_location, D.DEFAULT_ZONE);
   D.cancelReservation(r.reservationId, 'test', admin);
 });
 
@@ -171,25 +180,34 @@ test('encaissement en cours : verrouillé contre l’expiration ; échec confirm
   assert.ok(!D.overview().alerts.some((a) => a.type === 'cashin_long'));   // 6 min : pas encore d’alerte (seuil réglable, 10 min par défaut)
   now = T0 + 40 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');
   assert.ok(D.overview().alerts.some((a) => a.type === 'cashin_long' && a.id === r.reservationId));   // 11 min : alerte pour résolution manuelle
-  D.failPayment(r.reservationId, 'terminal : refusé', caisse);   // échéance dépassée → libérée
-  assert.equal(res(r.reservationId).state, 'expired'); assert.equal(av(SKU.nala).reserved, 0);
+  D.failPayment(r.reservationId, 'terminal : refusé', caisse);   // échéance dépassée → « À déballer » (jamais libérée sans déballage)
+  assert.equal(res(r.reservationId).state, 'active'); assert.equal(res(r.reservationId).pay_state, 'unpaid');
+  D.expireDue(); assert.equal(res(r.reservationId).prep_state, 'return_required'); assert.equal(av(SKU.nala).reserved, 1);
+  D.returnToStock(r.reservationId, prep); assert.equal(res(r.reservationId).state, 'expired'); assert.equal(av(SKU.nala).reserved, 0);
   now = T0; const r2 = reserve('Olga', [{ sku: SKU.nala, qty: 1 }]);
   D.startCashin(r2.reservationId, caisse); D.failPayment(r2.reservationId, 'carte refusée', caisse);
   assert.equal(res(r2.reservationId).state, 'active'); assert.equal(res(r2.reservationId).pay_state, 'unpaid');
   D.cancelReservation(r2.reservationId, 'test', admin);
 });
 
-test('réservation expirée : aucun encaissement avant une nouvelle réservation valide', () => {
+test('délai passé : « Payer maintenant » encore possible (paquet remis normalement) ; après déballage, plus aucun encaissement', () => {
   now = T0; const r = reserve('Paula', [{ sku: SKU.nala, qty: 1 }]); pret(r.reservationId);
-  now = T0 + 31 * MIN; assert.throws(() => D.startCashin(r.reservationId, caisse), (e) => e.code === 'expired');
-  D.expireDue(); D.returnToStock(r.reservationId, prep); now = T0;   // (le refus annule la transaction : l'expiration est constatée par la tâche planifiée)
+  now = T0 + 31 * MIN; D.startCashin(r.reservationId, caisse);   // « Payer maintenant »
+  const tot = res(r.reservationId).total_cents;
+  D.confirmPayment({ id: r.reservationId, method: 'twint', amountCents: tot, idemKey: key() }, caisse);
+  assert.equal(res(r.reservationId).pay_state, 'paid'); assert.equal(res(r.reservationId).prep_state, 'ready');   // le paquet n'est plus « à déballer »
+  assert.throws(() => D.returnToStock(r.reservationId, prep), (e) => e.code === 'bad_prep_state');
+  D.handover(r.reservationId, caisse);
+  now = T0; const r2 = reserve('Paula', [{ sku: SKU.nala, qty: 1 }]); pret(r2.reservationId);
+  now = T0 + 31 * MIN; D.expireDue(); D.returnToStock(r2.reservationId, prep);
+  assert.throws(() => D.startCashin(r2.reservationId, caisse), (e) => e.code === 'expired'); now = T0;
 });
 
 test('verrou de consultation : un scan en toute fin de délai évite l’expiration pendant la manipulation (2 min)', () => {
   now = T0; const r = reserve('Quitterie', [{ sku: SKU.nala, qty: 1 }]); pret(r.reservationId);
   now = T0 + 29 * MIN + 30000; D.resolve({ token: r.token }, caisse);
   now = T0 + 30 * MIN + 30000; D.expireDue(); assert.equal(res(r.reservationId).state, 'active');
-  now = T0 + 32 * MIN; D.expireDue(); assert.equal(res(r.reservationId).state, 'expired'); D.returnToStock(r.reservationId, prep); now = T0;
+  now = T0 + 32 * MIN; D.expireDue(); assert.equal(res(r.reservationId).prep_state, 'return_required'); D.returnToStock(r.reservationId, prep); assert.equal(res(r.reservationId).state, 'expired'); now = T0;
 });
 
 test('annulation d’une réservation payée interdite : remboursement distinct, sans remise en stock automatique', () => {

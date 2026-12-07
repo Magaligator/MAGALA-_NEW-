@@ -140,7 +140,7 @@ function eventHtml() {
       <div class="st-champ"><label for="e-ext">Prolongation manuelle (minutes)</label><input id="e-ext" type="number" min="0" value="${s.extensionMinutes}"></div>
       <div class="st-champ"><label for="e-maxext">Prolongations maximum par réservation</label><input id="e-maxext" type="number" min="0" value="${s.maxExtensions}"></div>
       <div class="st-champ"><label for="e-alert">Alerte d’encaissement long (minutes)</label><input id="e-alert" type="number" min="1" value="${s.cashinAlertMinutes}"></div>
-      <div class="st-champ"><label for="e-zones">Zones de retrait (séparées par des virgules)</label><input id="e-zones" value="${esc((s.pickupZones || []).join(', '))}"></div>
+      <input type="hidden" id="e-zones" value="${esc((s.pickupZones || []).join(', '))}"><!-- zones retirées des écrans le 07/12/2026 : valeur conservée telle quelle -->
       <div class="st-champ" style="grid-column:1/-1"><label for="e-stock">Stock de l’événement</label><select id="e-stock" ${draft && s.mode === 'live' ? '' : 'disabled'}>
         <option value="shared" ${s.stockMode === 'shared' ? 'selected' : ''}>Stock lié à la boutique en ligne (recommandé) — une seule source de vérité, en direct</option>
         <option value="isolated" ${s.stockMode === 'isolated' ? 'selected' : ''}>Lot séparé — des pièces sont mises de côté pour l’événement (allocation)</option></select>
@@ -203,7 +203,7 @@ function detail(id) {
   const r = O.reservations.find((x) => x.id === id); if (!r) return;
   const peutAnnuler = r.state === 'active'; const peutRembourser = r.payState === 'paid'; const peutProlonger = r.state === 'active' && r.payState === 'unpaid' && r.extendedCount < r.maxExtensions;
   dialog(`<h3>${esc(r.firstName)} · <span class="st-mini">${esc(r.ref)}</span></h3>${chipsHtml(r)}
-    <p style="margin:0">Créée à ${heure(r.createdAt)} · ${r.expiresAt ? `à récupérer avant ${heure(r.expiresAt)}` : r.state === 'active' ? 'en préparation (pas d’échéance avant « prête »)' : ''}${r.extendedCount ? ' (prolongée)' : ''}${r.pickupLocation ? ` · emplacement : ${esc(r.pickupLocation)}` : ''}</p>
+    <p style="margin:0">Créée à ${heure(r.createdAt)} · ${r.expiresAt ? `à récupérer avant ${heure(r.expiresAt)}` : r.state === 'active' ? 'en préparation (pas d’échéance avant « prête »)' : ''}${r.extendedCount ? ' (prolongée)' : ''}</p>
     ${r.payment ? `<div class="st-bandeau vert">${r.payState === 'refunded' ? 'Remboursée' : 'Payée'} — ${chf(r.payment.amountCents)} · ${METHODE[r.payment.method]} · ${heure(r.payment.at)} · ${esc(r.payment.operator || '')}${r.payment.reference ? ' · réf. ' + esc(r.payment.reference) : ''}</div>` : ''}
     ${articlesHtml(r.items)}<div class="st-total"><span>Total</span><b>${chf(r.totalCents)}</b></div>
     ${peutAnnuler || peutRembourser || peutProlonger || r.restockPending ? '<div class="st-champ"><label for="motif">Motif (journalisé)</label><input id="motif" maxlength="100" placeholder="Obligatoire pour annuler ou rembourser"></div>' : ''}

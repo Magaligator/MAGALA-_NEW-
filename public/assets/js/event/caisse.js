@@ -1,14 +1,15 @@
 // /event/staff/caisse — scanner un pass, encaisser (confirmation manuelle), remettre le paquet
 // Rien n'est jamais marqué « payé » sans action explicite de la caissière ; aucune donnée de carte n'est manipulée.
-import { boot, api, ApiError, syncClock, connectLive, watchHors, esc, $, chf, heure, METHODE, ETAT_PREP, ETAT_PAIE, ETAT_RESA, articlesHtml, chipsHtml, tempsHtml, tickTemps, chip, handle401, serverNow, notifHtml, notifAction, NOTIF_ACTS } from './staff-common.js';
+import { boot, api, ApiError, syncClock, connectLive, watchHors, esc, $, chf, heure, METHODE, ETAT_PREP, ETAT_PAIE, ETAT_RESA, articlesHtml, chipsHtml, tempsHtml, tickTemps, chip, handle401, serverNow, notifHtml, notifAction, NOTIF_ACTS, mmss } from './staff-common.js';
 import { randomKey, tokenFromScan } from './common.js';
 
 const root = $('#contenu');
 const CONFIRM_A = 'info@magalai.ch et magalimurithk@gmail.com';
 // la caissière ne peut pas passer à autre chose tant que le paiement n’est pas approuvé ET la facture envoyée (ou l’encaissement annulé)
-const verrou = () => !!R && !['expired', 'cancelled'].includes(R.state) && (R.payState === 'in_progress' || (R.payState === 'paid' && !R.invoiceSentAt));
+const verrou = () => !!R && !['expired', 'cancelled'].includes(R.state) && (R.payState === 'in_progress' || (R.payState === 'paid' && !R.invoiceSentAt && !!R.email));
 let R = null;                 // réservation affichée
-let ready = [];               // paquets prêts (aide à la recherche)
+let ready = [];               // commandes prêtes (aide à la recherche)
+let attente = [];             // délai de retrait passé, encore réservées : « Payer maintenant »
 let results = null; let q = ''; let message = ''; let succes = ''; let scanOn = false; let scanMsg = '';
 let pay = { method: '', reference: '', verifie: false };   // saisie locale de l'encaissement en cours
 const keys = new Map();       // clé d'idempotence par réservation : un nouvel essai ne peut pas créer un second paiement
@@ -61,7 +62,8 @@ function homeHtml() {
     <form class="st-section" id="form-q" style="margin-top:1rem" novalidate><h3 style="font-size:1.2rem">Recherche de secours</h3>
       <div class="st-recherche"><div class="st-champ" style="margin:0"><label for="q" class="sr-only">Nom, prénom ou numéro de commande</label><input id="q" value="${esc(q)}" placeholder="Nom, prénom ou numéro (ex. R-012)" autocomplete="off" autocapitalize="words" enterkeyhint="search"></div><button class="st-btn" type="submit">Chercher</button></div>
       ${results ? resultsHtml() : ''}</form>
-    ${ready.length ? `<section class="st-section"><h3 style="font-size:1.2rem">Paquets prêts (${ready.length})</h3><div class="st-liste">${ready.map((r) => `<button type="button" class="st-resultat" data-open="${r.id}"><span><b>${esc(r.firstName)} ${esc(r.lastName || '')}</b><small>${esc(r.ref)} · ${esc(r.pickupLocation || '')} · ${r.payState === 'paid' ? 'payée' : 'à régler ' + chf(r.totalCents)}</small></span><span>${chip(ETAT_PREP.ready, 'vert')}</span></button>`).join('')}</div></section>` : ''}`;
+    ${attente.length ? `<section class="st-section"><h3 style="font-size:1.2rem;color:#A3121F">Délai passé — encore réservées (${attente.length})</h3><p class="st-aide" style="margin:.2rem 0 .6rem">La cliente a été prévenue : il lui reste 10 minutes pour venir régler. Les pièces restent réservées jusqu’au déballage par la préparation.</p><div class="st-liste">${attente.map((r) => `<div class="st-resultat" style="display:flex;gap:.6rem;align-items:center;justify-content:space-between"><span><b>${esc(r.firstName)} ${esc(r.lastName || '')}</b><small>${esc(r.ref)} · ${chf(r.totalCents)} · <span data-expire="${r.expiresAt}"><b>${mmss(r.expiresAt - serverNow())}</b></span></small></span><button type="button" class="st-btn ok" data-paynow="${r.id}">Payer maintenant</button></div>`).join('')}</div></section>` : ''}
+    ${ready.length ? `<section class="st-section"><h3 style="font-size:1.2rem">Commandes prêtes (${ready.length})</h3><div class="st-liste">${ready.map((r) => `<button type="button" class="st-resultat" data-open="${r.id}"><span><b>${esc(r.firstName)} ${esc(r.lastName || '')}</b><small>${esc(r.ref)} · ${r.payState === 'paid' ? 'payée' : 'à régler ' + chf(r.totalCents)}</small></span><span>${chip(ETAT_PREP.ready, 'vert')}</span></button>`).join('')}</div></section>` : ''}`;
 }
 function resultsHtml() {
   if (!results.length) return '<p class="st-vide" style="padding:1rem">Aucune réservation ne correspond.</p>';
@@ -75,14 +77,11 @@ function resultsHtml() {
 function contactHtml(r) {
   return `<p class="st-contact"><b>${esc(r.firstName)} ${esc(r.lastName || '')}</b>${r.email ? ` · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ' · <span style="color:var(--bordeaux)">e-mail manquant</span>'}${r.phone ? ` · <a href="tel:${esc(String(r.phone).replace(/\s/g, ''))}">${esc(r.phone)}</a>` : ''}</p>`;
 }
-const FACT = new Map();
+/** Facture PDF : générée automatiquement à l'approbation du paiement (plus d'aperçu intégré : la page défile librement) */
 function factureHtml(r) {
-  return `<details class="st-facture" data-fid="${r.id}"><summary>Facture (aperçu) — ${esc(r.invoiceNo || 'en-tête MAGALAÏ, commande ' + r.ref)}</summary><div class="st-facture-corps">${FACT.has(r.id) ? `<iframe title="Aperçu de la facture" sandbox srcdoc="${esc(FACT.get(r.id))}"></iframe>` : '<p class="st-vide" style="padding:.6rem">Chargement…</p>'}</div></details>`;
+  if (!['paid', 'refunded'].includes(r.payState)) return '';
+  return `<p class="st-facture-lien"><a class="st-btn contour petit" href="/event/api/staff/invoice.pdf?id=${r.id}" target="_blank" rel="noopener">Voir la facture PDF${r.invoiceNo ? ` ${esc(r.invoiceNo)}` : ''}</a></p>`;
 }
-root.addEventListener('toggle', async (e) => {
-  const d = e.target; if (!d.matches?.('details.st-facture') || !d.open) return; const id = Number(d.dataset.fid); if (FACT.has(id)) return;
-  try { const r = await api(`staff/invoice?id=${id}`, { staff: true }); FACT.set(id, r.invoice.html); const c = d.querySelector('.st-facture-corps'); if (c) c.innerHTML = `<iframe title="Aperçu de la facture" sandbox srcdoc="${esc(r.invoice.html)}"></iframe>`; } catch { /* aperçu indisponible */ }
-}, true);
 function etat(l, v, cls = '') { return `<div class="st-etat ${cls}"><small>${l}</small><b>${esc(v)}</b></div>`; }
 function detailHtml() {
   const r = R; const expiree = r.state === 'expired' || r.state === 'cancelled';
@@ -90,27 +89,27 @@ function detailHtml() {
   let corps = '';
   if (expiree) {
     corps = `<div class="st-bandeau rouge">${r.state === 'expired' ? 'Réservation expirée' : 'Réservation annulée'} — aucun encaissement avant une nouvelle réservation valide. Invitez la cliente à vérifier sa sélection sur son pass.</div>
-      ${r.prepState === 'return_required' ? '<div class="st-bandeau rouge">Le paquet était prêt : prévenir la préparation (« À déballer / remettre en stock »).</div>' : ''}`;
+      ${r.prepState === 'return_required' ? '<div class="st-bandeau rouge">Le paquet était prêt : il attend d’être déballé par la préparation (« À déballer »).</div>' : ''}`;
   } else if (r.payState === 'refunded') {
     corps = '<div class="st-bandeau or">Réservation remboursée — gérée par l’administration.</div>';
   } else if (r.handoverState === 'handed_over') {
     corps = `<div class="st-bandeau vert">Remise effectuée à ${heure(r.handedOverAt)}. Rien d’autre à faire.</div>${payBlock(r)}`;
   } else if (r.payState === 'paid' && !r.invoiceSentAt) {
-    corps = `${payBlock(r)}<div class="st-bandeau vert" role="status">Paiement approuvé. Dernière étape : envoyez la facture au client.</div>
-      <button type="button" class="st-btn ok gros plein" data-act="invoice" ${working || !r.email ? 'disabled' : ''}>Envoyer la facture${r.email ? ` à ${esc(r.email)}` : ''}</button>
+    corps = `${payBlock(r)}<div class="st-bandeau ${r.email ? 'or' : 'vert'}" role="status">Paiement approuvé. ${r.email ? 'L’envoi automatique de la facture n’a pas abouti : réessayez.' : 'Facture PDF émise.'}</div>
+      ${r.email ? `<button type="button" class="st-btn ok gros plein" data-act="invoice" ${working ? 'disabled' : ''}>Envoyer la facture à ${esc(r.email)}</button>` : ''}
       ${r.email ? '' : '<div class="st-bandeau rouge">Aucune adresse e-mail pour cette commande : impossible d’envoyer la facture. Demandez-la à la cliente.</div>'}
       <p class="st-aide" style="margin:.5rem 0 0">Une confirmation de commande part aussi à ${esc(CONFIRM_A)}.</p>`;
   } else if (r.payState === 'paid') {
     corps = `${payBlock(r)}<div class="st-bandeau vert">Facture ${esc(r.invoiceNo || '')} envoyée à ${esc(r.email)} à ${heure(r.invoiceSentAt)} ; confirmation envoyée à ${esc(CONFIRM_A)}. <button type="button" class="st-lien" data-act="invoice-resend">Renvoyer</button></div>${r.prepState === 'ready'
-      ? `<div class="st-lieu">Paquet prêt — emplacement : ${esc(r.pickupLocation || '—')}</div><div class="st-bandeau or">Retirer l’étiquette (prénom + référence) avant la remise.</div>
+      ? `<div class="st-lieu">Commande prête</div><div class="st-bandeau or">Retirer l’étiquette (prénom + référence) avant la remise.</div>
          <button type="button" class="st-btn ok gros plein" data-act="handover" ${working ? 'disabled' : ''}>Confirmer la remise</button>`
       : `<div class="st-bandeau or">Paiement enregistré — le paquet n’est pas encore prêt (${esc(ETAT_PREP[r.prepState])}). Remise impossible tant qu’il n’est pas prêt.</div><button type="button" class="st-btn contour plein" data-act="refresh">Actualiser</button>`}`;
   } else if (r.payState === 'in_progress') {
     corps = encaissementHtml(r);
   } else {   // active, non payée
-    corps = `${r.prepState !== 'ready' ? `<div class="st-bandeau or">${r.prepState === 'preparing' ? 'En préparation' : 'Paquet pas encore préparé'} — vous pouvez encaisser si la réservation est valide ; ne remettez rien tant que « Paquet prêt » n’apparaît pas.</div>` : `<div class="st-lieu">Paquet prêt — emplacement : ${esc(r.pickupLocation || '—')}</div>`}
+    corps = `${r.unpackAt ? '<div class="st-bandeau rouge">Délai de retrait passé — la commande est <b>encore réservée</b> : la cliente peut payer maintenant (elle a été prévenue : 10 minutes).</div>' : r.prepState !== 'ready' ? `<div class="st-bandeau or">${r.prepState === 'preparing' ? 'En préparation' : 'Commande pas encore préparée'} — vous pouvez encaisser si la réservation est valide ; ne remettez rien tant que « Commande prête » n’apparaît pas.</div>` : '<div class="st-lieu">Commande prête</div>'}
       ${r.helpRequested ? '<div class="st-bandeau rouge">La cliente a demandé un accompagnement à l’espace Magalaï.</div>' : ''}
-      <button type="button" class="st-btn gros plein" data-act="cashin" ${working ? 'disabled' : ''}>Commencer l’encaissement</button>
+      <button type="button" class="st-btn gros plein${r.unpackAt ? ' ok' : ''}" data-act="cashin" ${working ? 'disabled' : ''}>${r.unpackAt ? 'Payer maintenant' : 'Commencer l’encaissement'}</button>
       ${peutProlonger ? `<label class="st-motif"><span>Motif de la prolongation (journalisé)</span><input id="motif" maxlength="120" autocomplete="off" placeholder="Ex. : la cliente revient après le discours"></label>
         <button type="button" class="st-btn contour plein" data-act="extend" ${working ? 'disabled' : ''}>Prolonger de ${r.extensionMinutes} min (une seule fois)</button>` : ''}`;
   }
@@ -120,7 +119,7 @@ function detailHtml() {
       <div class="st-tete-carte"><div><h3 class="st-prenom">${esc(r.firstName)} ${esc(r.lastName || '')}</h3><span class="st-ref" aria-label="Numéro de commande">Commande ${esc(r.ref)}</span></div><img class="st-qr" src="/event/api/staff/order-qr.svg?id=${r.id}" width="96" height="96" alt="QR du numéro de commande ${esc(r.ref)}">${tempsHtml(r)}</div>
       ${contactHtml(r)}
       ${r.internalNote ? `<div class="st-bandeau or" role="note">Note : ${esc(r.internalNote)}</div>` : ''}
-      ${notifHtml(r, { resend: true })}
+      ${notifHtml(r, { resend: true, wa: false })}
       <div class="st-etats">${etat('Réservation', ETAT_RESA[r.state], r.state === 'active' ? 'or' : r.state === 'consumed' ? 'bon' : 'mal')}${etat('Préparation', ETAT_PREP[r.prepState], r.prepState === 'ready' ? 'bon' : r.prepState === 'return_required' ? 'mal' : '')}${etat('Paiement', ETAT_PAIE[r.payState], r.payState === 'paid' ? 'bon' : r.payState === 'in_progress' ? 'or' : '')}${etat('Remise', r.handoverState === 'handed_over' ? 'Remise' : 'Non remise', r.handoverState === 'handed_over' ? 'bon' : '')}</div>
       ${articlesHtml(r.items)}
       <div class="st-total"><span>Total à régler</span><b>${chf(r.totalCents)}</b></div>
@@ -146,7 +145,7 @@ function render() {
   const scroll = window.scrollY;
   root.innerHTML = R ? detailHtml() : homeHtml();
   if (scanOn && !R) scanner.start($('#video'), onCode, (m) => { scanOn = false; scanMsg = m; scanner.stop(); render(); });
-  window.scrollTo(0, scroll);
+  window.scrollTo({ top: scroll, behavior: 'instant' });
 }
 
 // ------------------------------------------------------------------ actions
@@ -176,7 +175,7 @@ async function reload() {
   catch (e) { if (handle401(e)) return; message = e.message; }
 }
 async function loadReady() {
-  try { const q2 = await api('staff/queue'); syncClock(q2.event?.serverNow); ready = q2.reservations.filter((r) => r.prepState === 'ready' && r.handoverState === 'pending' && r.state !== 'expired' && r.state !== 'cancelled'); if (!R && !scanOn) render(); } catch { /* le bandeau hors ligne s'en charge */ }
+  try { const q2 = await api('staff/queue'); syncClock(q2.event?.serverNow); ready = q2.reservations.filter((r) => r.prepState === 'ready' && r.handoverState === 'pending' && r.state !== 'expired' && r.state !== 'cancelled'); attente = q2.reservations.filter((r) => r.prepState === 'return_required' && r.unpackAt && r.state === 'active'); if (!R && !scanOn) render(); } catch { /* le bandeau hors ligne s'en charge */ }
 }
 async function run(fn, okMsg = '') {
   if (working) return; working = true; message = ''; succes = ''; render();
@@ -192,6 +191,7 @@ const post = (path, body) => api(path, { method: 'POST', body, staff: true });
 root.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.open) return open({ id: Number(b.dataset.open) });
+  if (b.dataset.paynow) { await open({ id: Number(b.dataset.paynow) }); if (R && R.payState === 'unpaid' && R.state === 'active') await run(() => post('staff/cashin/start', { id: R.id })); return; }
   const a = b.dataset.act; if (!a) return;
   if (a === 'scan') { scanOn = true; scanMsg = ''; message = ''; succes = ''; render(); }
   else if (a === 'stopscan') { scanner.stop(); scanOn = false; render(); }
@@ -207,6 +207,8 @@ root.addEventListener('click', async (e) => {
     if (!keys.has(R.id)) keys.set(R.id, randomKey(18));
     const r = await run(() => post('staff/cashin/confirm', { id: R.id, method: pay.method, amountCents: R.totalCents, reference: pay.reference.trim() || undefined, idemKey: keys.get(R.id) }), 'Paiement enregistré.');
     if (r?.reservation?.payState === 'paid') keys.delete(R.id);
+    if (r?.invoice?.sent) { succes = `Paiement enregistré. Facture PDF envoyée automatiquement à ${R.email} (confirmation à ${CONFIRM_A}).${r.invoice.mailMode === 'outbox' ? ' La boîte e-mail n’est pas encore activée : le message est rangé dans le dossier outbox.' : ''}`; render(); }
+    else if (r?.invoice && !r.invoice.sent) { message = `Paiement enregistré, mais la facture n’a pas pu partir : ${r.invoice.erreur}`; render(); }
   }
 });
 root.addEventListener('change', (e) => {
