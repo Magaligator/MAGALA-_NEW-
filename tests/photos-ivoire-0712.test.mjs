@@ -21,7 +21,8 @@ function webpSize(file) {
   throw new Error('WebP inconnu : ' + file);
 }
 
-const attendu = { kimia: 3, mete: 5, camila: 4, daniela: 7, eva: 6, jessica: 2, seli: 4, soraia: 2 };
+// 07/12 au soir : Camila et Seli = 2 photos choisies ; Eva sans les vues 3-5 ; Daniela séparée en deux finitions ; Fifi reçoit les photos « Reyhan »
+const attendu = { kimia: 3, mete: 5, camila: 2, daniela: 4, 'daniela-argentee': 3, eva: 3, jessica: 2, seli: 2, soraia: 2, fifi: 4 };
 for (const [slug, n] of Object.entries(attendu)) {
   test(`${slug} : ${n} photos ivoire 4:5, légères, avec texte alternatif et miniature`, () => {
     const p = source.produits.find((x) => x.slug === slug);
@@ -47,13 +48,14 @@ test('aucune photo orpheline dans les dossiers ivoire des pièces mises à jour'
   for (const slug of Object.keys(attendu)) {
     const p = source.produits.find((x) => x.slug === slug);
     const utilises = new Set(p.images.map((im) => path.basename(im.src))); utilises.add('mini.webp');
-    for (const f of readdirSync(path.join(ROOT, 'public/assets/img/ivoire', slug))) assert.ok(utilises.has(f), `${slug}/${f} n'est pas utilisée`);
+    for (const f of readdirSync(path.join(ROOT, 'public/assets/img/ivoire', slug))) if (f !== 'reserve') assert.ok(utilises.has(f), `${slug}/${f} n'est pas utilisée`);   // reserve/ : photos retirées de la galerie, conservées
   }
 });
 
-test('Daniela : finitions dorée puis argentée nommées dans les textes alternatifs ; le slider « Pièces phares » garde ses photos', () => {
-  const d = source.produits.find((x) => x.slug === 'daniela');
-  assert.match(d.images[0].label, /dorée/); assert.match(d.images[4].label, /argentée/);
+test('Daniela : deux finitions, chacune ses photos ; le slider « Pièces phares » garde ses photos', () => {
+  const d = source.produits.find((x) => x.slug === 'daniela'); const a = source.produits.find((x) => x.slug === 'daniela-argentee');
+  assert.ok(d.images.every((im) => /dorée/.test(im.label))); assert.ok(a.images.every((im) => /argentée/.test(im.label)));
+  assert.equal(d.nom, a.nom); assert.equal(d.finition, 'Doré'); assert.equal(a.finition, 'Argenté');
   const home = readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
   assert.match(home, /magalai-bijoux\/images\/BO-003-1\.webp/);
 });

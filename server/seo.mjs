@@ -211,7 +211,7 @@ export const colNomHtml = (c, size) => {
 };
 
 export function carteHtml(p, cat, { eager = false } = {}) {
-  const bas = p.stock > 0 && p.stock <= 3; const b = p.images?.[1];
+  const bas = p.stock > 0 && p.stock <= 3; const b = p.images?.find((im) => /^porte/.test(im.id || '')) || p.images?.[1];   // survol : une photo portée si elle existe, sinon la 2ᵉ vue
   const mini = p.images?.[0]?.src?.replace('ensemble.webp', 'mini.webp') || '';
   return `<article class="carte${p.stock === 0 ? ' epuise' : ''}" data-slug="${p.slug}"><a class="carte-visuel" href="/produit/${p.slug}" aria-label="${esc(p.nom)}"><img class="a${b ? ' avec-b' : ''}" src="/${mini}" alt="Boucles d’oreilles ${esc(p.nom)}${p.matiere ? ' — ' + esc(String(p.matiere).split(',')[0].toLowerCase()) : ''}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="520" height="520"><span class="pastilles">${p.stock === 0 ? '<i class="epuise">Épuisée</i>' : ''}${p.nouveau && p.stock > 0 ? '<i>Nouveau</i>' : ''}${bas ? `<i class="bas">Plus que ${p.stock}</i>` : ''}</span></a><div class="carte-bas"><h3 class="carte-titre"><a href="/produit/${p.slug}">${nomHtml(p, '1.55rem')}</a></h3><span class="carte-meta">${esc(colName(cat, p.collection))}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span><span class="carte-prix">${money(p.prix)}</span></div></article>`;
 }
@@ -233,7 +233,7 @@ export function ssrProduit(p, cat) {
   const im = p.images?.[0];
   const mat = String(p.matiere || '').split(',')[0].trim().toLowerCase();
   return `<nav class="fil" aria-label="Fil d’Ariane" style="justify-content:flex-start"><a href="/">Accueil</a><span>/</span><a href="/boutique">Boutique</a><span>/</span><a href="/boutique/${p.collection}">${esc(col?.nom || '')}</a><span>/</span>${esc(p.nom)}</nav>
-<div class="fiche"><div class="galerie"><div class="vignettes"></div><div class="scene">${im ? `<img src="/${im.src}" alt="Boucles d’oreilles ${esc(p.nom)}${mat ? ' ' + esc(mat) : ''} — ${esc(im.label || 'vue d’ensemble')}" width="900" height="900" fetchpriority="high">` : ''}</div></div>
+<div class="fiche"><div class="fg"><div class="fg-piste">${im ? `<figure class="fg-vue premiere${/\/ivoire\/|magalai-bijoux/.test(im.src) ? ' plein' : ''}"><img src="/${im.src}" alt="Boucles d’oreilles ${esc(p.nom)}${mat ? ' ' + esc(mat) : ''} — ${esc(im.label || 'vue d’ensemble')}" width="1000" height="1250" fetchpriority="high"></figure>` : '<div class="fg-vide">Photo à venir</div>'}</div></div>
 <div class="infos"><a class="kicker" href="/boutique/${p.collection}">${esc(col?.nom || '')}</a>
 <h1 class="nom-xl">${nomHtml({ ...p, nomSvg: p.nomSvg || nomSvg(p.nom) }, 'clamp(3rem,6.4vw,5.2rem)').replace('<span class="sr-only">' + esc(p.nom) + '</span>', `<span class="sr-only">${esc(p.nom)} — boucles d’oreilles${mat ? ' ' + esc(mat) : ''}</span>`)}</h1>
 <p class="prix-xl">${money(p.prix)}</p><p class="desc">${esc(p.description)}</p><p class="personnalite">« ${esc(p.personnalite)} »</p>

@@ -286,7 +286,8 @@ export function createOrder(input) {
 
     const epuises = [], bas = [];
     for (const { p, qty } of items) {
-      d.prepare('INSERT INTO commande_lignes (commande_id, slug, nom, prix, qty) VALUES (?,?,?,?,?)').run(id, p.slug, p.nom, p.prix, qty);
+      const fin = p.finition && d.prepare('SELECT COUNT(*) AS n FROM produits WHERE lower(nom) = lower(?) AND actif = 1').get(p.nom).n > 1 ? String(p.finition).toLowerCase().replace(/^doré$/, 'dorée').replace(/^argenté$/, 'argentée') : '';
+      d.prepare('INSERT INTO commande_lignes (commande_id, slug, nom, prix, qty) VALUES (?,?,?,?,?)').run(id, p.slug, fin ? `${p.nom} (${fin})` : p.nom, p.prix, qty);   // « Daniela (dorée) » : la finition figure sur la commande
       const { apres } = adjustStock(p.slug, -qty, 'commande', numero);
       if (apres === 0) epuises.push(rowToProduct(d.prepare('SELECT * FROM produits WHERE slug = ?').get(p.slug)));
       else if (config.lowStockAlert > 0 && apres <= config.lowStockAlert) bas.push(rowToProduct(d.prepare('SELECT * FROM produits WHERE slug = ?').get(p.slug)));

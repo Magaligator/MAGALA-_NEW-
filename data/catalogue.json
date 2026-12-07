@@ -5,7 +5,7 @@
       "id": "essentielles",
       "nom": "Les Essentiels",
       "accroche": "L’élégance au quotidien",
-      "texte": "Les boucles faciles à porter au quotidien, petites ou grandes, pour le travail comme pour les sorties.",
+      "texte": "Des boucles d’oreilles intemporelles qui subliment votre quotidien.",
       "matieres": "Acier inoxydable doré, perles et zircons",
       "long": [
         "Les Essentiels réunissent les boucles d’oreilles faciles à porter au quotidien, petites ou grandes, pour le travail comme pour les sorties. On y trouve des puces, des créoles et des grimpantes : légères, simples à associer entre elles, elles se portent seules ou en duo.",
@@ -16,7 +16,7 @@
       "id": "eclatantes",
       "nom": "Les Éclatantes",
       "accroche": "La lumière en mouvement",
-      "texte": "Les modèles ornés de zircons et de pierres scintillantes, pour les occasions où l’on souhaite briller.",
+      "texte": "Des zircons scintillants et des ornements dorés qui illuminent votre allure.",
       "matieres": "Zircons et pierres scintillantes",
       "long": [
         "Les Éclatantes rassemblent les modèles ornés de zircons et de pierres scintillantes, pour les occasions où l’on souhaite briller. Pendantes, créoles ou spirales, en nuances claires ou multicolores, elles captent la lumière au moindre mouvement et subliment une tenue simple.",
@@ -27,7 +27,7 @@
       "id": "precieuses",
       "nom": "Les Précieuses",
       "accroche": "La délicatesse dans chaque détail",
-      "texte": "La gamme en argent et ses différentes finitions, pour une élégance raffinée.",
+      "texte": "L’élégance de l’argent 925 et de l’argent plaqué or jaune ou rose 14 carats.",
       "matieres": "Argent, argent plaqué or 14 k, argent plaqué or rose 14 k, argent rhodié",
       "long": [
         "Les Précieuses forment la gamme en argent et ses différentes finitions, pour une élégance raffinée : argent, argent plaqué or 14 carats, argent plaqué or rose 14 carats ou argent rhodié. À porter chaque jour ou à réserver aux grandes occasions.",
@@ -38,7 +38,7 @@
       "id": "audacieuses",
       "nom": "Les Audacieuses",
       "accroche": "L’expression du caractère",
-      "texte": "Volumes sculptés, dorures franches, ajours graphiques : les pièces les plus affirmées, pour celles qui aiment qu'on se retourne sur elles.",
+      "texte": "Des pièces de caractère qui ne passent pas inaperçues.",
       "matieres": "Laiton doré, perles, cristaux",
       "long": [
         "Les Audacieuses sont les boucles d’oreilles qui ne passent pas inaperçues : croissants sculptés, sphères ajourées, éventails, ailes de filigrane, cônes texturés, dômes spiralés. Des volumes affirmés, des dorures mates ou brillantes, pour celles qui aiment les bijoux qui prennent la parole.",
@@ -49,7 +49,7 @@
       "id": "nomades",
       "nom": "Les Nomades",
       "accroche": "L’élégance comme invitation au voyage",
-      "texte": "Les modèles aux influences africaines, bohèmes ou venues d’ailleurs, sophistiqués et décontractés.",
+      "texte": "Des créations qui vous invitent à voyager à travers les cultures du monde.",
       "matieres": "Laiton doré, perles, cristaux",
       "long": [
         "Les Nomades rassemblent les modèles aux influences africaines, bohèmes ou venues d’ailleurs, à la fois sophistiqués et décontractés. On y croise des cauris, des coquillages, la carte de l’Afrique ou un éventail doré : des pièces qui racontent d’où l’on vient.",
@@ -396,18 +396,8 @@
         },
         {
           "id": "vue-1",
-          "label": "Vue 1",
+          "label": "De trois quarts",
           "src": "assets/img/ivoire/camila/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/ivoire/camila/vue-2.webp"
-        },
-        {
-          "id": "vue-3",
-          "label": "Vue 3",
-          "src": "assets/img/ivoire/camila/vue-3.webp"
         }
       ],
       "refListing": "BO-L008",
@@ -786,7 +776,7 @@
       "collection": "nomades",
       "type": "creoles",
       "prix": 85,
-      "stock": 2,
+      "stock": 1,
       "nouveau": false,
       "vedette": false,
       "actif": true,
@@ -794,14 +784,13 @@
       "matiere": null,
       "pierre": null,
       "couleurs": [
-        "or",
-        "argent"
+        "or"
       ],
       "occasions": [
         "quotidien",
         "soiree"
       ],
-      "description": "Une spirale de coquillage au dessin sculptural, proposée dans des finitions dorée et argentée. Le mouvement enroulé évoque l'écho de la mer et donne du relief à la silhouette. Elle réchauffe un look estival ou souligne une tenue plus sobre, selon la teinte choisie.",
+      "description": "Une spirale de coquillage au dessin sculptural, ici dans sa finition dorée. Le mouvement enroulé évoque l’écho de la mer et donne du relief à la silhouette. Sa teinte chaude réchauffe un look estival comme une tenue simple.",
       "personnalite": "Une présence qui se remarque, avec élégance.",
       "dimensions": null,
       "poids": null,
@@ -826,30 +815,69 @@
           "id": "vue-3",
           "label": "Finition dorée, vue 4",
           "src": "assets/img/ivoire/daniela/vue-3.webp"
-        },
-        {
-          "id": "vue-4",
-          "label": "Finition argentée, vue 1",
-          "src": "assets/img/ivoire/daniela/vue-4.webp"
-        },
-        {
-          "id": "vue-5",
-          "label": "Finition argentée, de trois quarts",
-          "src": "assets/img/ivoire/daniela/vue-5.webp"
-        },
-        {
-          "id": "vue-6",
-          "label": "Finition argentée, vue 3",
-          "src": "assets/img/ivoire/daniela/vue-6.webp"
         }
       ],
       "refListing": "BO-L018",
       "aValider": [
         "prix",
-        "relecture"
+        "relecture",
+        "stock par finition"
       ],
-      "finition": "Doré et argenté",
-      "details": "Spirale coquillage, doré et argenté"
+      "finition": "Doré",
+      "details": "Spirale coquillage, finition dorée"
+    },
+    {
+      "ref": "MG-058",
+      "slug": "daniela-argentee",
+      "nom": "Daniela",
+      "nomSource": "Daniela/Camila (finition argentée, même ligne BO-L018 du listing)",
+      "collection": "nomades",
+      "type": "creoles",
+      "prix": 85,
+      "stock": 1,
+      "nouveau": false,
+      "vedette": false,
+      "actif": true,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "couleurs": [
+        "argent"
+      ],
+      "occasions": [
+        "quotidien",
+        "soiree"
+      ],
+      "description": "Une spirale de coquillage au dessin sculptural, ici dans sa finition argentée. Le mouvement enroulé évoque l’écho de la mer et donne du relief à la silhouette. Sa teinte plus froide souligne avec discrétion une tenue sobre.",
+      "personnalite": "Une présence qui se remarque, avec élégance.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble, finition argentée",
+          "src": "assets/img/ivoire/daniela-argentee/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Finition argentée, de trois quarts",
+          "src": "assets/img/ivoire/daniela-argentee/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Finition argentée, vue 3",
+          "src": "assets/img/ivoire/daniela-argentee/vue-2.webp"
+        }
+      ],
+      "refListing": null,
+      "aValider": [
+        "prix",
+        "relecture",
+        "stock par finition"
+      ],
+      "finition": "Argenté",
+      "details": "Spirale coquillage, finition argentée"
     },
     {
       "ref": "MG-016",
@@ -893,21 +921,6 @@
           "id": "vue-2",
           "label": "Vue 2",
           "src": "assets/img/ivoire/eva/vue-2.webp"
-        },
-        {
-          "id": "vue-3",
-          "label": "Vue 3",
-          "src": "assets/img/ivoire/eva/vue-3.webp"
-        },
-        {
-          "id": "vue-4",
-          "label": "Vue 4",
-          "src": "assets/img/ivoire/eva/vue-4.webp"
-        },
-        {
-          "id": "vue-5",
-          "label": "Vue 5",
-          "src": "assets/img/ivoire/eva/vue-5.webp"
         }
       ],
       "refListing": "BO-L020",
@@ -1002,6 +1015,21 @@
           "id": "ensemble",
           "label": "Vue d'ensemble",
           "src": "assets/img/ivoire/fifi/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "De face",
+          "src": "assets/img/ivoire/fifi/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue rapprochée",
+          "src": "assets/img/ivoire/fifi/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Détail du cœur doré",
+          "src": "assets/img/ivoire/fifi/vue-3.webp"
         }
       ],
       "refListing": "BO-L022",
@@ -1957,7 +1985,7 @@
       "stock": 1,
       "nouveau": false,
       "vedette": false,
-      "actif": true,
+      "actif": false,
       "provisoire": true,
       "matiere": null,
       "pierre": null,
@@ -1974,25 +2002,10 @@
       "dimensions": null,
       "poids": null,
       "fermoir": null,
-      "images": [
-        {
-          "id": "ensemble",
-          "label": "Vue d'ensemble",
-          "src": "assets/img/produits/reyhan/ensemble.webp"
-        },
-        {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/produits/reyhan/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/reyhan/vue-2.webp"
-        }
-      ],
+      "images": [],
       "refListing": "BO-L046",
       "aValider": [
+        "photo",
         "prix"
       ],
       "finition": "Doré",
@@ -2396,18 +2409,8 @@
         },
         {
           "id": "vue-1",
-          "label": "Vue 1",
+          "label": "De trois quarts",
           "src": "assets/img/ivoire/seli/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/ivoire/seli/vue-2.webp"
-        },
-        {
-          "id": "vue-3",
-          "label": "Vue 3",
-          "src": "assets/img/ivoire/seli/vue-3.webp"
         }
       ],
       "refListing": "BO-L057",

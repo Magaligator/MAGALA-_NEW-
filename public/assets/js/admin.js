@@ -74,8 +74,8 @@ function openForm(p) {
   <div class="champ"><label>Petite phrase liée à la personnalité</label><textarea name="personnalite" rows="2" placeholder="Nala assume : …">${esc(v.personnalite || '')}</textarea></div>
   <div class="g3"><div class="champ"><label>Dimensions</label><input name="dimensions" placeholder="H 32 mm" value="${esc(v.dimensions || '')}"></div><div class="champ"><label>Poids</label><input name="poids" value="${esc(v.poids || '')}"></div><div class="champ"><label>Fermoir</label><input name="fermoir" placeholder="Tige & papillon" value="${esc(v.fermoir || '')}"></div></div>
   <div class="cases"><label><input type="checkbox" name="nouveau" ${v.nouveau ? 'checked' : ''}>Nouveau</label><label><input type="checkbox" name="vedette" ${v.vedette ? 'checked' : ''}>Pièce vedette de sa collection</label><label><input type="checkbox" name="actif" ${v.actif !== false ? 'checked' : ''}>Visible sur le site</label><label><input type="checkbox" name="provisoire" ${v.provisoire ? 'checked' : ''}>Photos et textes provisoires</label></div>
-  <div class="champ"><label>Photos (sur fond blanc ou détourées)</label><div class="vignettes-up">${[['ensemble', 'Vue d’ensemble'], ['vue-1', 'Vue 1'], ['vue-2', 'Vue 2']].map(([id, l]) => { const im = (v.images || []).find((i) => i.id === id); return `<div class="cell" data-id="${id}"><img src="${im ? '/' + im.src : 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='}" alt=""><b>${l}</b><input type="file" accept="image/*" hidden><button type="button" class="lien" data-pick>Choisir…</button></div>`; }).join('')}</div>
-  <label class="coche" style="margin-top:.5rem"><input type="checkbox" id="rm-white" checked>Retirer le fond blanc (photos prises sur fond blanc)</label></div>
+  <div class="champ"><label>Photos (sur fond blanc ou détourées)</label><div class="vignettes-up">${[['ensemble', 'Vue d’ensemble'], ['vue-1', 'Vue 1'], ['vue-2', 'Vue 2'], ['porte-1', 'Portée 1 (mannequin)'], ['porte-2', 'Portée 2 (mannequin)']].map(([id, l]) => { const im = (v.images || []).find((i) => i.id === id); return `<div class="cell" data-id="${id}"><img src="${im ? '/' + im.src : 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='}" alt=""><b>${l}</b><input type="file" accept="image/*" hidden><button type="button" class="lien" data-pick>Choisir…</button></div>`; }).join('')}</div>
+  <label class="coche" style="margin-top:.5rem"><input type="checkbox" id="rm-white" checked>Retirer le fond blanc (photos prises sur fond blanc)</label><p class="aide" style="margin:.3rem 0 0">« Portée » : photo d’un mannequin portant la pièce ; elle s’affiche après les vues du bijou et au survol dans la boutique (le fond n’est jamais retiré).</p></div>
   <p class="err" id="ferr" style="color:#a5221f"></p>
   <div style="display:flex;gap:.8rem;justify-content:space-between;flex-wrap:wrap">${isNew ? '<span></span>' : '<button type="button" class="lien" id="b-del" style="color:#a5221f">Supprimer cette pièce</button>'}<span style="display:flex;gap:.8rem"><button type="button" class="btn contour" id="b-cancel">Annuler</button><button class="btn" type="submit">Enregistrer</button></span></div></form>`;
   document.body.append(dlg); dlg.showModal();
@@ -91,8 +91,8 @@ function openForm(p) {
     try {
       const r = await api('produit', body); const slug = r.produit.slug; const rm = $('#rm-white', dlg).checked;
       for (const [id, file] of Object.entries(files)) {
-        const label = { ensemble: 'Vue d’ensemble', 'vue-1': 'Vue 1', 'vue-2': 'Vue 2' }[id];
-        const big = await processImage(file, { removeWhite: rm, maxSide: 1100 }); await api('image', { slug, nom: `${id}.webp`, id, label, data: await b64(big) });
+        const label = { ensemble: 'Vue d’ensemble', 'vue-1': 'Vue 1', 'vue-2': 'Vue 2', 'porte-1': 'Portée', 'porte-2': 'Portée, autre vue' }[id];
+        const big = await processImage(file, { removeWhite: rm && !id.startsWith('porte'), maxSide: id.startsWith('porte') ? 1600 : 1100 }); await api('image', { slug, nom: `${id}.webp`, id, label, data: await b64(big) });
         if (id === 'ensemble') { const mini = await processImage(file, { removeWhite: rm, maxSide: 520 }); await api('image', { slug, nom: 'mini.webp', data: await b64(mini) }); }
       }
       dlg.close(); dlg.remove(); await load();

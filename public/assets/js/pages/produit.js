@@ -4,6 +4,7 @@ import * as S from '../store.js';
 import { asset, demanderRetour } from '../api.js';
 import { icon } from '../icons.js';
 import { esc, $, $$, nom, money, urlPage, urlProduit, urlCollection, urlBoutique, toast, reveal, carte } from '../ui.js';
+import { img } from '../store.js';
 import { similaires, recemmentVues } from '../reco.js';
 import { LABELS } from '../search.js';
 
@@ -22,9 +23,15 @@ const pierreDistincte = p.pierre && !String(p.matiere || '').toLowerCase().inclu
 document.title = `${p.nom} — boucles d’oreilles ${p.matiere ? '· ' + p.matiere : ''} | MAGALAÏ`;
 document.querySelector('meta[name="description"]')?.setAttribute('content', `${p.description} ${p.personnalite}`);
 
-// ---- galerie : toutes les vues + l'écrin
-const vues = [...(p.images || []).map((im) => ({ src: asset(im.src), label: im.label }))];
+// ---- galerie : les vues de la pièce, puis les photos portées (mannequin) quand elles existent
+//  · photos sur fond ivoire et photos portées : pleine image ; photos détourées : posées sur le même fond ivoire
+const estPortee = (im) => /^porte/.test(im.id || '');
+const vues = [...(p.images || []).filter((im) => !estPortee(im)), ...(p.images || []).filter(estPortee)]
+  .map((im) => ({ src: asset(im.src), label: estPortee(im) ? (im.label || 'Portée') : im.label, portee: estPortee(im), plein: estPortee(im) || /\/ivoire\/|magalai-bijoux/.test(im.src) }));
 let cur = 0;
+// ---- finitions : les pièces du même prénom (ex. Daniela dorée / argentée) — chacune garde ses photos et son stock
+const finitions = S.produits().filter((x) => x.nom.toLowerCase() === p.nom.toLowerCase() && x.finition).sort((a, b) => a.ordre - b.ordre || a.ref.localeCompare(b.ref));
+const libFinition = (x) => String(x.finition || '').replace(/^Doré$/i, 'Dorée').replace(/^Argenté$/i, 'Argentée');
 
 // ---- dates de livraison estimées
 const CUTOFF = 12;   // Express : commande avant midi
@@ -45,15 +52,16 @@ function renderFiche() {
   wrap.innerHTML = `
   <nav class="fil" aria-label="Fil d’Ariane" style="justify-content:flex-start"><a href="${urlPage('index')}">Accueil</a><span>/</span><a href="${urlPage('boutique')}">Boutique</a><span>/</span><a href="${urlCollection(p.collection)}">${esc(col?.nom || '')}</a><span>/</span>${esc(p.nom)}</nav>
   <div class="fiche">
-    <div class="galerie">
-      <div class="vignettes" role="tablist" aria-label="Vues de ${esc(p.nom)}">${vues.map((v, i) => `<button class="vignette-btn" role="tab" data-v="${i}" aria-current="${i === 0}" aria-label="${esc(v.label)}"><img src="${v.src}" alt="" loading="lazy"><span>${esc(v.label.replace('Vue d\'ensemble', 'Ensemble'))}</span></button>`).join('')}</div>
-      <div class="scene" id="scene" aria-live="polite"><img id="img-main" src="${vues[0].src}" alt="Boucles d’oreilles ${esc(p.nom)} — ${esc(vues[0].label)}" width="900" height="900"><div class="zoom" aria-hidden="true"></div>
-        <span class="indic"><span class="deux-points"><i></i><i></i></span><span id="indic-txt">${esc(vues[0].label)}</span> · ${vues.length} vues</span></div>
+    <div class="fg" aria-label="Photos de ${esc(p.nom)}">
+      ${vues.length ? `<div class="fg-piste" id="fg-piste">${vues.map((v, i) => `<figure class="fg-vue${i === 0 ? ' premiere' : ''}${v.plein ? ' plein' : ''}"><button type="button" class="fg-agrandir" data-v="${i}" aria-label="Agrandir : ${esc(v.label)}"><img src="${v.src}" alt="Boucles d’oreilles ${esc(p.nom)} — ${esc(v.label)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" width="1000" height="1250"></button>${v.portee ? '<span class="fg-tag">Portée</span>' : ''}</figure>`).join('')}</div>
+      ${vues.length > 1 ? `<div class="fg-points" aria-hidden="true">${vues.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}`
+      : '<div class="fg-vide">Photo à venir</div>'}
     </div>
     <div class="infos">
       <a class="kicker" href="${urlCollection(p.collection)}">${esc(col?.nom || '')}</a>
       <h1 class="nom-xl">${nom(p, 'clamp(3rem,6.4vw,5.2rem)')}<span class="sr-only"> — boucles d’oreilles${p.matiere ? ' ' + esc(String(p.matiere).split(',')[0].toLowerCase()) : ''}</span></h1>
-      <p class="prix-xl">${money(p.prix)} <small style="font-size:.7rem;letter-spacing:.14em;color:var(--gris);font-weight:400">TVA incluse</small></p>
+      <p class="prix-xl">${money(p.prix)}</p>
+      ${finitions.length > 1 ? `<div class="finitions" role="group" aria-label="Finition"><span class="finitions-t">Finition : <b>${esc(libFinition(p))}</b></span><div class="finitions-l">${finitions.map((x) => `<a class="finition${x.slug === p.slug ? ' on' : ''}" href="${urlProduit(x.slug)}" ${x.slug === p.slug ? 'aria-current="true"' : ''}><img src="${img(x, 0, 'mini')}" alt="" width="48" height="60"><span>${esc(libFinition(x))}</span>${x.stock === 0 ? '<small>épuisée</small>' : ''}</a>`).join('')}</div></div>` : ''}
       <p class="desc">${esc(p.description)}</p>
       <p class="personnalite">« ${esc(p.personnalite)} »</p>
       <div class="attributs">${p.matiere ? `<span>${esc(p.matiere)}</span>` : ''}${pierreDistincte ? `<span>${esc(p.pierre)}</span>` : ''}<span>${esc(S.collection(p.collection)?.accroche || '')}</span></div>
@@ -63,11 +71,15 @@ function renderFiche() {
       : `<div class="achat"><div class="qte" id="qte"><button type="button" data-d="-1" aria-label="Moins">${icon('minus')}</button><span id="qte-val" aria-live="polite">1</span><button type="button" data-d="1" aria-label="Plus">${icon('plus')}</button></div>
          <button class="btn" id="btn-ajout" type="button">Ajouter au panier</button></div>
          <p class="aide" id="aide-stock" style="margin:.6rem 0 0">${S.inCart(p.slug) ? `${S.inCart(p.slug)} déjà dans votre panier.` : ''}</p>`}
-      <div class="mini-livraison" aria-label="Livraison">
-        <div class="mini-liv vedette">${icon('bolt')}<div><b>EXPRESS · ${esc(li('express')?.delai || 'le jour même')}</b><small>${esc(e.express)} · à la maison ou au bureau</small></div><span>${money(li('express')?.prix || 15)}</span></div>
-        <div class="mini-liv">${icon('clock')}<div><b>RAPIDE · ${esc(li('rapide')?.delai || '1 à 2 jours')}</b><small>Reçue ${esc(e.rapide)}</small></div><span>${money(li('rapide')?.prix || 4.9)}</span></div>
-        <div class="mini-liv">${icon('truck')}<div><b>STANDARD · ${esc(li('standard')?.delai || '3 à 5 jours')}</b><small>Reçue ${esc(e.standard)}${li('standard')?.gratuitDes ? ' · offerte dès CHF ' + Number(li('standard').gratuitDes).toFixed(2) : ''}</small></div><span>${money(li('standard')?.prix || 3.9)}</span></div>
-      </div>
+      <section class="livraison-info" aria-label="Livraison (information)">
+        <h2>Livraison en Suisse</h2>
+        <p>Pour information : vous choisirez votre mode de livraison au moment de régler votre commande.</p>
+        <ul>
+          <li><span>Express · ${esc(li('express')?.delai || 'le jour même')}</span><span>${esc(e.express)}</span><span>${money(li('express')?.prix || 15)}</span></li>
+          <li><span>Rapide · ${esc(li('rapide')?.delai || '1 à 2 jours')}</span><span>Reçue ${esc(e.rapide)}</span><span>${money(li('rapide')?.prix || 4.9)}</span></li>
+          <li><span>Standard · ${esc(li('standard')?.delai || '3 à 5 jours')}</span><span>Reçue ${esc(e.standard)}${li('standard')?.gratuitDes ? ' · offerte dès CHF ' + Number(li('standard').gratuitDes).toFixed(2) : ''}</span><span>${money(li('standard')?.prix || 3.9)}</span></li>
+        </ul>
+      </section>
       <p class="aide" style="display:flex;gap:.6rem;align-items:center">${icon('gift')} Écrin cadeau en option : CHF 2.90 — à ajouter dans le panier, avec message personnel possible.</p>
       <div class="accordeon">
         <details open><summary>Détails</summary><div class="contenu"><dl><dt>Collection</dt><dd>${esc(col?.nom || '')}</dd>${p.matiere ? `<dt>Matière</dt><dd>${esc(p.matiere)}</dd>` : ''}${p.finition ? `<dt>Finition</dt><dd>${esc(p.finition)}</dd>` : ''}${pierreDistincte ? `<dt>Pierre</dt><dd>${esc(p.pierre)}</dd>` : ''}${(p.couleurs || []).length ? `<dt>Couleurs</dt><dd>${esc(p.couleurs.map((c) => LABELS.couleur[c] || c).join(', '))}</dd>` : ''}${p.dimensions ? `<dt>Dimensions</dt><dd>${esc(p.dimensions)}</dd>` : ''}${p.poids ? `<dt>Poids</dt><dd>${esc(p.poids)}</dd>` : ''}${p.details ? `<dt>Forme et détails</dt><dd>${esc(p.details)}</dd>` : ''}<dt>Référence</dt><dd>${esc(p.ref)}</dd></dl></div></details>
@@ -83,26 +95,21 @@ function renderFiche() {
   if (target && 'IntersectionObserver' in window) new IntersectionObserver(([en]) => bar.classList.toggle('on', !en.isIntersecting && en.boundingClientRect.top < 0), { threshold: 0 }).observe(target);
 }
 
-function show(i) {
-  cur = (i + vues.length) % vues.length; const v = vues[cur];
-  const im = $('#img-main'); im.style.opacity = 0;
-  setTimeout(() => { im.src = v.src; im.alt = `Boucles d’oreilles ${p.nom} — ${v.label}`; im.classList.toggle('ecrin', !!v.ecrin); im.style.opacity = 1; }, 140);
-  $('.scene .zoom').style.backgroundImage = v.ecrin ? 'none' : `url(${v.src})`; $('#indic-txt').textContent = v.label;
-  $$('.vignette-btn').forEach((b, k) => b.setAttribute('aria-current', k === cur));
+// ---- agrandissement plein écran (clic / toucher) : flèches, glisser, Échap
+function lightbox(i) {
+  cur = i; const box = document.createElement('div'); box.className = 'fg-lb'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', `Photos de ${p.nom}`);
+  const draw = () => { const v = vues[cur]; box.innerHTML = `<button type="button" class="fg-lb-x" aria-label="Fermer">×</button>${vues.length > 1 ? '<button type="button" class="fg-lb-p" aria-label="Photo précédente">‹</button><button type="button" class="fg-lb-n" aria-label="Photo suivante">›</button>' : ''}<figure class="${v.plein ? 'plein' : ''}"><img src="${v.src}" alt="Boucles d’oreilles ${esc(p.nom)} — ${esc(v.label)}"><figcaption>${esc(v.label)} · ${cur + 1} / ${vues.length}</figcaption></figure>`; box.querySelector('.fg-lb-x').focus(); };
+  const go = (d) => { cur = (cur + d + vues.length) % vues.length; draw(); };
+  const fermer = () => { box.hidden = true; box.replaceWith(); document.documentElement.style.overflow = ''; document.removeEventListener('keydown', key); $$('.fg-agrandir')[cur]?.focus(); };
+  const key = (e) => { if (e.key === 'Escape') fermer(); if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
+  box.addEventListener('click', (e) => { if (e.target.closest('.fg-lb-x') || e.target === box) fermer(); else if (e.target.closest('.fg-lb-p')) go(-1); else if (e.target.closest('.fg-lb-n')) go(1); });
+  let x0 = null; box.addEventListener('pointerdown', (e) => { x0 = e.clientX; }); box.addEventListener('pointerup', (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 40) go(e.clientX < x0 ? 1 : -1); x0 = null; });
+  document.addEventListener('keydown', key); document.documentElement.style.overflow = 'hidden'; document.body.append(box); draw();
 }
 function bindGallery() {
-  const scene = $('#scene'); const zoom = $('.scene .zoom');
-  zoom.style.backgroundImage = `url(${vues[0].src})`; zoom.style.backgroundSize = 'auto 170%';
-  $$('.vignette-btn').forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.v))));
-  scene.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || vues[cur].ecrin) return;
-    const r = scene.getBoundingClientRect(); zoom.style.backgroundPosition = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`; scene.classList.add('zoom-on');
-  });
-  scene.addEventListener('pointerleave', () => scene.classList.remove('zoom-on'));
-  // glisser pour changer de vue (tactile) + flèches clavier
-  let x0 = null; scene.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
-  scene.addEventListener('pointerup', (e) => { if (x0 != null && e.pointerType !== 'mouse' && Math.abs(e.clientX - x0) > 40) show(cur + (e.clientX < x0 ? 1 : -1)); x0 = null; });
-  scene.setAttribute('tabindex', '0'); scene.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(cur + 1); if (e.key === 'ArrowLeft') show(cur - 1); });
+  $$('.fg-agrandir').forEach((b) => b.addEventListener('click', () => lightbox(Number(b.dataset.v))));
+  const piste = $('#fg-piste'); const pts = $$('.fg-points i');
+  if (piste && pts.length) piste.addEventListener('scroll', () => { const k = Math.round(piste.scrollLeft / piste.clientWidth); pts.forEach((x, j) => x.classList.toggle('on', j === k)); }, { passive: true });   // mobile : défilement horizontal
 }
 function bindBuy() {
   let qty = 1; const dispo = S.resteDispo(p.slug);

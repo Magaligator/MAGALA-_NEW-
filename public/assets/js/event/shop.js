@@ -60,7 +60,7 @@ function cardHtml(p) {
       ${full ? `<span class="ev-aide" style="margin:0">${T.toutesDansSelection}</span>` : ''}<button type="button" class="ev-retirer" data-del="${esc(p.sku)}">${T.retirer}</button>`;
   return `<article class="ev-carte${off ? ' epuise' : ''}" data-sku="${esc(p.sku)}">
     <div class="ev-visuel">${ph}${off ? '' : dispo === 1 ? `<span class="ev-pastille">${T.derniere}</span>` : ''}</div>
-    <div class="ev-carte-bas"><h2 style="font-size:1rem">${nomHtml(p, '1.45rem')}</h2><span class="ev-meta">${esc(colNom(p.collection))}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span><span class="ev-prix">${chf(p.priceCents)}</span>
+    <div class="ev-carte-bas"><h2 style="font-size:1rem">${nomHtml(p, '1.45rem')}</h2>${p.finition ? `<span class="ev-meta">Finition ${esc(p.finition)}</span>` : ''}<span class="ev-meta">${esc(colNom(p.collection))}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span><span class="ev-prix">${chf(p.priceCents)}</span>
       <span class="ev-dispo${dispo === 1 ? ' derniere' : off ? ' non' : ''}">${dispoTxt}</span><span class="ev-sku">${esc(p.sku)}</span></div>
     ${action ? `<div class="ev-action">${action}</div>` : ''}</article>`;
 }

@@ -32,7 +32,7 @@ function ligneHtml(l) {
   if (!p) return `<li class="ev-ligne"><div class="ev-vignette"><span class="sans-photo">${T.photoAVenir}</span></div><div><span class="ev-sku">${esc(l.sku)}</span><div class="ev-alerte-ligne">${T.indisponible}</div><div class="ev-ligne-bas"><button type="button" class="ev-retirer" data-del="${esc(l.sku)}">${T.retirer}</button></div></div></li>`;
   const dispo = c ? c.available : p.available; const trop = l.qty > dispo; const off = dispo <= 0;
   return `<li class="ev-ligne" data-sku="${esc(l.sku)}">${vignette(p)}<div>
-    <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:start"><div>${nomHtml(p, '1.35rem')}<small>${esc(colNom(p.collection))} · <span class="ev-nw">${esc(p.sku)}</span></small></div><b class="prix">${chf(p.priceCents * l.qty)}</b></div>
+    <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:start"><div>${nomHtml(p, '1.35rem')}<small>${p.finition ? `Finition ${esc(p.finition)} · ` : ''}${esc(colNom(p.collection))} · <span class="ev-nw">${esc(p.sku)}</span></small></div><b class="prix">${chf(p.priceCents * l.qty)}</b></div>
     ${trop || off ? `<div class="ev-alerte-ligne" role="alert">${off ? T.indisponible : T.dispoChange}${!off ? ` (${T.disponibles(dispo)})` : ''}</div>` : ''}
     ${p.available === 1 && !off ? `<small style="color:var(--bordeaux);font-weight:700">${T.derniere}</small>` : ''}
     <div class="ev-ligne-bas"><div class="ev-pas" role="group" aria-label="${T.quantite} — ${esc(p.nom)}"><button type="button" data-moins="${esc(l.sku)}" aria-label="${T.moins}">−</button><output aria-live="polite">${l.qty}</output><button type="button" data-plus="${esc(l.sku)}" aria-label="${T.plus}" ${l.qty >= dispo ? 'disabled' : ''}>+</button></div>

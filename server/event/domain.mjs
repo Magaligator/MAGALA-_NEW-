@@ -138,7 +138,15 @@ export function availabilityMap(d, eventId) {
   for (const r of rows) { const physical = r.allocated - r.sold; m.set(r.sku, { allocated: r.allocated, sold: r.sold, reserved: r.reserved, physical, available: Math.max(0, physical - r.reserved) }); }
   return m;
 }
-const productBySku = (d, sku) => d.prepare('SELECT ref, slug, nom, collection, type, prix, stock, images, actif, provisoire, couleurs, matiere, pierre FROM produits WHERE ref = ?').get(sku);
+const productBySku = (d, sku) => { const p = d.prepare('SELECT ref, slug, nom, collection, type, prix, stock, images, actif, provisoire, couleurs, matiere, pierre, finition FROM produits WHERE ref = ?').get(sku); return p ? { ...p, nomComplet: nomComplet(d, p) } : p; };
+/** Finition affichée (« dorée », « argentée ») quand plusieurs pièces actives portent le même prénom (ex. Daniela) — sinon null */
+export const LIB_FINITION = (f) => String(f || '').trim().toLowerCase().replace(/^doré$/, 'dorée').replace(/^argenté$/, 'argentée');
+export function finitionDistincte(d, p) {
+  if (!p?.finition) return null;
+  return d.prepare('SELECT COUNT(*) AS n FROM produits WHERE lower(nom) = lower(?) AND actif = 1').get(p.nom).n > 1 ? LIB_FINITION(p.finition) : null;
+}
+/** Nom d'une pièce sur les commandes, l'écran de préparation, la caisse et la facture : « Daniela (dorée) » */
+export const nomComplet = (d, p) => { const f = finitionDistincte(d, p); return f ? `${p.nom} (${f})` : p.nom; };
 const imgOf = (p) => { try { const im = JSON.parse(p.images || '[]')[0]; return im ? im.src.replace('ensemble.webp', 'mini.webp') : null; } catch { return null; } };
 const cents = (prix) => Math.round(Number(prix) * 100);
 
@@ -241,12 +249,12 @@ export function eventCatalogue(showProvisional) {
   const d = getDb(); const ev = currentEvent(d);
   if (!ev || ev.status === 'draft') return { products: [], event: publicEvent(ev), rev: revOf(ev, []) };
   const av = availabilityMap(d, ev.id);
-  const rows = d.prepare('SELECT ref, slug, nom, collection, type, prix, images, provisoire, couleurs, matiere, pierre, description FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all();
+  const rows = d.prepare('SELECT ref, slug, nom, collection, type, prix, images, provisoire, couleurs, matiere, pierre, description, finition FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all();
   const products = [];
   for (const p of rows) {
     const a = av.get(p.ref); if (!a || a.allocated === 0) continue;
     const hide = p.provisoire && !showProvisional;
-    products.push({ sku: p.ref, slug: p.slug, nom: p.nom, collection: p.collection, type: p.type, priceCents: cents(p.prix), matiere: p.matiere, pierre: p.pierre, description: p.description,
+    products.push({ sku: p.ref, slug: p.slug, nom: p.nom, finition: finitionDistincte(d, p), collection: p.collection, type: p.type, priceCents: cents(p.prix), matiere: p.matiere, pierre: p.pierre, description: p.description,
       image: hide ? null : imgOf(p), available: a.available });
   }
   return { products, event: publicEvent(ev), rev: revOf(ev, products.map((p) => [p.sku, p.priceCents, p.image ? 1 : 0])) };
@@ -354,7 +362,7 @@ export function createReservation(input) {
       const p = productBySku(d, sku); const a = av.get(sku);
       if (!p || !p.actif || !a) { unavailable.push({ sku, name: p?.nom || sku, requested: qty, available: 0 }); continue; }
       if (a.available < qty) { unavailable.push({ sku, name: p.nom, requested: qty, available: a.available }); continue; }
-      lines.push({ sku, name: p.nom, collection: p.collection, unit: cents(p.prix), qty, image: p.provisoire && !showProvisionalImages(ev) ? null : imgOf(p) });
+      lines.push({ sku, name: p.nomComplet, collection: p.collection, unit: cents(p.prix), qty, image: p.provisoire && !showProvisionalImages(ev) ? null : imgOf(p) });
     }
     if (unavailable.length) throw new EventError('unavailable', 'La disponibilité de certaines créations a changé', { status: 409, details: { unavailable } });   // aucune réservation partielle
     const total = lines.reduce((s, l) => s + l.unit * l.qty, 0);
@@ -713,7 +721,7 @@ export function manualSale({ sku, qty, method, firstName, reference, note }, act
     const res = d.prepare(`INSERT INTO reservations (event_id, seq, ref, first_name, first_name_norm, timing, payment_method_planned, total_cents, state, prep_state, pay_state, handover_state, source, created_at, expires_at, paid_at, handed_over_at, ended_at)
       VALUES (?,?,?,?,?,?,?,?, 'consumed','returned','paid','handed_over','manual_backup', ?,?,?,?,?)`).run(ev.id, seq, `R-${String(seq).padStart(3, '0')}`, fn, norm(fn), 'later', method, total, t, t, t, t, t);
     const id = Number(res.lastInsertRowid);
-    d.prepare('INSERT INTO reservation_items (reservation_id, sku, name, collection, unit_cents, qty, image) VALUES (?,?,?,?,?,?,?)').run(id, sku, p.nom, p.collection, cents(p.prix), q, p.provisoire && !showProvisionalImages(ev) ? null : imgOf(p));
+    d.prepare('INSERT INTO reservation_items (reservation_id, sku, name, collection, unit_cents, qty, image) VALUES (?,?,?,?,?,?,?)').run(id, sku, p.nomComplet, p.collection, cents(p.prix), q, p.provisoire && !showProvisionalImages(ev) ? null : imgOf(p));
     d.prepare('INSERT INTO payments (reservation_id, method, amount_cents, status, operator_id, operator_name, reference, source, note, started_at, confirmed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(id, method, total, 'paid', actor.id, actor.display_name, reference || null, 'manual_backup', note || 'saisie de secours', t, t);
     if (ev.stock_mode === 'shared') {
       d.prepare('UPDATE produits SET stock = stock - ?, updated_at = ? WHERE ref = ? AND stock >= ?').run(q, new Date().toISOString(), sku, q);

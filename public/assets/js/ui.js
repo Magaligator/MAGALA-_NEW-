@@ -41,7 +41,7 @@ export function colNom(c, size) {
 // ---- carte produit
 export function carte(p, { ajout = true } = {}) {
   const bas = p.stock > 0 && p.stock <= 3;
-  const b = p.images?.[1]; const src = img(p, 0, 'mini');
+  const b = p.images?.find((im) => /^porte/.test(im.id || '')) || p.images?.[1]; const src = img(p, 0, 'mini');   // survol : une photo portée si elle existe, sinon la 2ᵉ vue
   return `<article class="carte${p.stock === 0 ? ' epuise' : ''}" data-slug="${p.slug}">
   <a class="carte-visuel" href="${urlProduit(p.slug)}" aria-label="${esc(p.nom)}">
     ${!src ? '<span class="sans-photo">Photo<br>à venir</span>' : `<img class="a${b ? ' avec-b' : ''}" src="${src}" alt="Boucles d’oreilles ${esc(p.nom)}${p.matiere ? ' — ' + esc(String(p.matiere).split(',')[0].toLowerCase()) : ''}" loading="lazy" decoding="async" width="520" height="520">`}

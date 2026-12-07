@@ -41,11 +41,13 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   assert.equal(new Set(liees.map((p) => p.refListing)).size, 57);
   assert.equal(new Set(cat.produits.map((p) => p.slug)).size, cat.produits.length);
   assert.equal(new Set(cat.produits.map((p) => p.ref)).size, cat.produits.length);
-  assert.equal(liees.reduce((s, p) => s + p.stock, 0), 194);
+  // Daniela (BO-L018) existe en deux finitions depuis le 07/12/2026 : la finition argentée est une 2ᵉ pièce de la même ligne du listing
+  const argentee = cat.produits.find((p) => p.slug === 'daniela-argentee'); assert.equal(argentee.refListing, null);
+  assert.equal(liees.reduce((s, p) => s + p.stock, 0) + argentee.stock, 194);
   const alana = cat.produits.find((p) => p.slug === 'alana'); assert.equal(alana.ref, 'MG-001'); assert.equal(alana.stock, 6); assert.equal(alana.refListing, 'BO-L002');
   assert.equal(cat.produits.find((p) => p.slug === 'hermes').ref, 'MG-021');
   // Elisabeth et Nayla : prix provisoires (110 / 90 ; Lilianne 75 / Rochelle 85 ajoutées le même jour) posés le 05/12/2026 à sa demande, mises en vente
-  const nouveaux = cat.produits.filter((p) => /^MG-(049|05\d)$/.test(p.ref) && !['elisabeth', 'nayla', 'lilianne', 'rochelle'].includes(p.slug));
+  const nouveaux = cat.produits.filter((p) => /^MG-(049|05\d)$/.test(p.ref) && !['elisabeth', 'nayla', 'lilianne', 'rochelle', 'daniela-argentee'].includes(p.slug));
   assert.equal(nouveaux.length, 5);
   for (const p of nouveaux) { assert.equal(p.actif, false, p.nom); assert.equal(p.prix, 0, 'aucun prix inventé : ' + p.nom); assert.ok(p.aValider.includes('prix')); }
   // quantités inconnues : jamais présentées comme un vrai stock, produit inactif
