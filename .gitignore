@@ -4,3 +4,6 @@ outbox/*.eml
 .env
 .DS_Store
 data/demo-*.db*
+
+# sauvegardes de la base avant synchronisation (données réelles : jamais dans git)
+data/magalai.avant-*.db

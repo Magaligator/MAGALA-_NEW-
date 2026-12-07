@@ -10,7 +10,7 @@ await initLayout({ active: page });
 
 // liens relatifs → bonnes URLs (serveur ou aperçu statique)
 $$('main a[href]').forEach((a) => {
-  const h = a.getAttribute('href'); const m = /^(\.\/|boutique|livraison|histoire|contact|infos|occasions|vente-privee)(\?[^#]*)?(#.*)?$/.exec(h || '');
+  const h = a.getAttribute('href'); const m = /^(\.\/|boutique|livraison|histoire|contact|infos|occasions|vente-privee|retour)(\?[^#]*)?(#.*)?$/.exec(h || '');
   if (m) a.href = urlPage(m[1] === './' ? 'index' : m[1], (m[2] || '') + (m[3] || ''));
 });
 

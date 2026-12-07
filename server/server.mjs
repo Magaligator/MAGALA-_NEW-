@@ -35,7 +35,7 @@ const SECURITY = {
   'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'X-Content-Type-Options': 'nosniff',
 };
-const PAGES = new Set(['boutique', 'occasions', 'livraison', 'histoire', 'contact', 'vente-privee', 'infos', 'commande', 'merci', 'visite']);
+const PAGES = new Set(['boutique', 'occasions', 'livraison', 'histoire', 'contact', 'vente-privee', 'infos', 'commande', 'merci', 'visite', 'retour']);
 
 /** Catalogue public (même forme que /api/catalogue) pour le rendu serveur */
 function catalogue() {
@@ -101,7 +101,7 @@ export function createServer() {
       // ---- adresses canoniques : une seule URL par page (301)
       if (p === '/index.html') return redirect(res, '/' + url.search);
       let m;
-      if ((m = /^\/(boutique|occasions|livraison|histoire|contact|infos|commande|merci|visite)\.html$/.exec(p))) return redirect(res, '/' + m[1] + url.search);
+      if ((m = /^\/(boutique|occasions|livraison|histoire|contact|infos|commande|merci|visite|retour)\.html$/.exec(p))) return redirect(res, '/' + m[1] + url.search);
       if (p === '/produit.html' && url.searchParams.get('p')) return redirect(res, '/produit/' + encodeURIComponent(url.searchParams.get('p')));
       if (p.length > 1 && p.endsWith('/') && !p.startsWith('/admin')) return redirect(res, p.replace(/\/+$/, '') + url.search);
 

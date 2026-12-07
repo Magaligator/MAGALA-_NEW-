@@ -147,6 +147,8 @@ export function metaFor(route, ctx) {
       return { ...base, path: '/infos', title: 'Informations légales et conditions de vente | MAGALAÏ', description: 'Mentions légales, conditions de vente, livraison, retours et protection des données de la boutique MAGALAÏ.', ogImage: ogImageFor('default'), ld: [crumbs(['Informations légales', null])] };
     case 'commande':
       return { ...base, path: '/commande', robots: 'noindex, nofollow', title: 'Ma commande | MAGALAÏ', description: 'Finalisez votre commande MAGALAÏ.', ogImage: ogImageFor('default') };
+    case 'retour':
+      return { ...base, path: '/retour', robots: 'noindex, follow', title: 'Demande de retour | MAGALAÏ', description: 'Retourner un article MAGALAÏ dans les 3 jours suivant la réception : retrouvez votre commande, choisissez les articles, expliquez-nous.', ogImage: ogImageFor('default') };
     case 'merci':
       return { ...base, path: '/merci', robots: 'noindex, nofollow', title: 'Merci pour votre commande | MAGALAÏ', description: 'Votre commande MAGALAÏ est enregistrée.', ogImage: ogImageFor('default') };
     default:

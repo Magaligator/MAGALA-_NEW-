@@ -29,11 +29,11 @@ function render() {
     $('#f-login').onsubmit = async (e) => { e.preventDefault(); try { await api('connexion', { motDePasse: $('#pw').value }); await load(); } catch (er) { $('#lerr').textContent = er.message; } };
     return;
   }
-  const tabs = [['produits', 'Pièces'], ['galerie', `Galerie (${(D.galerie || []).length})`], ['commandes', `Commandes (${D.commandes.length})`], ['mails', 'Alertes & e-mails'], ['aide', 'Aide']];
+  const tabs = [['produits', 'Pièces'], ['galerie', `Galerie (${(D.galerie || []).length})`], ['commandes', `Commandes (${D.commandes.length})`], ['mails', 'Alertes & e-mails'], ['retours', 'Retours'], ['aide', 'Aide']];
   app.innerHTML = `<div class="adm-top"><a class="logo" href="/"><svg viewBox="0 0 ${LOGO.w} ${LOGO.h}"><path d="${LOGO.d}"/></svg></a><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" aria-current="${tab === k}">${l}</button>`).join('')}<a href="/event/admin" style="font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--or, #F1D682);padding:.8rem 1rem">Vente privée</a><a href="/event/live" style="font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--or, #F1D682);padding:.8rem 1rem">Live</a></nav><button id="b-out" style="font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#fff">Quitter</button></div><div class="adm" id="adm-body"></div>`;
   $$('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
   $('#b-out').onclick = async () => { await api('deconnexion', {}); D = null; render(); };
-  ({ produits: viewProduits, galerie: viewGalerie, commandes: viewCommandes, mails: viewMails, aide: viewAide })[tab]();
+  ({ produits: viewProduits, galerie: viewGalerie, commandes: viewCommandes, mails: viewMails, retours: viewRetours, aide: viewAide })[tab]();
 }
 
 // ------------------------------------------------------------------ pièces
@@ -186,6 +186,30 @@ function viewMails() {
   <h2 style="font-size:1.6rem;margin:1.6rem 0 .6rem">Mouvements de stock</h2><table><thead><tr><th>Date</th><th>Pièce</th><th>Δ</th><th>Stock après</th><th>Raison</th></tr></thead><tbody>${D.mouvements.map((m) => `<tr><td>${dt(m.created_at)}</td><td>${esc(m.slug)}</td><td>${m.delta > 0 ? '+' : ''}${m.delta}</td><td>${m.stock_apres}</td><td>${esc(m.raison || '')} ${esc(m.ref || '')}</td></tr>`).join('') || '<tr><td colspan="5">—</td></tr>'}</tbody></table>`;
   $('#b-flush').onclick = async () => { const r = await api('emails-envoyer', {}); alert(`Envoyés : ${r.envoyes} · rangés en fichier : ${r.fichiers} · erreurs : ${r.erreurs}`); await load(); };
   $$('[data-re]').forEach((x) => (x.onclick = async () => { await api('email-renvoyer', { id: Number(x.dataset.re) }); await load(); }));
+}
+
+// ------------------------------------------------------------------ retours (07/12/2026) : examen manuel, aucun remboursement ni remise en stock automatique
+async function viewRetours() {
+  const b = $('#adm-body') || app.querySelector('main') || app; const zone = document.createElement('section'); zone.className = 'adm-retours';
+  zone.innerHTML = '<p>Chargement…</p>'; (b === app ? app : b).append(zone);
+  let R; try { R = await api('retours'); } catch (e) { zone.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const ouvertes = R.retours.filter((r) => ['nouvelle', 'en_cours'].includes(r.status)).length;
+  zone.innerHTML = `<div class="barre"><h1 style="font-size:2.2rem">Retours</h1><span>${ouvertes} à traiter · ${R.retours.length} au total</span></div>
+    <p style="color:var(--gris);margin:.2rem 0 1rem">Demandes faites par les clientes dans les 3 jours suivant la réception (page « Demande de retour »). Changer le statut n’effectue <b>aucun remboursement</b> et <b>aucune remise en stock</b> : ces gestes restent manuels.</p>
+    ${R.retours.length ? R.retours.map((r) => `<article class="rt-adm${['nouvelle', 'en_cours'].includes(r.status) ? ' ouverte' : ''}" data-rt="${r.id}">
+      <header><b>${esc(r.ref)}</b> · ${dt(r.createdAt)} · commande <b>${esc(r.orderRef)}</b> (${r.source === 'online' ? 'boutique en ligne' : 'vente privée'}) · reçue le ${dt(r.receivedAt)}</header>
+      <p><b>${esc(r.firstName)} ${esc(r.lastName || '')}</b> — <a href="mailto:${esc(r.email)}?subject=${encodeURIComponent('Votre demande de retour ' + r.ref)}">${esc(r.email)}</a></p>
+      <p><span class="rt-kind ${r.kind}">${esc(R.motifs[r.kind])}</span> ${r.items.map((i) => `${esc(i.name)} × ${i.qty}`).join(', ')}</p>
+      <blockquote>${esc(r.reason).replace(/\n/g, '<br>')}</blockquote>
+      ${r.photos.length ? `<div class="rt-ph">${r.photos.map((id) => `<a href="/api/admin/retour-photo?id=${id}" target="_blank" rel="noopener"><img src="/api/admin/retour-photo?id=${id}" alt="Photo jointe à ${esc(r.ref)}" loading="lazy"></a>`).join('')}</div>` : '<p style="color:var(--gris)">Aucune photo.</p>'}
+      <div class="rt-dec"><label>Statut <select data-st>${Object.entries(R.statuts).map(([k, l]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        <label style="flex:1">Note interne <input data-note value="${esc(r.adminNote || '')}" maxlength="2000" placeholder="Ex. échange proposé, colis reçu le…"></label><button class="btn plein" data-save>Enregistrer</button></div>
+      ${r.decidedAt ? `<small style="color:var(--gris)">Décision le ${dt(r.decidedAt)}</small>` : ''}</article>`).join('') : '<p>Aucune demande de retour pour l’instant.</p>'}`;
+  zone.querySelectorAll('[data-save]').forEach((btn) => (btn.onclick = async () => {
+    const a = btn.closest('[data-rt]'); btn.disabled = true;
+    try { await api('retour', { id: Number(a.dataset.rt), status: a.querySelector('[data-st]').value, note: a.querySelector('[data-note]').value }); btn.textContent = 'Enregistré ✓'; setTimeout(() => render(), 700); }
+    catch (e) { btn.disabled = false; alert(e.message); }
+  }));
 }
 
 function viewAide() {

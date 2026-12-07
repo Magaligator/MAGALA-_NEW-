@@ -7,6 +7,7 @@ import * as db from './db.mjs';
 import { publicProduct, nomSvg, slugify, OCCASIONS } from './catalogue.mjs';
 import * as mail from './mail.mjs';
 import * as ED from './event/domain.mjs';
+import * as RT from './retours.mjs';
 
 // ------------------------------------------------------------------ utilitaires
 export const json = (res, status, body, headers = {}) => {
@@ -135,10 +136,21 @@ export async function handleApi(req, res, url) {
     }
 
     // --- admin
+    // demandes de retour (3 jours après réception) : e-mail jamais dans l'URL, limite anti-abus
+    if (route === 'POST /api/retours/commande') {
+      if (limited(req, 'retour-cmd', 20, 600_000)) return json(res, 429, { erreur: 'Trop de tentatives. Réessayez dans quelques minutes.' });
+      const b = await readJson(req, 4_000); const c = RT.trouverCommande(b);
+      return json(res, 200, { commande: { source: c.source, ref: c.ref, firstName: c.firstName, items: c.items, limite: c.limite, demandeOuverte: c.demandeOuverte } });
+    }
+    if (route === 'POST /api/retours') {
+      if (limited(req, 'retour', 6, 600_000)) return json(res, 429, { erreur: 'Trop de demandes. Réessayez plus tard ou écrivez à info@magalai.ch.' });
+      const b = await readJson(req, 30_000_000); return json(res, 201, RT.creerDemande(b));
+    }
     if (url.pathname.startsWith('/api/admin/')) return await handleAdmin(req, res, url, route);
     return json(res, 404, { erreur: 'Route inconnue' });
   } catch (e) {
     if (e instanceof db.OrderError) return json(res, e.status, { erreur: e.message, code: e.code, champs: e.fields });
+    if (e instanceof RT.RetourError) return json(res, e.status, { erreur: e.message, code: e.code });
     const status = e.status || 500;
     if (status >= 500) console.error('[api]', route, e);
     return json(res, status, { erreur: status >= 500 ? 'Erreur interne' : e.message });
@@ -229,6 +241,12 @@ async function handleAdmin(req, res, url, route) {
     images.sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id));
     db.upsertProduct({ ...p, images }, { keepStock: true });
     return json(res, 200, { produit: db.getProduct(p.slug) });
+  }
+  if (route === 'GET /api/admin/retours') return json(res, 200, { retours: RT.liste(), statuts: RT.STATUTS, motifs: RT.MOTIFS });
+  if (route === 'POST /api/admin/retour') { const b = await readJson(req); return json(res, 200, { retour: RT.majDemande(b) }); }
+  if (route === 'GET /api/admin/retour-photo') {
+    const ph = RT.photo(url.searchParams.get('id')); if (!ph) return json(res, 404, { erreur: 'Photo introuvable' });
+    res.writeHead(200, { 'Content-Type': ph.mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Length': ph.data.length }); return res.end(Buffer.from(ph.data));
   }
   if (route === 'POST /api/admin/email-renvoyer') { const b = await readJson(req); const r = await mail.resend(Number(b.id)); return json(res, 200, r); }
   if (route === 'POST /api/admin/emails-envoyer') return json(res, 200, await mail.flush());

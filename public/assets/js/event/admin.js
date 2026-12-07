@@ -5,7 +5,7 @@ import { qrSvgMarkup } from './common.js';
 const root = $('#contenu');
 const dlg = $('#dialogue'); const dlgIn = $('#dialogue-in');
 let O = null; let users = []; let journal = []; let tab = 'vue'; let message = ''; let succes = ''; let filtre = 'toutes'; let q = ''; let alloc = {}; let qrUrl = '';
-let me = null;
+let me = null; let factures = [];
 
 const TABS = { vue: 'Vue d’ensemble', stock: 'Stock', resa: 'Réservations', paie: 'Paiements & exports', journal: 'Journal', comptes: 'Comptes', event: 'Événement', outils: 'Outils & secours' };
 
@@ -23,6 +23,7 @@ async function load(withJournal = false) {
     O = await api('admin/overview'); syncClock(O.event?.serverNow);
     if (tab === 'comptes' || !users.length) users = (await api('admin/users')).users;
     if (tab === 'journal' || withJournal) journal = (await api('admin/journal')).journal;
+    if (tab === 'paie') factures = (await api('admin/invoices')).invoices;
     message = '';
   } catch (e) { if (handle401(e)) return; message = e instanceof ApiError && e.code === 'network' ? 'Réseau indisponible.' : e.message; }
   render();
@@ -106,10 +107,19 @@ function resaHtml() {
     ${rows.map((r) => `<tr><td class="st-mini"><b>${esc(r.ref)}</b></td><td>${esc(r.firstName)}${r.source === 'manual_backup' ? ' ' + chip('secours', 'gris') : ''}</td><td>${heure(r.createdAt)}</td><td>${r.expiresAt ? heure(r.expiresAt) : '—'}</td><td>${esc(ETAT_RESA[r.state])}</td><td>${esc(ETAT_PREP[r.prepState])}</td><td>${esc(ETAT_PAIE[r.payState])}</td><td>${r.handoverState === 'handed_over' ? 'Remise' : '—'}</td><td class="num">${chf(r.totalCents)}</td><td><button class="st-btn petit contour" data-open="${r.id}">Détail</button></td></tr>`).join('') || '<tr><td colspan="10" class="st-vide">Aucune réservation.</td></tr>'}</tbody></table></div></section>`;
 }
 function paieHtml() {
-  return `<section class="st-section"><h3>Chiffre d’affaires encaissé</h3>${revenueTable(O.revenue)}</section>
+  return `<section class="st-section"><h3>Chiffre d’affaires encaissé</h3>${revenueTable(O.revenue)}</section>${facturesHtml()}
     <section class="st-section"><h3>Exports CSV</h3><div class="st-ligne-btn">
       <a class="st-btn contour" href="/event/api/admin/export/reservations.csv">Réservations</a><a class="st-btn contour" href="/event/api/admin/export/paiements.csv">Paiements</a><a class="st-btn contour" href="/event/api/admin/export/stock.csv">Stock</a><a class="st-btn contour" href="/event/api/admin/export/journal.csv">Journal d’audit</a><a class="st-btn contour" href="/event/api/live/export/invitees.csv">Invitées (prénom, nom, e-mail)</a></div>
       <p class="aide" style="color:var(--gris);margin:.8rem 0 0">Les exports contiennent des prénoms : conservez-les en lieu sûr et supprimez-les selon votre politique de conservation. Aucun chiffre de TVA n’est calculé : la configuration fiscale réelle de la boutique s’applique.</p></section>`;
+}
+function facturesHtml() {
+  return `<section class="st-section"><h3>Factures (${factures.length})</h3>
+    <p class="aide" style="color:var(--gris);margin:0 0 .6rem">Chaque facture est créée automatiquement à l’approbation du paiement et envoyée par e-mail (PDF joint + lien sécurisé). « Renvoyer » réexpédie la même facture, sans en créer une nouvelle.</p>
+    ${factures.length ? `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>Facture</th><th>Commande</th><th>Cliente</th><th>Total</th><th>Envois</th><th></th></tr></thead><tbody>
+    ${factures.map((f) => `<tr><td class="st-mini">${esc(f.number)}<br>${dh(f.createdAt)}</td><td>${esc(f.ref)}</td><td>${esc(f.firstName)} ${esc(f.lastName || '')}<br><span class="st-mini">${esc(f.email || '—')}</span></td><td>${chf(f.total_cents)}</td>
+      <td class="st-mini">${f.emailedAt ? `E-mail ${dh(f.emailedAt)} (${f.sends}×)` : 'E-mail non envoyé'}${f.whatsappAt ? `<br>WhatsApp ${dh(f.whatsappAt)}` : ''}</td>
+      <td><div class="st-ligne-btn" style="margin:0"><a class="st-btn petit contour" href="/event/api/staff/invoice.pdf?id=${f.reservationId}" target="_blank" rel="noopener">PDF</a>${f.email ? `<button class="st-btn petit contour" data-act="inv-resend" data-id="${f.reservationId}">Renvoyer</button>` : ''}<button class="st-btn petit contour" data-act="inv-wa" data-id="${f.reservationId}">WhatsApp</button></div></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="st-vide">Aucune facture pour l’instant.</p>'}</section>`;
 }
 function journalHtml() {
   return `<section class="st-section"><h3>Journal d’audit <button class="st-btn petit contour" data-act="reload-journal">Actualiser</button></h3><ul class="st-journal">${journal.map((j) => `<li><time>${heure(j.at)}</time><span><b>${esc(j.action)}</b> — ${esc(j.actor_name || j.actor_type)}${j.entity ? ` · ${esc(j.entity)} ${j.entity_id ?? ''}` : ''}${j.details ? ` <span class="st-mini" style="color:var(--gris)">${esc(j.details).slice(0, 220)}</span>` : ''}</span></li>`).join('') || '<li>Aucune entrée.</li>'}</ul></section>`;
@@ -246,7 +256,7 @@ function confirmDialog(titre, texte, label, fn, { danger = true, extra = '' } = 
 // ------------------------------------------------------------------ événements de l'interface
 root.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.tab) { tab = b.dataset.tab; if (tab === 'journal') journal = (await api('admin/journal')).journal; if (tab === 'comptes') users = (await api('admin/users')).users; render(); $('[role=tab][aria-selected=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
+  if (b.dataset.tab) { tab = b.dataset.tab; if (tab === 'journal') journal = (await api('admin/journal')).journal; if (tab === 'comptes') users = (await api('admin/users')).users; if (tab === 'paie') factures = (await api('admin/invoices')).invoices; render(); $('[role=tab][aria-selected=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
   if (b.dataset.filtre) { filtre = b.dataset.filtre; render(); return; }
   if (b.dataset.open) { detail(Number(b.dataset.open)); return; }
   if (b.dataset.edituser) { formUser(users.find((u) => u.id === Number(b.dataset.edituser))); return; }
@@ -255,6 +265,8 @@ root.addEventListener('click', async (e) => {
   else if (a === 'alloc-none') { alloc = Object.fromEntries(O.products.map((p) => [p.sku, 0])); render(); }
   else if (a === 'newuser') formUser(null);
   else if (a === 'reload-journal') { journal = (await api('admin/journal')).journal; render(); }
+  else if (a === 'inv-resend') await act('admin/invoice/resend', { id: Number(b.dataset.id) }, 'Facture renvoyée par e-mail (même numéro).');
+  else if (a === 'inv-wa') { const r = await act('admin/invoice/whatsapp', { id: Number(b.dataset.id) }, '', { reload: false }); if (r?.link) dialog(`<h3>Facture ${esc(r.number)} par WhatsApp</h3><p style="margin:0">Le message contient le lien sécurisé vers la facture PDF. WhatsApp s’ouvre avec le message prêt : il reste à l’envoyer.</p><div class="st-ligne-btn"><a class="st-btn ok" href="${esc(r.link)}" target="_blank" rel="noopener" data-close>Ouvrir WhatsApp</a><button class="st-btn contour" data-close>Fermer</button></div>`); }
   else if (a === 'restock') await act('admin/restock', { id: Number(b.dataset.id) }, 'Articles remis en stock.');
   else if (a === 'new-rehearsal') {
     const now = Date.now(); const reel = O.events.find((e) => e.mode === 'live' && e.status !== 'closed');   // la répétition affiche la vraie date de l'événement (11 décembre), pas celle d'aujourd'hui

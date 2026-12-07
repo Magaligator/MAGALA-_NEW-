@@ -100,7 +100,7 @@ const SCENARIOS = {
     await login(p, 'jean', '/event/staff/preparation'); await p.waitFor('[data-act="claim"]');
     ok('préparation : aucune coordonnée affichée', !/079|maya@/.test(await texte(p)));
     ok('préparation : pas de débordement', (await p.overflow()) <= 0, String(await p.overflow())); await capture(p, '10-preparation.jpg', false);
-    await p.click('[data-act="claim"]'); await p.waitFor('[data-act="release"]');
+    await p.click('[data-act="claim"]'); await p.waitFor('[data-ouvrir]'); await p.click('[data-ouvrir]'); await p.waitFor('[data-act="release"]');   // 07/12 : une ligne par commande, détail agrandi
     await p.click('[data-act="release"]'); await p.waitFor('[data-act="claim"]'); ok('« Rendre » remet la commande dans la file', /Commande rendue/.test(await texte(p)));
     await p.click('[data-act="claim"]'); await p.waitFor('[data-act="ready"]'); await p.click('[data-act="ready"]'); await p.waitFor('[data-act="wa-open"]');
     ok('prête : messages + bouton WhatsApp', /Messages à la cliente/i.test(await texte(p)));

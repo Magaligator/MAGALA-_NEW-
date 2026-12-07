@@ -108,6 +108,10 @@ test('vendeuse : saisit la cliente, ajoute, valide → préparation → prête �
   const refus = await J('/event/api/staff/return', { who: 'diego', body: { id: rid } }); assert.equal(refus.status, 409); assert.equal(refus.body.code, 'already_paid');   // payé : jamais remis en stock
   const wa = await J('/event/api/admin/invoice/whatsapp', { who: 'magali', body: { id: rid } }); assert.equal(wa.status, 200); assert.match(wa.body.link, /^https:\/\/wa\.me\/41795554433\?text=/);
   assert.equal((await J('/event/api/admin/invoices', { who: 'claire' })).status, 403);
+  // retour d'une commande de la vente privée : possible seulement après la remise du paquet (réception), 3 jours
+  assert.equal((await J('/api/retours/commande', { body: { ref: o.ref, email: 'ines.rochat@example.com' } })).body.code, 'pas_recue');
+  assert.equal((await J('/event/api/staff/handover', { who: 'nolann', body: { id: rid } })).status, 200);
+  const rc = await J('/api/retours/commande', { body: { ref: o.ref.toLowerCase(), email: 'ines.rochat@example.com' } }); assert.equal(rc.status, 200); assert.equal(rc.body.commande.source, 'event');
 });
 
 test('À déballer : message exact à l’échéance, pièces encore réservées ; « Remettre en stock » refusé si payé', async () => {

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr-CH">
+<head>
+<!--HEAD-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demande de retour — MAGALAÏ</title>
+<meta name="description" content="Retourner un article MAGALAÏ dans les 3 jours suivant la réception.">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#6E1423">
+<link rel="icon" href="assets/img/logo/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/josefin-slab-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/shop.css">
+<link rel="stylesheet" href="assets/css/home.css">
+<link rel="stylesheet" href="assets/css/ambiance.css">
+</head>
+<body data-page="retour">
+<main id="contenu">
+<section class="page-tete"><div class="wrap"><nav class="fil" aria-label="Fil d’Ariane"><a href="./">Accueil</a><span>/</span>Demande de retour</nav><h1>Demande de <em>retour</em></h1><p class="chapo">Vous avez <b>3 jours après la réception</b> de votre commande pour nous la signaler. Retrouvez-la, choisissez les articles, expliquez-nous : nous revenons vers vous rapidement.</p></div></section>
+<section class="wrap rt" style="padding-bottom:3rem">
+<form id="rt-trouver" class="etape" novalidate><h2 style="margin-bottom:1rem">1. Votre commande</h2>
+<div class="ligne2"><div class="champ" data-champ="rt-ref"><label for="rt-ref">Numéro de commande</label><input id="rt-ref" autocomplete="off" autocapitalize="characters" placeholder="MG-2026-0042 ou R-012" required><span class="err"></span></div>
+<div class="champ" data-champ="rt-mail"><label for="rt-mail">E-mail utilisé pour la commande</label><input id="rt-mail" type="email" inputmode="email" autocomplete="email" required><span class="err"></span></div></div>
+<p class="aide" style="margin:0 0 .8rem">Le numéro figure dans l’e-mail de confirmation (boutique en ligne : MG-…) ou sur votre facture de la vente privée (R-…).</p>
+<button class="btn plein" type="submit">Retrouver ma commande</button><p class="aide rt-msg" id="rt-msg1" role="alert"></p></form>
+<form id="rt-demande" class="etape" novalidate hidden></form>
+<div id="rt-ok" class="etape" hidden role="status"></div>
+<p class="aide" style="margin-top:1.4rem">Par mesure d’hygiène, les boucles d’oreilles ne sont reprises que si elles sont intactes, non portées et dans leur emballage d’origine. Une question ? <a class="lien" style="display:inline" href="mailto:info@magalai.ch">info@magalai.ch</a></p>
+</section>
+</main>
+<script type="module" src="assets/js/pages/retour.js"></script>
+</body>
+</html>

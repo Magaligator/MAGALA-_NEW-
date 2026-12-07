@@ -76,6 +76,22 @@ export const templates = {
         + p(`Livraison ${esc(modeNom(o.livraison))} : ${esc(SHOP.livraison.find((x) => x.id === o.livraison)?.delai || '')}.`)
         + p(`<a href="${base()}/merci?n=${o.numero}&t=${o.token}" style="color:#6e1423">Voir ma commande</a>`)) };
   },
+  /** Demande de retour (07/12/2026) → boutique, puis accusé de réception → cliente */
+  retourProprietaire(x) {
+    const lignes = x.items.map((i) => `· ${i.name} × ${i.qty}`).join('\n');
+    const text = `Demande de retour ${x.ref}\nCommande : ${x.orderRef} (${x.source === 'online' ? 'boutique en ligne' : 'vente privée'})\nCliente : ${x.firstName} ${x.lastName || ''} <${x.email}>\nMotif : ${x.motif}\n\n${lignes}\n\nRaison :\n${x.reason}\n\nPhotos : ${x.photos}\nÀ traiter dans l'administration (onglet Retours) : ${base()}/admin\nAucun remboursement ni remise en stock n'est automatique.\n`;
+    return { to: config.ownerEmail, subject: `Demande de retour ${x.ref} — ${x.motif} (${x.orderRef})`, type: 'retour-demande', ref: x.ref, text,
+      html: layout(`Demande de retour ${x.ref}`, p(`<b>${esc(x.firstName)} ${esc(x.lastName || '')}</b> (${esc(x.email)}) — commande <b>${esc(x.orderRef)}</b> (${x.source === 'online' ? 'boutique en ligne' : 'vente privée'}).`)
+        + p(`Motif : <b>${esc(x.motif)}</b>`) + p(x.items.map((i) => `${esc(i.name)} × ${i.qty}`).join('<br>')) + p(esc(x.reason).replace(/\n/g, '<br>'))
+        + p(`${x.photos} photo(s) jointe(s) à la demande. <a href="${base()}/admin" style="color:#6e1423">Traiter dans l'administration (onglet Retours)</a>. Aucun remboursement ni remise en stock n'est automatique.`)) };
+  },
+  retourCliente(x) {
+    const lignes = x.items.map((i) => `· ${i.name} × ${i.qty}`).join('\n');
+    const text = `Bonjour ${x.firstName},\n\nNous avons bien reçu votre demande de retour ${x.ref} pour la commande ${x.orderRef} :\n${lignes}\n\nMotif : ${x.motif}.\nNous l'examinons et revenons vers vous rapidement par e-mail.\n\nMAGALAÏ — info@magalai.ch\n`;
+    return { to: x.email, subject: `Votre demande de retour MAGALAÏ ${x.ref}`, type: 'retour-accuse', ref: x.ref, text,
+      html: layout(`Demande de retour ${x.ref}`, p(`Bonjour ${esc(x.firstName)},`) + p(`Nous avons bien reçu votre demande de retour pour la commande <b>${esc(x.orderRef)}</b> :`)
+        + p(x.items.map((i) => `${esc(i.name)} × ${i.qty}`).join('<br>')) + p(`Motif : ${esc(x.motif)}. Nous l'examinons et revenons vers vous rapidement par e-mail.`)) };
+  },
   contact(m) {
     return { to: config.ownerEmail, subject: `Message du site : ${m.sujet || 'contact'}`, type: 'contact', ref: m.email,
       text: `De : ${m.nom} <${m.email}>\n\n${m.message}\n`,
