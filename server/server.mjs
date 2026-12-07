@@ -53,7 +53,11 @@ function renderPage(file, meta, ssr = {}, { base = false } = {}) {
 /** Pièces renommées par Magali (07/12/2026) : l'ancienne adresse renvoie vers la nouvelle (301). */
 export const PRENOMS_RENOMMES = Object.freeze({ nat: 'seli', patricia: 'nathalie' });
 function redirect(res, to, code = 301) { res.writeHead(code, { Location: to, 'Cache-Control': 'public, max-age=3600' }); res.end(); }
+/** Site de DÉMONSTRATION (Render, SITE_DEMO=1) : jamais indexé, bandeau visible sur chaque page, page des liens /demo. */
+const SITE_DEMO = process.env.SITE_DEMO === '1';
+const BANDEAU_DEMO = '<div role="note" data-demo style="position:fixed;left:8px;bottom:8px;z-index:2147483647;pointer-events:none;background:rgba(42,26,29,.9);color:#F1D682;font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.03em;padding:5px 11px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25)">Site de démonstration · aucune commande ni paiement réel</div>';
 function sendHtml(req, res, html, status = 200, extra = {}) {
+  if (SITE_DEMO && typeof html === 'string') html = html.replace(/<\/body>/i, BANDEAU_DEMO + '</body>');
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...extra });
   res.end(req.method === 'HEAD' ? undefined : html);
 }
@@ -64,6 +68,7 @@ function sendText(req, res, body, type, extra = {}) {
 export function createServer() {
   return http.createServer(async (req, res) => {
     for (const [k, v] of Object.entries(SECURITY)) res.setHeader(k, v);
+    if (SITE_DEMO) res.setHeader('X-Robots-Tag', 'noindex, nofollow');   // démonstration : aucune page dans Google
     if (!config.dev && config.siteUrl.startsWith('https://')) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     try {
       const url = new URL(req.url, 'http://localhost');
@@ -102,7 +107,8 @@ export function createServer() {
 
       // ---- fichiers générés
       if (p === '/sitemap.xml') { const cat = catalogue(); return sendText(req, res, seo.sitemapXml(cat), 'application/xml; charset=utf-8'); }
-      if (p === '/robots.txt') return sendText(req, res, seo.robotsTxt(), 'text/plain; charset=utf-8');
+      if (p === '/robots.txt') return sendText(req, res, SITE_DEMO ? 'User-agent: *\nAllow: /\n# Site de démonstration : chaque page répond « noindex ».\n' : seo.robotsTxt(), 'text/plain; charset=utf-8');
+      if (SITE_DEMO && p === '/demo' && process.env.DEMO_HUB_FILE && existsSync(process.env.DEMO_HUB_FILE)) return sendHtml(req, res, readFileSync(process.env.DEMO_HUB_FILE, 'utf8'), 200, { 'Cache-Control': 'no-store' });
       if (p === '/llms.txt') return sendText(req, res, seo.llmsTxt(catalogue()), 'text/plain; charset=utf-8');
       if (p === '/site.webmanifest') return sendText(req, res, seo.manifestJson(), 'application/manifest+json; charset=utf-8');
       if (p === '/favicon.ico') return sendFile(req, res, path.join(config.publicDir, 'favicon.ico'), { dev: config.dev }) || notFound(req, res);

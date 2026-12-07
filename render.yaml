@@ -1,0 +1,22 @@
+# MAGALAÏ — démonstration EN LIGNE des 5 interfaces sur Render (offre gratuite), mise à jour à chaque envoi sur GitHub.
+# Mode d'emploi : RENDER.md. Ce n'est PAS l'hébergement de la vraie soirée (Infomaniak : DEPLOIEMENT.md).
+services:
+  - type: web
+    name: magalai-demo
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: plateforme-vente-privee
+    buildCommand: npm install --no-audit --no-fund
+    startCommand: npm run render
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_PASSWORD        # choisi par Magali à la création (10 caractères minimum) ; jamais écrit dans le code
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true

@@ -183,3 +183,7 @@ Salle Faguillon, Cologny · ~40 invitées · tout se règle sur place (carte, TW
    [ ] imprimer le QR public APRÈS l'avoir testé sur iPhone et Android (npm run event:qr -- https://… ./qr)
    [ ] décisions : durée de conservation des prénoms, TVA (aucune n'est ajoutée), couleurs #5A0B16/#DBC172 du cahier des charges
        contre #6E1423/#F1D682 du site (le site existant a été respecté)
+
+DÉMONSTRATION EN LIGNE (Render, 07/12/2026)
+  Lien fixe pour tester les 5 interfaces, même Mac éteint : mode d'emploi dans RENDER.md.
+  Tout y est fictif, jamais dans Google ; la vraie soirée tournera sur Infomaniak.
