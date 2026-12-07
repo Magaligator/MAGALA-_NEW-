@@ -374,16 +374,16 @@
       "matiere": "Zircon",
       "pierre": "zircon",
       "couleurs": [
-        "rose",
-        "bleu",
-        "lilas"
+        "lilas",
+        "vert",
+        "or"
       ],
       "occasions": [
         "soiree",
         "evenement",
         "cadeau"
       ],
-      "description": "Des pierres claires roses, violettes et bleues se répondent sur une silhouette pendante, dans une palette de ciel pastel. Le zircon accroche la lumière à chaque mouvement et anime le visage d'un éclat délicat. Elles habillent une robe de soirée autant qu'une tenue de jour.",
+      "description": "Une goutte ajourée, suspendue à un petit ovale pavé, dessine une silhouette pendante généreuse. Des pierres lilas, vert olive et champagne s'y mêlent sur un fond doré, comme une mosaïque de lumière. Le zircon accroche chaque mouvement : une paire de soirée qui sait aussi illuminer une tenue simple.",
       "personnalite": "La lumière, toujours avec elle.",
       "dimensions": null,
       "poids": null,
@@ -415,7 +415,7 @@
         "prix"
       ],
       "finition": null,
-      "details": "Zircon, pierres claires roses, violettes et bleues"
+      "details": "Zircon, pierres lilas, vert olive et champagne"
     },
     {
       "ref": "MG-008",
@@ -783,7 +783,7 @@
       "slug": "daniela",
       "nom": "Daniela",
       "nomSource": "Daniela/Camila",
-      "collection": "audacieuses",
+      "collection": "nomades",
       "type": "creoles",
       "prix": 85,
       "stock": 2,
@@ -1557,8 +1557,8 @@
     },
     {
       "ref": "MG-030",
-      "slug": "patricia",
-      "nom": "Patricia",
+      "slug": "nathalie",
+      "nom": "Nathalie",
       "nomSource": "Patricia",
       "collection": "precieuses",
       "type": "pendantes",
@@ -1589,17 +1589,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/patricia/ensemble.webp"
+          "src": "assets/img/produits/nathalie/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/patricia/vue-1.webp"
+          "src": "assets/img/produits/nathalie/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "assets/img/produits/patricia/vue-2.webp"
+          "src": "assets/img/produits/nathalie/vue-2.webp"
         }
       ],
       "refListing": "BO-L036",
@@ -2361,11 +2361,11 @@
     },
     {
       "ref": "MG-047",
-      "slug": "nat",
-      "nom": "Nat",
+      "slug": "seli",
+      "nom": "Seli",
       "nomSource": "Nat W- Nathalie",
       "collection": "essentielles",
-      "type": "puces",
+      "type": "creoles",
       "prix": 30,
       "stock": 3,
       "nouveau": false,
@@ -2392,22 +2392,22 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/ivoire/nat/ensemble.webp"
+          "src": "assets/img/ivoire/seli/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/ivoire/nat/vue-1.webp"
+          "src": "assets/img/ivoire/seli/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "assets/img/ivoire/nat/vue-2.webp"
+          "src": "assets/img/ivoire/seli/vue-2.webp"
         },
         {
           "id": "vue-3",
           "label": "Vue 3",
-          "src": "assets/img/ivoire/nat/vue-3.webp"
+          "src": "assets/img/ivoire/seli/vue-3.webp"
         }
       ],
       "refListing": "BO-L057",

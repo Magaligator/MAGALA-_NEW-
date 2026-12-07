@@ -50,6 +50,8 @@ function renderPage(file, meta, ssr = {}, { base = false } = {}) {
   return html;
 }
 
+/** Pièces renommées par Magali (07/12/2026) : l'ancienne adresse renvoie vers la nouvelle (301). */
+export const PRENOMS_RENOMMES = Object.freeze({ nat: 'seli', patricia: 'nathalie' });
 function redirect(res, to, code = 301) { res.writeHead(code, { Location: to, 'Cache-Control': 'public, max-age=3600' }); res.end(); }
 function sendHtml(req, res, html, status = 200, extra = {}) {
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...extra });
@@ -111,6 +113,7 @@ export function createServer() {
         return sendHtml(req, res, renderPage('index.html', seo.metaFor({ page: 'home' }, { cat }), { collections: seo.ssrCollectionsHome(cat), modes: seo.ssrModesHome() }));
       }
       if ((m = /^\/produit\/([a-z0-9-]+)$/.exec(p))) {
+        if (PRENOMS_RENOMMES[m[1]]) return redirect(res, '/produit/' + PRENOMS_RENOMMES[m[1]]);   // anciens liens (partages, favoris, Google)
         const prod = getProduct(m[1]);
         if (!prod || !prod.actif) return notFound(req, res);
         const cat = catalogue(); const pp = publicProduct(prod);

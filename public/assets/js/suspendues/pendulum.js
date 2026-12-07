@@ -7,7 +7,7 @@ import { esc, colNom, urlCollection } from '../ui.js';
 import { reduit, clamp, vueUne, ROMAINS, pieces } from './common.js';
 
 const G = 2300;                      // « gravité » en px/s² : règle la lenteur du balancement
-const EMBLEMES = { essentielles: ['aliah', 'natacha'], eclatantes: ['camila', 'yara'], precieuses: ['patricia'], audacieuses: ['kathy', 'laura'], nomades: ['pascaline', 'reyhan'] };
+const EMBLEMES = { essentielles: ['aliah', 'natacha'], eclatantes: ['camila', 'yara'], precieuses: ['nathalie'], audacieuses: ['kathy', 'laura'], nomades: ['pascaline', 'reyhan'] };
 const FRACTIONS = [0.62, 0.95, 0.38, 0.82, 0.55];
 
 function emblem(col) {

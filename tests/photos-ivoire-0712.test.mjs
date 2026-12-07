@@ -1,5 +1,5 @@
 // Photos ivoire ajoutées le 07/12/2026 (dossiers « studio_magalai_images_ivoire ») : Kimia, Mété (dos), Camila,
-// Daniela (dorée + argentée), Eva, Jessica, Nat (dossier « Nathalie »), Soraia (rouge).
+// Daniela (dorée + argentée), Eva, Jessica, Seli (ex-« Nat », dossier « Nathalie »), Soraia (rouge).
 // Même traitement que les photos ivoire du 05/12 : fond #EFE2D8 uni, sans ombre, format 4:5 (1000 × 1250), WebP léger.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +21,7 @@ function webpSize(file) {
   throw new Error('WebP inconnu : ' + file);
 }
 
-const attendu = { kimia: 3, mete: 5, camila: 4, daniela: 7, eva: 6, jessica: 2, nat: 4, soraia: 2 };
+const attendu = { kimia: 3, mete: 5, camila: 4, daniela: 7, eva: 6, jessica: 2, seli: 4, soraia: 2 };
 for (const [slug, n] of Object.entries(attendu)) {
   test(`${slug} : ${n} photos ivoire 4:5, légères, avec texte alternatif et miniature`, () => {
     const p = source.produits.find((x) => x.slug === slug);

@@ -28,4 +28,10 @@ Source : `Photos boucles /studio_magalai_images_ivoire/<prénom - collection>`. 
 | Soraia | 2 | Version rouge (remplace la coque dorée provisoire). |
 | Lilianne, Rochelle | — | Fichiers identiques à ceux déjà en ligne depuis le 05/12 : rien à changer. |
 
-À confirmer par Magali : collection de Daniela (dossier « Nomades », listing « Audacieuses ») et d'Eva (dossier « Essentiel », listing « Audacieuses ») ; prénom affiché « Nat » ou « Nathalie » ; Camila : la description (« roses, violettes et bleues ») vient du listing, la photo montre surtout du lilas et du vert olive.
+**Décisions de Magali (07/12 après-midi)** :
+- Daniela → **Les Nomades** ; Eva reste dans **Les Audacieuses**.
+- Les créoles roses (ex-« Nat », dossier « Nathalie ») deviennent **Seli**, Les Essentiels (MG-047, type corrigé en « créoles », comme l'indiquent ses données). Photos : `ivoire/seli/`.
+- **Patricia** devient **Nathalie** (MG-030, Les Précieuses, photos `produits/nathalie/`).
+- Les anciennes adresses `/produit/nat` et `/produit/patricia` renvoient vers les nouvelles (301).
+- **Camila** : texte réécrit d'après les photos (goutte ajourée, pierres lilas, vert olive et champagne) ; couleurs du filtre : lilas, vert, or.
+- Le nom de listing (`nomSource`) reste inchangé, pour que l'import du listing retrouve les pièces. À noter : le listing contient aussi « Solange - Seli » (Solange, pièce inactive), non modifiée.
