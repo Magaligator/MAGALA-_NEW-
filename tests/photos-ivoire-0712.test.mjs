@@ -1,0 +1,59 @@
+// Photos ivoire ajoutées le 07/12/2026 (dossiers « studio_magalai_images_ivoire ») : Kimia, Mété (dos), Camila,
+// Daniela (dorée + argentée), Eva, Jessica, Nat (dossier « Nathalie »), Soraia (rouge).
+// Même traitement que les photos ivoire du 05/12 : fond #EFE2D8 uni, sans ombre, format 4:5 (1000 × 1250), WebP léger.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, statSync, existsSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const cat = JSON.parse(readFileSync(path.join(ROOT, 'public/assets/data/catalogue.json'), 'utf8'));
+const source = JSON.parse(readFileSync(path.join(ROOT, 'data/catalogue.json'), 'utf8'));
+
+/** Largeur et hauteur d'un WebP (en-têtes VP8, VP8L ou VP8X), sans dépendance. */
+function webpSize(file) {
+  const b = readFileSync(file);
+  assert.equal(b.toString('ascii', 0, 4), 'RIFF'); assert.equal(b.toString('ascii', 8, 12), 'WEBP');
+  const chunk = b.toString('ascii', 12, 16);
+  if (chunk === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (chunk === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  if (chunk === 'VP8L') { const v = b.readUInt32LE(21); return [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)]; }
+  throw new Error('WebP inconnu : ' + file);
+}
+
+const attendu = { kimia: 3, mete: 5, camila: 4, daniela: 7, eva: 6, jessica: 2, nat: 4, soraia: 2 };
+for (const [slug, n] of Object.entries(attendu)) {
+  test(`${slug} : ${n} photos ivoire 4:5, légères, avec texte alternatif et miniature`, () => {
+    const p = source.produits.find((x) => x.slug === slug);
+    assert.equal(p.images.length, n);
+    assert.equal(p.images[0].id, 'ensemble');
+    assert.equal(new Set(p.images.map((im) => im.id)).size, n, 'identifiants de vue uniques');
+    for (const im of p.images) {
+      assert.ok(im.src.startsWith(`assets/img/ivoire/${slug}/`), im.src);
+      const f = path.join(ROOT, 'public', im.src); assert.ok(existsSync(f), im.src);
+      assert.ok(statSync(f).size < 200 * 1024, `${im.src} trop lourde`);
+      assert.deepEqual(webpSize(f), [1000, 1250], `${im.src} : format 4:5 attendu`);
+      assert.ok(im.label && im.label.length > 3, 'libellé = texte alternatif');
+    }
+    const mini = path.join(ROOT, 'public', p.images[0].src.replace('ensemble.webp', 'mini.webp'));
+    assert.ok(existsSync(mini), 'miniature de carte'); assert.deepEqual(webpSize(mini), [480, 600]);
+    // le catalogue public (GitHub Pages, vente privée) reprend les mêmes photos
+    const pub = cat.produits.find((x) => x.slug === slug);
+    if (pub) assert.deepEqual(pub.images.map((im) => im.src), p.images.map((im) => im.src));
+  });
+}
+
+test('aucune photo orpheline dans les dossiers ivoire des pièces mises à jour', () => {
+  for (const slug of Object.keys(attendu)) {
+    const p = source.produits.find((x) => x.slug === slug);
+    const utilises = new Set(p.images.map((im) => path.basename(im.src))); utilises.add('mini.webp');
+    for (const f of readdirSync(path.join(ROOT, 'public/assets/img/ivoire', slug))) assert.ok(utilises.has(f), `${slug}/${f} n'est pas utilisée`);
+  }
+});
+
+test('Daniela : finitions dorée puis argentée nommées dans les textes alternatifs ; le slider « Pièces phares » garde ses photos', () => {
+  const d = source.produits.find((x) => x.slug === 'daniela');
+  assert.match(d.images[0].label, /dorée/); assert.match(d.images[4].label, /argentée/);
+  const home = readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  assert.match(home, /magalai-bijoux\/images\/BO-003-1\.webp/);
+});

@@ -392,17 +392,22 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/camila/ensemble.webp"
+          "src": "assets/img/ivoire/camila/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/camila/vue-1.webp"
+          "src": "assets/img/ivoire/camila/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "assets/img/produits/camila/vue-2.webp"
+          "src": "assets/img/ivoire/camila/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Vue 3",
+          "src": "assets/img/ivoire/camila/vue-3.webp"
         }
       ],
       "refListing": "BO-L008",
@@ -661,6 +666,11 @@
           "id": "vue-3",
           "label": "Vue 3",
           "src": "assets/img/ivoire/mete/vue-3.webp"
+        },
+        {
+          "id": "vue-4",
+          "label": "Vue 4",
+          "src": "assets/img/ivoire/mete/vue-4.webp"
         }
       ],
       "refListing": "BO-L014",
@@ -799,18 +809,38 @@
       "images": [
         {
           "id": "ensemble",
-          "label": "Vue d’ensemble",
-          "src": "magalai-bijoux/images/BO-003-1.webp"
+          "label": "Vue d'ensemble, finition dorée",
+          "src": "assets/img/ivoire/daniela/ensemble.webp"
         },
         {
           "id": "vue-1",
-          "label": "Vue 1",
-          "src": "magalai-bijoux/images/BO-003-2.webp"
+          "label": "Finition dorée, vue 2",
+          "src": "assets/img/ivoire/daniela/vue-1.webp"
         },
         {
           "id": "vue-2",
-          "label": "Vue 2",
-          "src": "magalai-bijoux/images/BO-003-3.webp"
+          "label": "Finition dorée, vue 3",
+          "src": "assets/img/ivoire/daniela/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Finition dorée, vue 4",
+          "src": "assets/img/ivoire/daniela/vue-3.webp"
+        },
+        {
+          "id": "vue-4",
+          "label": "Finition argentée, vue 1",
+          "src": "assets/img/ivoire/daniela/vue-4.webp"
+        },
+        {
+          "id": "vue-5",
+          "label": "Finition argentée, de trois quarts",
+          "src": "assets/img/ivoire/daniela/vue-5.webp"
+        },
+        {
+          "id": "vue-6",
+          "label": "Finition argentée, vue 3",
+          "src": "assets/img/ivoire/daniela/vue-6.webp"
         }
       ],
       "refListing": "BO-L018",
@@ -852,17 +882,32 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/eva/ensemble.webp"
+          "src": "assets/img/ivoire/eva/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/eva/vue-1.webp"
+          "src": "assets/img/ivoire/eva/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "assets/img/produits/eva/vue-2.webp"
+          "src": "assets/img/ivoire/eva/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Vue 3",
+          "src": "assets/img/ivoire/eva/vue-3.webp"
+        },
+        {
+          "id": "vue-4",
+          "label": "Vue 4",
+          "src": "assets/img/ivoire/eva/vue-4.webp"
+        },
+        {
+          "id": "vue-5",
+          "label": "Vue 5",
+          "src": "assets/img/ivoire/eva/vue-5.webp"
         }
       ],
       "refListing": "BO-L020",
@@ -1246,17 +1291,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/jessica/ensemble.webp"
+          "src": "assets/img/ivoire/jessica/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/jessica/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/jessica/vue-2.webp"
+          "src": "assets/img/ivoire/jessica/vue-1.webp"
         }
       ],
       "refListing": "BO-L028",
@@ -2090,7 +2130,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/soraia/ensemble.webp"
+          "src": "assets/img/ivoire/soraia/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/soraia/vue-1.webp"
         }
       ],
       "refListing": "BO-L051",
@@ -2347,7 +2392,22 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/nat/ensemble.webp"
+          "src": "assets/img/ivoire/nat/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/nat/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/ivoire/nat/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Vue 3",
+          "src": "assets/img/ivoire/nat/vue-3.webp"
         }
       ],
       "refListing": "BO-L057",

@@ -11,3 +11,21 @@ Base : dépôt GitHub Magaligator/MAGALA-_NEW- (état du 29/11, commit 1a50e0d).
 - Lilianne (CHF 75) et Rochelle (CHF 85) ajoutées (Nomades, prix provisoires). Accueil : emblème de chaque collection = photo ivoire (Lucie, Mété, Elisabeth, Laura, Rochelle), CSS .col-carte dans ambiance.css.
 - Fonds unifiés + ombres retirées sur tout le site : photos ivoire retraitées (14 modèles), visuels du slider (BO-001..003) retraités en place, CSS : fond #EFE2D8 plat et sans ombre portée derrière toutes les cartes/fiches (photos détourées incluses). Réglages par photo (Elisabeth, Rochelle, Lilianne : blanc/cauri/bois protégés).
 - BO-003 (Daniela) = même pièce que le dossier « spirales-argentees » : probablement Daniela, à confirmer.
+
+## Ajout du 7 décembre 2026 (dossier « Magalai plateforme 2026-12-07_12h59 »)
+
+Source : `Photos boucles /studio_magalai_images_ivoire/<prénom - collection>`. Même rendu qu'au 05/12 : fond #EFE2D8 uni, sans ombre, 4:5 (1000 × 1250), miniature 480 × 600. Outil réutilisable : `tools/photos_ivoire.py` (mode d'emploi en tête du fichier).
+
+| Pièce | Vues | Changement |
+|---|---|---|
+| Kimia | 3 | **Vraies photos** (pendantes noires à pois blancs, perle blanche). Les spirales multicolores attribuées à Kimia par erreur le 05/12 sont retirées. Pièce toujours inactive (prix 0). |
+| Mété | 5 | + la photo du dos (dossier Mété) en vue 4. |
+| Camila | 4 | Gouttes pavées (remplace l'étoile argentée provisoire). |
+| Daniela | 7 | 4 vues finition dorée + 3 vues finition argentée. Le slider « Pièces phares » garde ses photos BO-003. |
+| Eva | 6 | Pendantes à miroir et perles (remplace la coque dorée provisoire). |
+| Jessica | 2 | Spirales nacrées (remplace le triangle argenté provisoire). |
+| Nat | 4 | Dossier « Nathalie » : créoles roses et dorées (remplace la fleur argentée provisoire). |
+| Soraia | 2 | Version rouge (remplace la coque dorée provisoire). |
+| Lilianne, Rochelle | — | Fichiers identiques à ceux déjà en ligne depuis le 05/12 : rien à changer. |
+
+À confirmer par Magali : collection de Daniela (dossier « Nomades », listing « Audacieuses ») et d'Eva (dossier « Essentiel », listing « Audacieuses ») ; prénom affiché « Nat » ou « Nathalie » ; Camila : la description (« roses, violettes et bleues ») vient du listing, la photo montre surtout du lilas et du vert olive.
