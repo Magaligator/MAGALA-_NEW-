@@ -131,7 +131,7 @@
     <div class="wrap">
       <p class="kicker">Mise à jour toutes les 4 secondes</p>
       <h2 class="titre-l" id="t-stock">Le stock, <em>en direct</em></h2>
-      <p class="chapo">Chaque ligne est une pièce du catalogue. « Retenu » = unités mises de côté par une réservation de la vente privée (45 minutes) ; « Site » et « Vente privée » = ce que chacun peut encore proposer.</p>
+      <p class="chapo">Chaque ligne est une pièce du catalogue. « Retenu » = unités mises de côté par une réservation validée de la vente privée (jusqu’au paiement, au plus 30 minutes après « commande prête ») ; « Site » et « Vente privée » = ce que chacun peut encore proposer.</p>
       <div class="hub-barre">
         <span class="hub-etat" id="hub-etat" role="status">—</span>
         <label class="hub-check"><input type="checkbox" id="hub-mouvement"> Seulement les pièces en mouvement</label>
@@ -153,7 +153,7 @@
       <h2 class="titre-l" id="t-lien">Comment <em>ça se relie</em></h2>
       <ol class="hub-etapes">
         <li><b>1 · Une seule source</b><span>Chaque pièce n’existe qu’une fois, dans la base de la boutique. La vente privée ne copie rien : elle lit ce stock.</span></li>
-        <li><b>2 · Réserver = mettre de côté, partout</b><span>Quand une invitée réserve, l’unité est retenue 45 minutes : la boutique ne la propose plus. Si la réservation expire, elle redevient disponible.</span></li>
+        <li><b>2 · Réserver = mettre de côté, partout</b><span>Quand une invitée réserve, l’unité est retenue jusqu’au paiement, au plus 30 minutes après « commande prête » : la boutique ne la propose plus. Si la réservation expire, elle redevient disponible.</span></li>
         <li><b>3 · Payer sur place = stock réel en moins</b><span>À la caisse, le stock du site diminue, avec une trace dans le journal. À l’inverse, une commande en ligne réduit aussitôt ce que la soirée peut proposer.</span></li>
         <li><b>4 · La répétition reste isolée</b><span>La répétition générale travaille sur une copie : elle ne touche jamais au vrai stock et peut être effacée d’un clic.</span></li>
       </ol>

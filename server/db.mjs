@@ -88,7 +88,7 @@ export function listProducts({ all = false } = {}) {
 }
 export const getProduct = (slug) => rowToProduct(getDb().prepare('SELECT * FROM produits WHERE slug = ?').get(slug));
 
-/** Pièces RETENUES par les réservations actives (45 min) d'une vente privée à stock lié : pas encore payées, mais déjà plus achetables en ligne. */
+/** Pièces RETENUES par les réservations actives (jusqu'au paiement, au plus 30 min après « prête ») d'une vente privée à stock lié : pas encore payées, mais déjà plus achetables en ligne. */
 export function heldMap(d = getDb()) {
   const rows = d.prepare(`SELECT ri.sku AS sku, SUM(ri.qty) AS held FROM reservation_items ri
     JOIN reservations r ON r.id = ri.reservation_id AND r.state = 'active'

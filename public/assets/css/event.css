@@ -209,7 +209,7 @@
 .ev-btn-site:hover, .ev-btn-site:focus-visible { background: var(--bordeaux); color: #fff; }
 @media print { .ev-site, .ev-pied-site { display: none !important; } }
 
-/* ---------- règles de la vente privée (réservation 45 min, « paquet prêt » à 10 min) ---------- */
+/* ---------- règles de la vente privée (préparation ~10 min, puis 30 min pour récupérer après « commande prête ») ---------- */
 .ev-regles { margin: 1.2rem 0 .4rem; padding: 1rem 1.1rem; background: var(--or-pale, #FBF4DC); border: 1px solid var(--or-deep, #B8923A); }
 .ev-regles h3 { margin: 0 0 .5rem; font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; color: var(--or-ink, #8A6A1C); font-family: var(--f-texte); font-weight: 700; }
 .ev-regles ol { margin: 0; padding-left: 1.2rem; display: grid; gap: .45rem; font-size: .95rem; line-height: 1.5; color: var(--encre); }
