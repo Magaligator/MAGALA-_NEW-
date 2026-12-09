@@ -1320,11 +1320,6 @@
           "id": "ensemble",
           "label": "Vue d'ensemble",
           "src": "assets/img/ivoire/jessica/ensemble.webp"
-        },
-        {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/ivoire/jessica/vue-1.webp"
         }
       ],
       "refListing": "BO-L028",

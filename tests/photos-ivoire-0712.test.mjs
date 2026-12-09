@@ -22,7 +22,7 @@ function webpSize(file) {
 }
 
 // 07/12 au soir : Camila et Seli = 2 photos choisies ; Eva sans les vues 3-5 ; Daniela séparée en deux finitions ; Fifi reçoit les photos « Reyhan »
-const attendu = { kimia: 3, mete: 5, camila: 2, daniela: 4, 'daniela-argentee': 3, eva: 3, jessica: 2, seli: 2, soraia: 2, fifi: 4 };
+const attendu = { kimia: 3, mete: 5, camila: 2, daniela: 4, 'daniela-argentee': 3, eva: 3, jessica: 1, seli: 2, soraia: 2, fifi: 4 };
 for (const [slug, n] of Object.entries(attendu)) {
   test(`${slug} : ${n} photos ivoire 4:5, légères, avec texte alternatif et miniature`, () => {
     const p = source.produits.find((x) => x.slug === slug);

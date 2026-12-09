@@ -52,8 +52,9 @@ function renderFiche() {
   wrap.innerHTML = `
   <nav class="fil" aria-label="Fil d’Ariane" style="justify-content:flex-start"><a href="${urlPage('index')}">Accueil</a><span>/</span><a href="${urlPage('boutique')}">Boutique</a><span>/</span><a href="${urlCollection(p.collection)}">${esc(col?.nom || '')}</a><span>/</span>${esc(p.nom)}</nav>
   <div class="fiche">
-    <div class="fg" aria-label="Photos de ${esc(p.nom)}">
-      ${vues.length ? `<div class="fg-piste" id="fg-piste">${vues.map((v, i) => `<figure class="fg-vue${i === 0 ? ' premiere' : ''}${v.plein ? ' plein' : ''}"><button type="button" class="fg-agrandir" data-v="${i}" aria-label="Agrandir : ${esc(v.label)}"><img src="${v.src}" alt="Boucles d’oreilles ${esc(p.nom)} — ${esc(v.label)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" width="1000" height="1250"></button>${v.portee ? '<span class="fg-tag">Portée</span>' : ''}</figure>`).join('')}</div>
+    <div class="fg${vues.length > 1 ? ' avec-vignettes' : ''}" aria-label="Photos de ${esc(p.nom)}">
+      ${vues.length > 1 ? `<div class="fg-vignettes" role="tablist" aria-label="Vues de ${esc(p.nom)}">${vues.map((v, i) => `<button type="button" class="fg-vignette${v.plein ? ' plein' : ''}" role="tab" data-v="${i}" aria-selected="${i === 0}" aria-label="${esc(v.label)}"><img src="${v.src}" alt="" loading="lazy" decoding="async" width="1000" height="1250"></button>`).join('')}</div>` : ''}
+      ${vues.length ? `<div class="fg-piste" id="fg-piste">${vues.map((v, i) => `<figure class="fg-vue${i === 0 ? ' premiere actif' : ''}${v.plein ? ' plein' : ''}"><button type="button" class="fg-agrandir" data-v="${i}" aria-label="Agrandir : ${esc(v.label)}"><img src="${v.src}" alt="Boucles d’oreilles ${esc(p.nom)} — ${esc(v.label)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" width="1000" height="1250"></button>${v.portee ? '<span class="fg-tag">Portée</span>' : ''}</figure>`).join('')}</div>
       ${vues.length > 1 ? `<div class="fg-points" aria-hidden="true">${vues.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}`
       : '<div class="fg-vide">Photo à venir</div>'}
     </div>
@@ -106,8 +107,19 @@ function lightbox(i) {
   let x0 = null; box.addEventListener('pointerdown', (e) => { x0 = e.clientX; }); box.addEventListener('pointerup', (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 40) go(e.clientX < x0 ? 1 : -1); x0 = null; });
   document.addEventListener('keydown', key); document.documentElement.style.overflow = 'hidden'; document.body.append(box); draw();
 }
+// ---- ordinateur : vignettes en colonne à gauche (mosaïque) + une grande photo ; téléphone : défilement + points
+function choisir(i) {
+  cur = (i + vues.length) % vues.length;
+  $$('.fg-vue').forEach((f, k) => f.classList.toggle('actif', k === cur));
+  $$('.fg-vignette').forEach((b, k) => b.setAttribute('aria-selected', String(k === cur)));
+}
 function bindGallery() {
   $$('.fg-agrandir').forEach((b) => b.addEventListener('click', () => lightbox(Number(b.dataset.v))));
+  $$('.fg-vignette').forEach((b) => { b.addEventListener('click', () => choisir(Number(b.dataset.v))); b.addEventListener('mouseenter', () => choisir(Number(b.dataset.v))); });
+  $('.fg-vignettes')?.addEventListener('keydown', (e) => {
+    const d = ['ArrowDown', 'ArrowRight'].includes(e.key) ? 1 : ['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 0;
+    if (d) { e.preventDefault(); choisir(cur + d); $$('.fg-vignette')[cur].focus(); }
+  });
   const piste = $('#fg-piste'); const pts = $$('.fg-points i');
   if (piste && pts.length) piste.addEventListener('scroll', () => { const k = Math.round(piste.scrollLeft / piste.clientWidth); pts.forEach((x, j) => x.classList.toggle('on', j === k)); }, { passive: true });   // mobile : défilement horizontal
 }
