@@ -167,7 +167,7 @@ export const T = {
   annulerReservation: 'Libérer ma sélection',
   conserverPass: 'Conserver mon pass',
   annulerConfirm: 'Souhaitez-vous libérer votre sélection ? Les créations redeviendront disponibles pour les autres invitées.',
-  passIntrouvable: 'Nous ne retrouvons pas ce pass. Reprenez votre sélection pour en créer un nouveau.',
+  passIntrouvable: 'Nous n’arrivons pas à afficher votre pass sur ce téléphone. Si vous avez validé votre sélection, elle est bien enregistrée : présentez-vous à la caisse avec votre prénom, nous la retrouverons.',
   aucunPass: 'Vous n’avez pas encore de pass. Découvrez les créations et réservez votre sélection.',
   repriseIdentification: 'Pour vérifier la disponibilité, présentez-vous d’abord à l’entrée de la vente privée.',
   repriseAjustee: 'Certaines créations ne sont plus disponibles en quantité suffisante : votre sélection a été ajustée.',

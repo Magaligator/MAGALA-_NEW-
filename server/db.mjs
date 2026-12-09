@@ -368,6 +368,7 @@ export function markEmail(id, statut, { erreur = null, fichier = null } = {}) {
   getDb().prepare('UPDATE emails SET statut = ?, erreur = ?, fichier = COALESCE(?, fichier), sent_at = ? WHERE id = ?')
     .run(statut, erreur, fichier, statut === 'envoye' || statut === 'fichier' ? now() : null, id);
 }
+export const listMessages = (limit = 200) => getDb().prepare('SELECT id, nom, email, sujet, message, created_at FROM messages ORDER BY id DESC LIMIT ?').all(limit);
 export function addMessage(m) {
   getDb().prepare('INSERT INTO messages (nom, email, sujet, message, created_at) VALUES (?,?,?,?,?)').run(clean(m.nom, 80), clean(m.email, 120), clean(m.sujet, 120), clean(m.message, 3000), now());
 }

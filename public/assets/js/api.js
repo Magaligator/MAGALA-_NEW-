@@ -59,5 +59,9 @@ export async function demanderRetour(slug, email) {
 }
 export async function envoyerContact(data) {
   if (mode() === 'serveur') return post('contact', data);
-  return { ok: true, simule: true };
+  if (data?.sujet === 'Inscription newsletter') return { ok: true, simule: true };
+  // site sans serveur : rien ne peut être enregistré, on ouvre la messagerie avec le message déjà écrit (09/12/2026)
+  const corps = `${data.message || ''}\n\n${data.nom || ''}${data.email ? ` · ${data.email}` : ''}`;
+  location.href = `mailto:info@magalai.ch?subject=${encodeURIComponent(data.sujet || 'Message depuis magalai.ch')}&body=${encodeURIComponent(corps)}`;
+  return { ok: true, mailto: true };
 }

@@ -262,3 +262,25 @@ a.mega-t { text-decoration: none; transition: color .2s; }
 a.mega-t span { display: inline-block; transition: transform .2s; }
 a.mega-t:hover, a.mega-t:focus-visible { color: var(--bordeaux); text-decoration: underline; text-underline-offset: .35em; }
 a.mega-t:hover span, a.mega-t:focus-visible span { transform: translateX(3px); }
+
+/* 09/12/2026 : formulaire de contact en bas de page */
+.pied-contact { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 3rem; padding-bottom: 3.6rem; margin-bottom: 3.6rem; border-bottom: 1px solid rgba(241,214,130,.25); }
+.pied-contact h3 { font-family: var(--f-titre); font-weight: 300; font-size: clamp(1.9rem, 3.4vw, 2.6rem); line-height: 1.1; color: #fff; margin: 0 0 .8rem; }
+.pied-contact h3 em { color: var(--or); }
+.pied-contact .pc-intro p { margin: 0 0 1.1rem; line-height: 1.6; }
+.pied-contact .pc-lien { font-size: .74rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: var(--or); border-bottom: 1px solid rgba(241,214,130,.5); padding-bottom: .2rem; }
+.pied form.pc-form { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem 1.6rem; margin: 0; border: 0; }
+.pied .pc-champ { display: grid; gap: .3rem; }
+.pied .pc-large, .pied .pc-pied { grid-column: 1 / -1; }
+.pied .pc-champ label { font-size: .7rem; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; color: var(--or); }
+.pied .pc-form input, .pied .pc-form textarea { width: 100%; background: none; border: 0; border-bottom: 1px solid rgba(241,214,130,.5); border-radius: 0; outline: 0; padding: .55rem 0; color: #fff; font: inherit; font-size: 1rem; resize: vertical; }
+.pied .pc-form input:focus, .pied .pc-form textarea:focus { border-bottom-color: var(--or); box-shadow: 0 1px 0 var(--or); }
+.pied .pc-champ.invalide input, .pied .pc-champ.invalide textarea { border-bottom-color: #f3a6a6; }
+.pied .pc-err { font-size: .8rem; color: #f8c4c4; min-height: 1em; }
+.pied .pc-pied { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; }
+.pied form.pc-form .pc-envoyer { padding: .95rem 2.4rem; background: var(--or); color: var(--bordeaux-deep, #4a0d17); font-size: .74rem; letter-spacing: .22em; text-transform: uppercase; font-weight: 700; border: 0; cursor: pointer; transition: background .2s; }
+.pied form.pc-form .pc-envoyer:hover { background: #fff; }
+.pied form.pc-form .pc-envoyer:disabled { opacity: .6; cursor: wait; }
+.pied .pc-retour { margin: 0; font-size: .92rem; color: #fff; }
+@media (max-width: 860px) { .pied-contact { grid-template-columns: 1fr; gap: 1.6rem; padding-bottom: 2.6rem; margin-bottom: 2.6rem; } }
+@media (max-width: 560px) { .pied form.pc-form { grid-template-columns: 1fr; } .pied form.pc-form .pc-envoyer { width: 100%; } }

@@ -74,9 +74,20 @@ function header(active) {
   </div></div></header>`;
 }
 
+// 09/12/2026 : formulaire de contact en bas de page (même envoi que la page Contact : message enregistré + e-mail à info@magalai.ch)
+function contactPied() {
+  return `<section class="wrap pied-contact" aria-labelledby="pc-titre">
+    <div class="pc-intro"><h3 id="pc-titre">Une question ? <em>Écrivez-nous</em></h3><p>Une pièce, une commande, un cadeau à préparer : nous vous répondons avec plaisir.</p><a class="pc-lien" href="${urlPage('contact')}">Toutes nos coordonnées</a></div>
+    <form id="form-pied-contact" class="pc-form" novalidate>
+      <div class="pc-champ" data-pc="nom"><label for="pc-nom">Nom</label><input id="pc-nom" autocomplete="name" required><span class="pc-err"></span></div>
+      <div class="pc-champ" data-pc="mail"><label for="pc-mail">E-mail</label><input id="pc-mail" type="email" autocomplete="email" required><span class="pc-err"></span></div>
+      <div class="pc-champ pc-large" data-pc="msg"><label for="pc-msg">Votre message</label><textarea id="pc-msg" rows="3" required></textarea><span class="pc-err"></span></div>
+      <div class="pc-pied"><button class="pc-envoyer" type="submit">Envoyer</button><p class="pc-retour" id="pc-retour" role="status"></p></div>
+    </form></section>`;
+}
 function footer() {
   const c = S.state.cat.contact || {};
-  return `<footer class="pied velours"><div class="filigrane" style="top:-3%">${logoSvgFill()}</div>
+  return `<footer class="pied velours"><div class="filigrane" style="top:-3%">${logoSvgFill()}</div>${document.body.dataset.page === 'contact' ? '' : contactPied()}
   <div class="wrap pied-grille">
     <div><a class="logo" href="${urlPage('index')}" aria-label="MAGALAÏ">${logoSvg()}</a><p class="tagline">Every earring tells her story</p>
       <form id="form-news" novalidate><label class="sr-only" for="news-mail">Votre e-mail</label><input id="news-mail" type="email" placeholder="Recevoir les nouveautés" autocomplete="email" required><button type="submit">S’inscrire</button></form></div>
@@ -214,6 +225,21 @@ export async function initLayout({ active = '' } = {}) {
   S.on('cart', () => { refreshBadges(); if ($('#tiroir').classList.contains('on')) renderCart(); });
   S.on('favs', refreshBadges);
   refreshBadges(); setupSearch(); renderCart();
+  const fpc = $('#form-pied-contact');
+  if (fpc) fpc.addEventListener('submit', async (e) => {
+    e.preventDefault(); const v = (id) => $('#' + id).value.trim(); let ok = true; let premier = null;
+    for (const [k, id, test, msg] of [['nom', 'pc-nom', (x) => x, 'Votre nom, s’il vous plaît'], ['mail', 'pc-mail', (x) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x), 'E-mail invalide'], ['msg', 'pc-msg', (x) => x, 'Écrivez-nous quelques mots']]) {
+      const f = $(`[data-pc="${k}"]`); const good = !!test(v(id)); f.classList.toggle('invalide', !good); f.querySelector('.pc-err').textContent = good ? '' : msg; if (!good && !premier) premier = $('#' + id); ok &&= good;
+    }
+    if (!ok) { premier?.focus(); return; }
+    const btn = $('.pc-envoyer', fpc); btn.disabled = true;
+    try {
+      const r = await envoyerContact({ nom: v('pc-nom'), email: v('pc-mail'), sujet: 'Message depuis le bas de page', message: v('pc-msg') });
+      $('#pc-retour').textContent = r?.mailto ? 'Votre messagerie s’ouvre avec votre message : il ne reste qu’à l’envoyer.' : 'Merci, votre message est bien parti. Nous vous répondons très vite.';
+      if (!r?.mailto) fpc.reset();
+    } catch { $('#pc-retour').textContent = 'Une erreur est survenue. Écrivez-nous directement à info@magalai.ch.'; }
+    finally { btn.disabled = false; }
+  });
   $('#form-news').addEventListener('submit', async (e) => {
     e.preventDefault(); const m = $('#news-mail').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) { toast('Merci de vérifier votre e-mail.'); return; }

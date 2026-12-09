@@ -48,7 +48,7 @@ if (page === 'contact') {
       const f = $(`[data-champ="${id}"]`); const good = test(v(id)); f.classList.toggle('invalide', !good); f.querySelector('.err').textContent = good ? '' : msg; ok &&= !!good;
     }
     if (!ok) return;
-    try { await envoyerContact({ nom: v('c-nom'), email: v('c-mail'), sujet: v('c-sujet'), message: v('c-msg') }); $('#c-retour').textContent = 'Merci, votre message est bien parti. Nous vous répondons très vite.'; e.target.reset(); } catch { $('#c-retour').textContent = 'Une erreur est survenue. Écrivez-nous directement à info@magalai.ch.'; }
+    try { const r = await envoyerContact({ nom: v('c-nom'), email: v('c-mail'), sujet: v('c-sujet'), message: v('c-msg') }); $('#c-retour').textContent = r?.mailto ? 'Votre messagerie s’ouvre avec votre message : il ne reste qu’à l’envoyer.' : 'Merci, votre message est bien parti. Nous vous répondons très vite.'; if (!r?.mailto) e.target.reset(); } catch { $('#c-retour').textContent = 'Une erreur est survenue. Écrivez-nous directement à info@magalai.ch.'; }
   });
 }
 if (page === 'occasions') {

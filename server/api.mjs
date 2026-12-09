@@ -175,7 +175,7 @@ async function handleAdmin(req, res, url, route) {
     const commandes = db.listOrders(300);
     return json(res, 200, {
       produits: produits.map((p) => ({ ...p, nomSvg: nomSvg(p.nom) })), collections: db.getCollections(), commandes, galerie: db.listGalerie({ all: true }),
-      alertes: db.listAlerts(), emails: db.listEmails(200), mouvements: db.listMovements(100), ventePrivee: (() => { try { return parcoursVente(); } catch { return null; } })(),
+      alertes: db.listAlerts(), messages: db.listMessages(200), emails: db.listEmails(200), mouvements: db.listMovements(100), ventePrivee: (() => { try { return parcoursVente(); } catch { return null; } })(),
       config: { ownerEmail: config.ownerEmail, mailMode: config.mailMode, smtp: !!config.smtp.host, paiement: config.paymentMode, livraison: SHOP.livraison },
     });
   }
