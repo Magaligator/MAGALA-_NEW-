@@ -16,7 +16,15 @@ services:
         value: "24"
       - key: NODE_ENV
         value: production
-      - key: DEMO_PASSWORD        # choisi par Magali à la création (10 caractères minimum) ; jamais écrit dans le code
+      - key: MDP_MAGALI           # mots de passe de l'équipe, saisis par Magali dans Render ; jamais écrits dans le code (dépôt public)
+        sync: false
+      - key: MDP_CLAIRE
+        sync: false
+      - key: MDP_NOLANN
+        sync: false
+      - key: MDP_DIEGO
+        sync: false
+      - key: DEMO_PASSWORD        # facultatif : repli pour un compte sans MDP_* (10 caractères minimum)
         sync: false
       - key: SESSION_SECRET
         generateValue: true

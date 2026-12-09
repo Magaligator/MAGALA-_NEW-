@@ -6,7 +6,10 @@
 export const SLUG = 'lancement-2026';
 // Équipe du 11/12/2026 (organisation du 07/12/2026). Thimothée et son ami (service), Oscar (photographe) et Fabrice (DJ) n'ont AUCUN compte :
 // ils n'ont accès à aucune donnée commerciale.
-export const COMPTES = [['magali', 'Magali', ['administration', 'vente']], ['claire', 'Claire', ['vente']], ['nolann', 'Nolann', ['caisse']], ['diego', 'Diego', ['preparation']]];
+// Accès (décision du 09/12/2026) : Préparation + Vente pour toute l'équipe ; Caisse : Nolann, Claire et Magali ; Administration et Live : Magali seule.
+export const COMPTES = [['magali', 'Magali', ['administration', 'vente', 'caisse', 'preparation']], ['claire', 'Claire', ['vente', 'preparation', 'caisse']], ['nolann', 'Nolann', ['caisse', 'preparation', 'vente']], ['diego', 'Diego', ['preparation', 'vente']]];
+/** Mot de passe d'un compte : variable MDP_<IDENTIFIANT> (Render, ou fichier .env sur le Mac — jamais dans le code ni sur GitHub), sinon la valeur de repli */
+export const mdpDe = (u, repli) => process.env[`MDP_${u.toUpperCase()}`] || repli;
 
 /** @param {{ B: string, motDePasse: (identifiant: string) => string }} o */
 export async function preparerSoiree({ B, motDePasse }) {

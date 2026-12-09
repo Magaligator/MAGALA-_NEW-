@@ -147,3 +147,39 @@ export function guestsCsv() {
   return D.toCsv([['Prénom', 'Nom', 'E-mail déclaré', 'Identifiée le', 'Dernière activité', 'Statut', 'Commandes', 'Payé (CHF)'],
     ...s.guests.map((g) => [g.firstName, g.lastName, full.get(g.id) || '', iso(g.identifiedAt), iso(g.lastActivityAt), g.status, g.orders.map((o) => o.ref).join(' '), (g.paidCents / 100).toFixed(2)])]);
 }
+
+/** Parcours de vente de la soirée en cours (09/12/2026) — vue d'ensemble pour les deux administrations (/admin et /event/admin) :
+ *  1. personnes identifiées (infos personnelles seulement) · 2. au moins une sélection (et depuis combien de temps)
+ *  3. paniers validés · 4. commandes en attente de paiement / payées, et par qui (cliente, moyen, personne qui a encaissé).
+ *  Lecture seule ; les e-mails et téléphones ne sont jamais renvoyés ici. */
+export function parcoursVente() {
+  return D.tx((d) => {
+    const t = D.nowMs(); D.expireInTx(d, t);
+    const ev = D.currentEvent(d); if (!ev) return null;
+    const sessions = d.prepare('SELECT id, first_name, last_name, identified_at FROM event_sessions WHERE event_id = ?').all(ev.id);
+    const nomS = new Map(sessions.map((s) => [s.id, `${s.first_name} ${s.last_name}`.trim()]));
+    const sel = d.prepare(`SELECT c.session_id, MIN(ci.added_at) AS depuis, MAX(ci.updated_at) AS maj, SUM(ci.qty) AS pieces
+      FROM event_cart_items ci JOIN event_carts c ON c.id = ci.cart_id WHERE c.event_id = ? AND c.status = 'active' GROUP BY c.session_id`).all(ev.id);
+    const resv = d.prepare('SELECT * FROM reservations WHERE event_id = ? ORDER BY id DESC').all(ev.id);
+    const pay = new Map(d.prepare("SELECT p.reservation_id, p.method, p.operator_name, p.confirmed_at FROM payments p JOIN reservations r ON r.id = p.reservation_id WHERE r.event_id = ? AND p.status = 'paid'").all(ev.id).map((p) => [p.reservation_id, p]));
+    const nomR = (r) => `${r.first_name} ${r.last_name || ''}`.trim();
+    // une personne « a fait une sélection » si elle a un panier en cours OU a déjà validé un panier
+    const avecSelection = new Set([...sel.map((s) => s.session_id), ...resv.filter((r) => r.session_id).map((r) => r.session_id)]);
+    const ouvertes = sel.filter((s) => s.pieces > 0).map((s) => ({ nom: nomS.get(s.session_id) || '—', pieces: s.pieces, depuisMs: t - s.depuis, inactifMs: t - s.maj })).sort((a, b) => b.depuisMs - a.depuisMs);
+    const valides = resv.filter((r) => r.state !== 'cancelled' || r.pay_state === 'paid');
+    const st = resv.map((r) => [r, orderStatus(r)]);
+    const attente = st.filter(([, s]) => ACTIVE_UNPAID.has(s)).map(([r, s]) => ({ ref: r.ref, nom: nomR(r), totalCents: r.total_cents, statut: s, depuisMs: t - r.created_at, vendeuse: r.seller_name || null }));
+    const payees = resv.filter((r) => r.pay_state === 'paid').map((r) => { const p = pay.get(r.id); return { ref: r.ref, nom: nomR(r), totalCents: r.total_cents, methode: p?.method || null, encaissePar: p?.operator_name || null, at: p?.confirmed_at || r.paid_at || null, remise: r.handover_state === 'handed_over', vendeuse: r.seller_name || null }; });
+    const moy = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length / 60000) : null);
+    return {
+      serverNow: t, evenement: { nom: ev.name, slug: ev.slug, statut: ev.status, mode: ev.mode },
+      identifiees: sessions.length,
+      sansSelection: sessions.filter((s) => !avecSelection.has(s.id)).length,
+      avecSelection: avecSelection.size,
+      selectionsEnCours: ouvertes, selectionDureeMoyenneMin: moy(ouvertes.map((o) => o.depuisMs)),
+      paniersValides: valides.length, annulees: resv.filter((r) => r.state === 'cancelled' && r.pay_state !== 'paid').length, expirees: st.filter(([, s]) => s === 'expiree').length,
+      attente, attenteCents: attente.reduce((a, x) => a + x.totalCents, 0),
+      payees, payeesCents: payees.reduce((a, x) => a + x.totalCents, 0),
+    };
+  });
+}

@@ -348,7 +348,9 @@ export function createReservation(input) {
     if (requireContact || email) { if (!EMAIL_RE.test(email)) throw new EventError('invalid_email', 'E-mail invalide', { status: 422 }); }
     if (requireContact || phone) { if (phone.replace(/\D/g, '').length < 9) throw new EventError('invalid_phone', 'Téléphone requis', { status: 422 }); }
     const notifyPref = NOTIFY_PREFS.includes(input.notifyPref) ? input.notifyPref : 'email';
-    const whatsapp = notifyPref === 'whatsapp' ? cleanTxt(input.sameNumber === false ? input.whatsapp : phone, 30) : '';
+    // numéro WhatsApp : demandé à toutes les clientes (09/12/2026) — gardé aussi quand elle choisit l'e-mail ; obligatoire si elle choisit WhatsApp
+    const waBrut = cleanTxt(input.sameNumber === false ? input.whatsapp : phone, 30);
+    const whatsapp = notifyPref === 'whatsapp' || waBrut.replace(/\D/g, '').length >= 9 ? waBrut : '';
     if (notifyPref === 'whatsapp' && whatsapp.replace(/\D/g, '').length < 9) throw new EventError('invalid_whatsapp', 'Numéro WhatsApp requis', { status: 422 });
     let cart = null; let source = input.items;
     if (s) {

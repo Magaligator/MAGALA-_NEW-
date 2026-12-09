@@ -1,6 +1,6 @@
 // /event/boutique — le catalogue de la vente privée (après la porte d'entrée) : recherche par prénom, disponibilité en direct, coups de cœur enregistrés par le serveur
 import { asset } from '../api.js';
-import { catalog, sel, onChange, loadGuest, renderHeader, watchOnline, toast, nomHtml, esc, $, norm, lev } from './common.js';
+import { catalog, sel, onChange, loadGuest, renderHeader, watchOnline, toast, nomHtml, esc, $, norm, lev, etapesHtml, sansSaut } from './common.js';
 import { T, chf, quand } from './textes.js';
 
 let DATA = { products: [], collections: [], event: null };
@@ -41,8 +41,8 @@ function search() {
 function renderIntro() {
   const e = DATA.event || {}; let msg = '';
   if (phase() === 'before') msg = T.pasCommence(quand(e.startsAt)); else if (phase() === 'closed') msg = T.terminee; else if (['draft', 'none'].includes(phase())) msg = T.pasOuverte;
-  $('#intro').innerHTML = `<h1 class="ev-titre titre">${T.introTitre}</h1><p class="chapo">${T.introTexte}</p>${msg ? `<p class="ev-etat" role="status">${esc(msg)}</p>` : ''}
-    <section class="ev-regles" aria-label="${T.reglesTitre}"><h3>${T.reglesTitre}</h3><ol>${T.regles(e.prepMinutes || 10, e.pickupMinutes || 30).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>`;
+  $('#intro').innerHTML = `<h1 class="ev-titre titre">${T.introTitre}</h1>${msg ? `<p class="ev-etat" role="status">${esc(msg)}</p>` : ''}
+    ${etapesHtml({ prep: e.prepMinutes || 10, retrait: e.pickupMinutes || 30 })}`;
 }
 function renderPuces() {
   const cols = DATA.collections.filter((c) => DATA.products.some((p) => p.collection === c.id));
@@ -79,12 +79,12 @@ function renderBar() {
   bar.hidden = false;
   bar.innerHTML = `<div class="ev-barre-in"><div class="tot"><b>${chf(total)}</b><span>${T.creations(n)}</span></div><a class="ev-btn" href="/event/selection">${T.voirSelection}</a><small class="ev-barre-note">${T.notePermanente}</small></div>`;
 }
-function renderAll() { renderHeader({ event: DATA.event }); renderIntro(); renderPuces(); renderList(); renderBar(); }
+function renderAll() { sansSaut(() => { renderHeader({ event: DATA.event }); renderIntro(); renderPuces(); renderList(); renderBar(); }); }
 
 // ------------------------------------------------------------------ actions
 function updateCard(sku) {
   const p = DATA.products.find((x) => x.sku === sku); const el = grille.querySelector(`[data-sku="${CSS.escape(sku)}"]`);
-  if (p && el) { const had = document.activeElement?.dataset; const key = had?.plus ? 'plus' : had?.moins ? 'moins' : had?.add ? 'add' : null; el.outerHTML = cardHtml(p); if (key) { const n = grille.querySelector(`[data-sku="${CSS.escape(sku)}"]`); (n?.querySelector(`[data-${key === 'moins' ? 'moins' : key}]`) || n?.querySelector('[data-plus]'))?.focus(); } }
+  if (p && el) { const had = document.activeElement?.dataset; const key = had?.plus ? 'plus' : had?.moins ? 'moins' : had?.add ? 'add' : null; el.outerHTML = cardHtml(p); if (key) { const n = grille.querySelector(`[data-sku="${CSS.escape(sku)}"]`); (n?.querySelector(`[data-${key === 'moins' ? 'moins' : key}]`) || n?.querySelector('[data-plus]'))?.focus({ preventScroll: true }); } }
   renderBar();
 }
 grille.addEventListener('click', (e) => {

@@ -1,7 +1,7 @@
 // /event/pass — « Votre pass personnel » : QR individuel, numéro de commande, état en direct (préparation, prête, paiement, remise).
 // Aucune échéance tant que la commande n'est pas prête ; ensuite compte à rebours (heure du serveur) jusqu'à l'échéance réelle.
 import { asset } from '../api.js';
-import { api, ApiError, syncClock, serverNow, mmss, sel, passes, renderHeader, watchOnline, qrSvgMarkup, passUrl, esc, $, nom } from './common.js';
+import { api, ApiError, syncClock, serverNow, mmss, sel, passes, renderHeader, watchOnline, qrSvgMarkup, passUrl, esc, $, nom, etapesHtml, sansSaut } from './common.js';
 import { T, chf, heure } from './textes.js';
 
 const root = $('#contenu');
@@ -14,7 +14,7 @@ function findToken() {
   return passes.current()?.token || null;
 }
 
-let busy = false; const svgCache = new Map();   // dessins Brown Sugar des prénoms : demandés une seule fois (les interrogations suivantes restent légères)
+let sigPass = ''; let busy = false; const svgCache = new Map();   // dessins Brown Sugar des prénoms : demandés une seule fois (les interrogations suivantes restent légères)
 async function refresh() {
   if (!token || busy) return;
   busy = true;
@@ -23,7 +23,8 @@ async function refresh() {
     pass = r.pass; syncClock(pass.serverNow); erreur = '';
     for (const i of pass.items) { if (i.nomSvg) svgCache.set(i.name, i.nomSvg); else i.nomSvg = svgCache.get(i.name) || null; }
     if (pass.firstName && !passes.list().find((p) => p.token === token)?.firstName) passes.add(token, pass.firstName);
-    draw();
+    const sig = JSON.stringify({ ...pass, serverNow: 0 });   // rien n'a changé : on ne redessine pas (la lecture n'est jamais interrompue)
+    if (sig !== sigPass) { sigPass = sig; draw(); }
   } catch (e) {
     if (e instanceof ApiError && e.code === 'unknown_pass') { passes.drop(token); const nxt = passes.current(); busy = false; if (nxt) { token = nxt.token; return refresh(); } token = null; pass = null; erreur = T.passIntrouvable; draw(); }
     else if (e instanceof ApiError && e.code === 'rate_limited') { /* on réessaiera au prochain cycle */ }
@@ -68,7 +69,8 @@ function etatPrincipal(p) {
 }
 const actif = (p) => ACTIFS.includes(p.display);
 
-function draw() {
+function draw() { sansSaut(dessiner); }
+function dessiner() {
   renderHeader({ event: pass?.event, active: 'pass' });
   if (!token || !pass) {
     root.innerHTML = `<div class="ev-vide"><span class="italique">${esc(erreur || T.aucunPass)}</span><a class="ev-btn" href="/event/boutique" style="max-width:320px;margin:0 auto">${T.decouvrirCreations}</a></div>`; return;
@@ -88,7 +90,7 @@ function draw() {
       <section class="ev-detail" aria-label="${T.detailCreations}"><h2>${T.detailCreations}</h2><ul>${p.items.map((i) => `<li><span>${nom({ nom: i.name, nomSvg: i.nomSvg }, '1.25rem')}<small>${i.qty} × ${chf(i.unitCents)}</small></span><b>${chf(i.unitCents * i.qty)}</b></li>`).join('')}</ul>
         <div class="ev-total"><span>${T.total}</span><b>${chf(p.totalCents)}</b></div>
         ${p.paid ? `<p class="ev-aide" style="margin:0">${T.moyenTitre} : ${T.moyens[p.paid.method] || ''}</p>` : ''}</section>
-      ${impaye ? `<section class="ev-regles" aria-label="${T.reglesTitre}"><h3>${T.reglesTitre}</h3><ol>${T.regles(p.prepMinutes || 10, p.pickupMinutes || 30).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>` : ''}
+      ${impaye ? etapesHtml({ prep: p.prepMinutes || 10, retrait: p.pickupMinutes || 30, compact: true }) : ''}
       ${impaye ? `<p class="ev-note discrete" style="margin:0">${T.pasUnRecu}</p>` : ''}
       ${['expired', 'cancelled'].includes(p.display) ? `<button type="button" class="ev-btn" id="verifier">${T.verifier}</button>` : ''}
       ${erreur ? `<p class="ev-alerte" role="alert">${esc(erreur)}</p>` : ''}

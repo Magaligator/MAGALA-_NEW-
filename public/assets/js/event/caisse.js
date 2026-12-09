@@ -47,6 +47,13 @@ function factureHtml(r) {
   if (!['paid', 'refunded'].includes(r.payState)) return '';
   return `<p class="st-facture-lien"><a class="st-btn contour petit" href="/event/api/staff/invoice.pdf?id=${r.id}" target="_blank" rel="noopener">Voir la facture PDF${r.invoiceNo ? ` ${esc(r.invoiceNo)}` : ''}</a></p>`;
 }
+/** Reçu par WhatsApp (09/12/2026) : quand la cliente l'a choisi à la fin de son parcours. WhatsApp s'ouvre avec le message et le lien de la facture déjà écrits. */
+function recuWhatsappHtml(r) {
+  if (r.notifyPref !== 'whatsapp' || r.payState !== 'paid') return '';
+  return `<div class="st-bandeau or" style="display:grid;gap:.5rem"><span>La cliente a choisi de recevoir son reçu <b>sur WhatsApp</b>.</span>
+    <button type="button" class="st-btn ok plein st-wa" data-act="recu-wa" ${working ? 'disabled' : ''}>Envoyer le reçu sur WhatsApp</button>
+    <small>WhatsApp s’ouvre avec le message et le lien de la facture déjà écrits : il reste à toucher « Envoyer ».</small></div>`;
+}
 function etat(l, v, cls = '') { return `<div class="st-etat ${cls}"><small>${l}</small><b>${esc(v)}</b></div>`; }
 function detailHtml() {
   const r = R; const expiree = r.state === 'expired' || r.state === 'cancelled';
@@ -65,7 +72,7 @@ function detailHtml() {
       ${r.email ? '' : '<div class="st-bandeau rouge">Aucune adresse e-mail pour cette commande : impossible d’envoyer la facture. Demandez-la à la cliente.</div>'}
       <p class="st-aide" style="margin:.5rem 0 0">Une confirmation de commande part aussi à ${esc(CONFIRM_A)}.</p>`;
   } else if (r.payState === 'paid') {
-    corps = `${payBlock(r)}<div class="st-bandeau vert">Facture ${esc(r.invoiceNo || '')} envoyée à ${esc(r.email)} à ${heure(r.invoiceSentAt)} ; confirmation envoyée à ${esc(CONFIRM_A)}. <button type="button" class="st-lien" data-act="invoice-resend">Renvoyer</button></div>${r.prepState === 'ready'
+    corps = `${payBlock(r)}<div class="st-bandeau vert">Facture ${esc(r.invoiceNo || '')} envoyée à ${esc(r.email)} à ${heure(r.invoiceSentAt)} ; confirmation envoyée à ${esc(CONFIRM_A)}. <button type="button" class="st-lien" data-act="invoice-resend">Renvoyer</button></div>${recuWhatsappHtml(r)}${r.prepState === 'ready'
       ? `<div class="st-lieu">Commande prête</div><div class="st-bandeau or">Retirer l’étiquette (prénom + référence) avant la remise.</div>
          <button type="button" class="st-btn ok gros plein" data-act="handover" ${working ? 'disabled' : ''}>Confirmer la remise</button>`
       : `<div class="st-bandeau or">Paiement enregistré — le paquet n’est pas encore prêt (${esc(ETAT_PREP[r.prepState])}). Remise impossible tant qu’il n’est pas prêt.</div><button type="button" class="st-btn contour plein" data-act="refresh">Actualiser</button>`}`;
@@ -166,6 +173,12 @@ root.addEventListener('click', async (e) => {
   else if (a === 'extend') { const reason = ($('#motif')?.value || '').trim(); await run(() => post('staff/extend', { id: R.id, reason }), 'Prolongation accordée (journalisée) ; la cliente est prévenue de la nouvelle heure.'); }
   else if (NOTIF_ACTS.includes(a)) { let m = ''; await run(async () => { m = await notifAction(a, R.id); return post('staff/reservation', { id: R.id }); }); if (m && !message) { succes = m; render(); } }
   else if (a === 'handover') await run(() => post('staff/handover', { id: R.id }), 'Remise confirmée. Merci !');
+  else if (a === 'recu-wa') {
+    const w = window.open('', '_blank');   // ouvert pendant le geste (sinon le navigateur bloque la fenêtre)
+    try { const x = await post('staff/invoice/whatsapp', { id: R.id }); if (w) w.location.href = x.link; else location.href = x.link; succes = `Reçu ${x.number} prêt dans WhatsApp : touchez « Envoyer ».`; }
+    catch (err) { w?.close(); if (handle401(err)) return; message = err.message; }
+    render();
+  }
   else if (a === 'fail') { if (!R) return; await run(() => post('staff/cashin/fail', { id: R.id, reason: 'paiement refusé / non abouti' }), 'Encaissement annulé : la réservation est revenue à l’état « non payée » si elle est encore valide.'); }
   else if (a === 'invoice' || a === 'invoice-resend') { const r = await run(() => post('staff/invoice/send', { id: R.id, resend: a === 'invoice-resend' }), 'Facture envoyée au client et confirmation envoyée à ' + CONFIRM_A + '.'); if (r?.mailMode === 'outbox') succes += ' (la boîte e-mail n’est pas encore activée : les messages sont rangés dans outbox/ et dans l’administration)'; render(); }
   else if (a === 'confirm') {
@@ -189,7 +202,7 @@ root.addEventListener('submit', async (e) => {
 });
 
 (async () => {
-  await boot({ roles: ['caisse', 'vente'], titre: 'Caisse', active: 'caisse' });
+  await boot({ roles: ['caisse'], titre: 'Caisse', active: 'caisse' });
   watchHors('Hors ligne — n’enregistrez aucun paiement tant que la connexion n’est pas revenue. En cas de coupure prolongée : procédure de secours (papier).');
   connectLive({ onRefresh: async (s) => {
     if (s.kind === 'scan' && s.id != null && !verrou() && !working && !(R && R.id === s.id)) {   // un QR de commande vient d’être scanné (téléphone) : la commande s’ouvre ici, sans rien toucher

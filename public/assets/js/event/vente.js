@@ -15,6 +15,9 @@ let mesCommandes = []; const dejaPretes = new Set(); let alertes = [];
 let form = { phone: '', notifyPref: 'email', whatsapp: '', sameNumber: true };
 const keys = new Map();
 const caisseUrl = (ref) => `/event/staff/caisse?o=${encodeURIComponent(ref)}`;
+// encaisser = rôle « caisse » (Nolann, Claire, Magali — 09/12/2026) ; sinon on indique simplement d'envoyer la cliente à la caisse
+const peutEncaisser = () => !!ME && (ME.roles.includes('caisse') || ME.roles.includes('administration'));
+const aLaCaisse = '<span class="st-chip or">À régler à la caisse</span>';
 const ETAT_CMD = (r) => (r.handoverState === 'handed_over' ? 'Remise' : r.payState === 'paid' ? 'Payée' : r.state === 'expired' ? 'Expirée' : r.state === 'cancelled' ? 'Annulée'
   : r.payState === 'in_progress' ? 'À la caisse' : r.unpackAt ? 'Délai passé — à régler vite' : ETAT_PREP[r.prepState] || '');
 
@@ -33,13 +36,13 @@ function accueilHtml() {
     <section class="st-section"><h3 style="font-size:1.2rem">Mes commandes (${mesCommandes.length})</h3>${mesCommandes.length ? `<div class="st-liste">${mesCommandes.map(ligneCommande).join('')}</div>` : '<p class="st-vide" style="padding:.8rem">Aucune commande validée avec vous pour l’instant.</p>'}</section>`;
 }
 function alertesHtml() {
-  return alertes.map((a) => `<div class="st-bandeau vert vt-alerte" role="alert"><b>Commande ${esc(a.ref)} de ${esc(a.firstName)} prête !</b> <a class="st-btn ok petit" href="${caisseUrl(a.ref)}">Encaisser</a> <button type="button" class="st-lien" data-vu="${a.id}">OK</button></div>`).join('');
+  return alertes.map((a) => `<div class="st-bandeau vert vt-alerte" role="alert"><b>Commande ${esc(a.ref)} de ${esc(a.firstName)} prête !</b> ${peutEncaisser() ? `<a class="st-btn ok petit" href="${caisseUrl(a.ref)}">Encaisser</a>` : aLaCaisse} <button type="button" class="st-lien" data-vu="${a.id}">OK</button></div>`).join('');
 }
 function ligneCommande(r) {
   const pret = r.prepState === 'ready' && r.payState !== 'paid' && r.state === 'active';
   const temps = r.expiresAt && r.state === 'active' && r.payState !== 'paid' ? ` · <span data-expire-v="${r.expiresAt}">${mmss(r.expiresAt - serverNow())}</span>` : '';
   return `<div class="st-resultat vt-cmd${pret ? ' pret' : ''}${r.unpackAt && r.state === 'active' ? ' urgent' : ''}"><button type="button" class="vt-ouvrir" data-client-cmd="${esc(r.ref)}"><b>${esc(r.firstName)} ${esc(r.lastName || '')}</b><small>${esc(r.ref)} · ${chf(r.totalCents)} · ${esc(ETAT_CMD(r))}${temps}</small></button>
-    ${r.state === 'active' && r.payState !== 'paid' ? `<a class="st-btn ${pret || r.unpackAt ? 'ok' : 'contour'} petit" href="${caisseUrl(r.ref)}">${r.unpackAt ? 'Payer maintenant' : 'Encaisser'}</a>` : r.payState === 'paid' && r.handoverState !== 'handed_over' ? `<a class="st-btn contour petit" href="${caisseUrl(r.ref)}">Remettre</a>` : ''}</div>`;
+    ${!peutEncaisser() ? (r.state === 'active' && r.payState !== 'paid' && (pret || r.unpackAt) ? aLaCaisse : '') : r.state === 'active' && r.payState !== 'paid' ? `<a class="st-btn ${pret || r.unpackAt ? 'ok' : 'contour'} petit" href="${caisseUrl(r.ref)}">${r.unpackAt ? 'Payer maintenant' : 'Encaisser'}</a>` : r.payState === 'paid' && r.handoverState !== 'handed_over' ? `<a class="st-btn contour petit" href="${caisseUrl(r.ref)}">Remettre</a>` : ''}</div>`;
 }
 function resultatsHtml() {
   if (!resultats.length) return '<p class="st-vide" style="padding:1rem">Aucune cliente ne correspond. Vous pouvez la saisir ci-dessous.</p>';

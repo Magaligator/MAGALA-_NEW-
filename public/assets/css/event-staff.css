@@ -237,3 +237,14 @@ body.st { overflow-y: auto; background: #F3EFE8; color: var(--encre); font-size:
 .vt-photo { position: relative; overflow: hidden; aspect-ratio: 4 / 5; background: #EFE2D8; display: grid; place-items: center; color: #7a6b6b; font-size: .8rem; } .vt-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .vt-alerte { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
 @media (max-width: 560px) { .vt-lignes li { grid-template-columns: 44px 1fr auto; } .vt-vig { width: 44px; height: 54px; } .vt-pas button { width: 40px; } .vt-pas output { min-width: 1.6rem; } .vt-filtres { grid-template-columns: 1fr; } .vt-grille { grid-template-columns: repeat(2, 1fr); } .vt-cmd { flex-wrap: wrap; } }
+
+/* 09/12/2026 : « Commande prête » seulement après avoir ouvert la commande */
+.pr-a-ouvrir { flex-direction: column; gap: .1rem; line-height: 1.15; }
+.pr-a-ouvrir small { font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: none; opacity: .8; }
+.st-btn[data-act="ready"]:disabled { opacity: .45; cursor: not-allowed; }
+
+/* 09/12/2026 : parcours de vente (administration de la soirée) */
+.pc-entonnoir { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.pc-colonnes { display: grid; gap: 1.2rem; margin-top: 1rem; }
+.pc-colonnes h4 { margin: 0 0 .5rem; font-family: var(--f-texte); font-size: .78rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--bordeaux); }
+@media (min-width: 1500px) { .pc-colonnes { grid-template-columns: 1fr 1fr; } .pc-colonnes > div:last-child { grid-column: 1 / -1; } }

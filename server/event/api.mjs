@@ -216,12 +216,12 @@ export async function handleEventApi(req, res, url) {
       res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }); return res.end(qrSvg(`${origin}/event/staff/caisse?o=${encodeURIComponent(r.ref)}`));
     }
     if (route === 'GET staff/invoice') { guard(req, ['caisse', 'preparation', 'administration', 'vente']); const inv = N.invoiceFor(url.searchParams.get('id')); return json(res, 200, { invoice: { number: inv.number, ref: inv.ref, totalCents: inv.totalCents, methode: inv.methode, client: inv.client, html: inv.html, text: inv.text } }); }
-    if (route === 'POST staff/invoice/send') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: N.sendInvoice(Number(b.id), u, { resend: !!b.resend }), mailMode: config.mailMode }); }
+    if (route === 'POST staff/invoice/send') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: N.sendInvoice(Number(b.id), u, { resend: !!b.resend }), mailMode: config.mailMode }); }
     if (route === 'GET staff/invoice.pdf') { guard(req, ['caisse', 'administration', 'vente']); return pdfOut(res, N.invoicePdfOf(Number(url.searchParams.get('id'))), `Facture-${url.searchParams.get('id')}.pdf`); }
     if (route === 'POST staff/search') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { results: D.searchReservations(b.q, u) }); }
-    if (route === 'POST staff/cashin/start') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.startCashin(Number(b.id), u) }); }
+    if (route === 'POST staff/cashin/start') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.startCashin(Number(b.id), u) }); }
     if (route === 'POST staff/cashin/confirm') {
-      const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req);
+      const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req);
       const r = D.confirmPayment({ id: Number(b.id), method: b.method, amountCents: b.amountCents, reference: b.reference, idemKey: b.idemKey }, u);
       if (!r.replay && D.currentEvent()?.mode === 'live') for (const sku of r.soldOut) {   // « plus en stock » : e-mail à la boutique si plus rien nulle part
         const p = getDb().prepare('SELECT * FROM produits WHERE ref = ?').get(sku); if (p && p.stock === 0) mail.send(mail.templates.stockEpuise(rowToProduct(p), { enAttente: 0 }));
@@ -234,8 +234,9 @@ export async function handleEventApi(req, res, url) {
       }
       return json(res, 200, { reservation, replay: r.replay, soldOut: r.soldOut, invoice });
     }
-    if (route === 'POST staff/cashin/fail') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.failPayment(Number(b.id), b.reason, u) }); }
-    if (route === 'POST staff/handover') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.handover(Number(b.id), u) }); }
+    if (route === 'POST staff/cashin/fail') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.failPayment(Number(b.id), b.reason, u) }); }
+    if (route === 'POST staff/invoice/whatsapp') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, N.invoiceWhatsapp(Number(b.id), u)); }
+    if (route === 'POST staff/handover') { const u = guard(req, ['caisse'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.handover(Number(b.id), u) }); }
     if (route === 'POST staff/extend') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.extend(Number(b.id), u, b.reason) }); }
 
     // ---------------------------------------------------------------- MAGALAÏ Live (fondatrice : rôle « administration » uniquement, lecture seule)
@@ -256,7 +257,7 @@ async function handleAdmin(req, res, url, route, sub) {
   const write = req.method !== 'GET'; const u = guard(req, [], { write });   // hasRole(user) sans rôle requis → administration seulement
   A.requireRole(u, 'administration');
   const ev = D.currentEvent();
-  if (route === 'GET admin/overview') return jsonZ(req, res, 200, { ...D.overview(), user: A.publicUser(u), qrPublicUrl: process.env.EVENT_PUBLIC_URL || null });
+  if (route === 'GET admin/overview') return jsonZ(req, res, 200, { ...D.overview(), parcours: L.parcoursVente(), user: A.publicUser(u), qrPublicUrl: process.env.EVENT_PUBLIC_URL || null });
   if (route === 'GET admin/invoices') return json(res, 200, { invoices: N.listInvoices() });
   if (route === 'POST admin/invoice/resend') { const b = await readJson(req); return json(res, 200, { reservation: N.sendInvoice(Number(b.id), u, { resend: true }), mailMode: config.mailMode }); }
   if (route === 'POST admin/invoice/whatsapp') { const b = await readJson(req); return json(res, 200, N.invoiceWhatsapp(Number(b.id), u)); }

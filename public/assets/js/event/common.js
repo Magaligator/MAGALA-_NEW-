@@ -155,6 +155,17 @@ const fmtJourCourt = new Intl.DateTimeFormat('fr-CH', { weekday: 'long', day: 'n
 const jourCourt = (ms) => fmtJourCourt.format(new Date(ms));
 const mesurerEntete = () => { const h = $('#entete'); if (h) document.documentElement.style.setProperty('--ev-hd', h.offsetHeight + 'px'); };
 addEventListener('resize', mesurerEntete);
+const ICONES_ETAPES = ['heart', 'check', 'gift', 'bag', 'clock'];
+/** Infographie « Comment réserver vos bijoux ? » : 5 étapes, frise verticale sur téléphone, en ligne sur grand écran */
+export function etapesHtml({ prep = 10, retrait = 30, titre = true, compact = false } = {}) {
+  return `<section class="ev-resa${compact ? ' compact' : ''}" aria-label="${T.etapesTitre}">${titre ? `<h2 class="ev-resa-titre">${T.etapesTitre}</h2>` : ''}
+    <ol>${T.etapes(prep, retrait).map(([t, x], i) => `<li><span class="ev-resa-n" aria-hidden="true"><i>${i + 1}</i>${icon(ICONES_ETAPES[i])}</span><span class="ev-resa-txt"><b>${esc(t)}</b><span>${esc(x)}</span></span></li>`).join('')}</ol></section>`;
+}
+/** Redessine sans faire sauter la page : la position de lecture est conservée (09/12/2026) */
+export function sansSaut(fn) {
+  const y = window.scrollY; fn();
+  if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
+}
 export function refreshBadge() {
   const n = sel.count(); const b = $('.ev-coeurs .badge-n'); if (b) { b.textContent = n; b.hidden = !n; }
 }

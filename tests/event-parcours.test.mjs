@@ -124,7 +124,7 @@ test('écrans cliente : porte d’entrée à trois champs, identité reprise (co
   assert.ok(!sel.includes('localStorage') && !rd('public/assets/js/event/common.js').includes("'mg.event.sel'"), 'la sélection n’est plus tenue par le navigateur');
   assert.match(tx, /Bienvenue à notre vente privée/); assert.match(tx, /Accéder à la vente privée/);
   assert.match(tx, /seule la validation de votre sélection réserve vos créations/); assert.match(tx, /vos pièces vous sont alors réservées pendant \$\{retrait\} minutes/); assert.match(tx, /il vous reste 10 minutes avant que vos articles soient remis en vente/); assert.ok(!/45 minutes|pendant \$\{hold\}/.test(tx));
-  const pass = rd('public/assets/js/event/pass.js'); assert.ok(pass.includes('enPreparation') && pass.includes('pretReste') && pass.includes('T.regles') && pass.includes('merciSelection'));
+  const pass = rd('public/assets/js/event/pass.js'); assert.ok(pass.includes('enPreparation') && pass.includes('pretReste') && pass.includes('etapesHtml') && pass.includes('merciSelection'));
 });
 test('écran de caisse : QR de commande, coordonnées, facture, moyen de paiement imposé, facture obligatoire avant de passer à autre chose, scan poussé', () => {
   const c = rd('public/assets/js/event/caisse.js');

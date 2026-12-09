@@ -37,7 +37,7 @@ export function createStaff({ username, displayName, roles, password }, actor = 
   if (!/^[a-z0-9._-]{3,30}$/.test(un)) throw new EventError('invalid_username', 'Identifiant : 3 à 30 caractères (lettres, chiffres, . _ -)', { status: 422 });
   const rl = checkRoles(roles);
   if (!rl.length) throw new EventError('invalid_roles', 'Choisissez au moins un rôle', { status: 422 });
-  if (String(password || '').length < 8 || String(password).toLowerCase() === un) throw new EventError('weak_password', 'Mot de passe : 8 caractères minimum', { status: 422 });
+  if (String(password || '').length < 6 || String(password).toLowerCase() === un) throw new EventError('weak_password', 'Mot de passe : 6 caractères minimum', { status: 422 });
   const d = getDb();
   if (d.prepare('SELECT 1 FROM staff_users WHERE username = ?').get(un)) throw new EventError('exists', 'Cet identifiant existe déjà');
   const r = d.prepare('INSERT INTO staff_users (username, display_name, roles, password_hash, created_at) VALUES (?,?,?,?,?)').run(un, String(displayName || un).trim().slice(0, 40), rl.join(','), hashPassword(password), nowMs());
@@ -48,7 +48,7 @@ export function updateStaff(id, { displayName, roles, active, password }, actor)
   const d = getDb(); const u = d.prepare('SELECT * FROM staff_users WHERE id = ?').get(id); if (!u) throw new EventError('not_found', 'Compte introuvable', { status: 404 });
   const rl = roles == null ? parseRoles(u.roles) : checkRoles(roles);
   if (!rl.length) throw new EventError('invalid_roles', 'Choisissez au moins un rôle', { status: 422 });
-  if (password != null && password !== '' && String(password).length < 8) throw new EventError('weak_password', 'Mot de passe : 8 caractères minimum', { status: 422 });
+  if (password != null && password !== '' && String(password).length < 6) throw new EventError('weak_password', 'Mot de passe : 6 caractères minimum', { status: 422 });
   const nextActive = active == null ? u.active : (active ? 1 : 0);
   if (u.id === actor?.id && !nextActive) throw new EventError('self_disable', 'Vous ne pouvez pas désactiver votre propre compte');
   d.prepare('UPDATE staff_users SET display_name = ?, roles = ?, active = ?, password_hash = ?, failed_logins = 0, locked_until = NULL WHERE id = ?')

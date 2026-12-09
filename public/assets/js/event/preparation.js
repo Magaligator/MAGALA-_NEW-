@@ -9,6 +9,12 @@ const root = $('#contenu');
 let Q = { event: null, reservations: [] };
 let tab = 'a-preparer'; let message = ''; let info = ''; let unseen = 0; const busy = new Set(); let ME = null;
 let ouvert = null;   // commande affichée en grand (id)
+// « Commande prête » n'est possible qu'après avoir ouvert la commande au moins une fois (09/12/2026) — mémorisé sur cet appareil
+const CLE_VUES = 'mg.prep.consultees';
+const consultees = (() => { try { return new Set(JSON.parse(localStorage.getItem(CLE_VUES) || '[]')); } catch { return new Set(); } })();
+function marquerConsultee(id) { if (consultees.has(id)) return; consultees.add(id); try { localStorage.setItem(CLE_VUES, JSON.stringify([...consultees].slice(-300))); } catch { /* navigation privée */ } }
+const pretBloque = (r) => !consultees.has(r.id);
+const AIDE_CONSULTER = 'Ouvrez d’abord la commande pour vérifier les articles';
 
 const groupes = () => ({
   'a-deballer': Q.reservations.filter((r) => r.prepState === 'return_required'),
@@ -35,7 +41,7 @@ function actions(r, { compact = false } = {}) {
   if (r.prepState === 'pending') return `<button type="button" class="st-btn plein" data-act="claim" data-id="${r.id}" ${dis(r)}>Préparer la commande</button>`;
   if (r.prepState === 'preparing') {
     return `${compact ? '' : `<div class="st-bandeau or">En préparation${r.claimedByName ? ` — ${esc(r.claimedByName)}` : ''} : vérifier chaque article, emballage Magalaï, étiquette amovible <b>${esc(r.firstName)} · ${esc(r.ref)}</b>.</div>`}
-      <button type="button" class="st-btn ok plein" data-act="ready" data-id="${r.id}" ${dis(r)}>Commande prête</button>
+      <button type="button" class="st-btn ok plein" data-act="ready" data-id="${r.id}" ${dis(r)} ${pretBloque(r) ? `disabled title="${AIDE_CONSULTER}"` : ''}>Commande prête</button>
       ${!compact && ME && (r.claimedBy === ME.id || ME.roles.includes('administration')) ? `<button type="button" class="st-btn contour petit" data-act="release" data-id="${r.id}" ${dis(r)}>Rendre la commande (un collègue la reprendra)</button>` : ''}`;
   }
   if (r.prepState === 'ready') {
@@ -64,7 +70,7 @@ function ligne(r) {
   const urgent = r.state === 'active' && r.payState === 'unpaid' && r.expiresAt && reste(r) < 300000;
   const noms = r.items.map((i) => `${esc(i.name)}${i.qty > 1 ? ` ×${i.qty}` : ''}`).join(', ');
   const bouton = r.prepState === 'pending' ? `<button type="button" class="st-btn plein" data-act="claim" data-id="${r.id}" ${dis(r)}>Préparer la commande</button>`
-    : r.prepState === 'preparing' ? `<button type="button" class="st-btn ok plein" data-act="ready" data-id="${r.id}" ${dis(r)}>Commande prête</button>`
+    : r.prepState === 'preparing' ? (pretBloque(r) ? `<button type="button" class="st-btn contour plein pr-a-ouvrir" data-ouvrir="${r.id}" title="${AIDE_CONSULTER}">Ouvrir la commande<small>puis « Commande prête »</small></button>` : `<button type="button" class="st-btn ok plein" data-act="ready" data-id="${r.id}" ${dis(r)}>Commande prête</button>`)
     : r.prepState === 'return_required' ? `<button type="button" class="st-btn danger plein" data-act="return" data-id="${r.id}" ${dis(r)} ${['in_progress', 'paid'].includes(r.payState) ? 'disabled' : ''}>Remettre en stock</button>` : '';
   const temps = r.prepState === 'return_required' && r.unpackAt && r.state === 'active' ? `<span class="pr-temps" data-expire-l="${r.expiresAt}">${mmss(r.expiresAt - serverNow())}</span>`
     : r.prepState === 'ready' && r.expiresAt && r.state === 'active' ? `<span class="pr-temps" data-expire-l="${r.expiresAt}">${mmss(r.expiresAt - serverNow())}</span>`
@@ -104,6 +110,7 @@ async function refresh() {
   } catch (e) { if (handle401(e)) return; message = e instanceof ApiError && e.code === 'network' ? 'Réseau indisponible : la file n’est plus actualisée.' : e.message; render(); }
 }
 async function act(kind, id) {
+  if (kind === 'ready' && !consultees.has(id)) { message = AIDE_CONSULTER + ', puis touchez « Commande prête ».'; ouvert = id; marquerConsultee(id); render(); return; }
   busy.add(id); message = ''; info = ''; render();
   try {
     if (NOTIF_ACTS.includes(kind)) info = await notifAction(kind, id);
@@ -120,7 +127,7 @@ root.addEventListener('click', async (e) => {
   if (e.target.dataset?.fermer) { ouvert = null; render(); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.fermer) { ouvert = null; render(); }
-  else if (b.dataset.ouvrir) { ouvert = Number(b.dataset.ouvrir); render(); root.querySelector('.pr-fermer')?.focus(); }
+  else if (b.dataset.ouvrir) { ouvert = Number(b.dataset.ouvrir); marquerConsultee(ouvert); render(); root.querySelector('.pr-fermer')?.focus(); }
   else if (b.dataset.tab) { tab = b.dataset.tab; ouvert = null; if (tab === 'a-preparer') unseen = 0; render(); }
   else if (b.dataset.act) act(b.dataset.act, Number(b.dataset.id));
   else if (b.id === 'son') { await son.basculer(); render(); }

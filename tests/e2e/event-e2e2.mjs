@@ -122,7 +122,7 @@ await ad.click('[data-act="restock"]'); await sleep(900); ok('remise en stock ap
 // comptes
 await ad.click('[data-tab="comptes"]'); await sleep(400); await ad.click('[data-act="newuser"]'); await ad.waitForSelector('#form-user');
 await ad.type('#u-name', 'marie'); await ad.type('#u-disp', 'Marie'); await ad.click('input[name=role][value=caisse]'); await ad.type('#u-pw', 'court'); await ad.click('#form-user button[type=submit]'); await sleep(500);
-ok('compte : mot de passe trop court refusé avec message', (await ad.$eval('#u-err', (e) => e.textContent)).includes('8 caractères'));
+ok('compte : mot de passe trop court refusé avec message', (await ad.$eval('#u-err', (e) => e.textContent)).includes('6 caractères'));
 await ad.$eval('#u-pw', (e) => { e.value = ''; }); await ad.type('#u-pw', 'longmotdepasse'); await ad.click('#form-user button[type=submit]'); await sleep(700);
 ok('compte : créé et listé', (await ad.$eval('#contenu', (e) => e.innerText)).includes('marie') && db.getDb().prepare("SELECT 1 FROM staff_users WHERE username = 'marie'").get() !== undefined);
 await shot(ad, '49-admin-comptes');

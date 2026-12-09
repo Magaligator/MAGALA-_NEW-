@@ -2,7 +2,7 @@
 // l'identité vient de la porte d'entrée (pas de ressaisie, correction possible) ; on ne demande que le téléphone et la façon d'être prévenue.
 // La validation réserve TOUT ou RIEN, en une transaction ; aucune échéance tant que l'équipe n'a pas marqué la commande « prête ».
 import { asset } from '../api.js';
-import { api, ApiError, catalog, sel, guest, passes, onChange, loadGuest, renderHeader, watchOnline, toast, nomHtml, esc, $, randomKey } from './common.js';
+import { api, ApiError, catalog, sel, guest, passes, onChange, loadGuest, renderHeader, watchOnline, toast, nomHtml, esc, $, randomKey, etapesHtml, sansSaut } from './common.js';
 import { T, chf, quand } from './textes.js';
 
 const root = $('#contenu');
@@ -72,18 +72,19 @@ function identiteBloc() {
   return `<p class="ev-identite-rappel"><span>${esc(T.identiteRappel(g.firstName || '', g.lastName || '', g.email || ''))}</span> <button type="button" class="ev-lien-texte" id="corriger">${T.corrigerIdentite}</button></p>`;
 }
 function formAside() {
-  const s = sel.read(); const pref = s.notifyPref || 'whatsapp'; const meme = s.sameNumber !== false;
+  const s = sel.read(); const pref = ['whatsapp', 'email'].includes(s.notifyPref) ? s.notifyPref : ''; const meme = s.sameNumber !== false;   // aucun choix présélectionné
   return `<form class="ev-form ev-stick" id="form" novalidate autocomplete="on">
     <h2>${T.titreCheckout}</h2>
     ${identiteBloc()}
     ${champHtml('tel', T.telephone, { type: 'tel', auto: 'tel', mode: 'tel', max: 30, value: s.phone })}
-    <fieldset class="ev-choix" style="margin-top:1rem"><legend><h3 style="margin:0 0 .6rem">${T.prevenirTitre}</h3></legend>
-      ${['whatsapp', 'email'].map((k) => `<label class="ev-option court"><input type="radio" name="pref" value="${k}" ${pref === k ? 'checked' : ''}><b>${T.prevenir[k].titre}</b><span>${T.prevenir[k].texte}</span></label>`).join('')}
+    <label class="ev-coche-ligne"><input type="checkbox" id="meme" ${meme ? 'checked' : ''}> <span>${T.memeNumero}</span></label>
+    ${meme ? '' : champHtml('wa', T.whatsapp, { type: 'tel', auto: 'tel', mode: 'tel', max: 30, value: s.whatsapp })}
+    <fieldset class="ev-choix" style="margin-top:1rem" ${errs.pref ? 'aria-invalid="true" aria-describedby="e-pref"' : ''}><legend><h3 style="margin:0 0 .6rem">${T.prevenirTitre}</h3></legend>
+      ${['whatsapp', 'email'].map((k) => `<label class="ev-option court"><input type="radio" name="pref" value="${k}" ${pref === k ? 'checked' : ''} required><b>${T.prevenir[k].titre}</b><span>${T.prevenir[k].texte}</span></label>`).join('')}
+      ${errs.pref ? `<p class="ev-erreur" id="e-pref" role="alert">${T.prevenirRequis}</p>` : ''}
     </fieldset>
-    ${pref === 'whatsapp' ? `<label class="ev-coche-ligne"><input type="checkbox" id="meme" ${meme ? 'checked' : ''}> <span>${T.memeNumero}</span></label>
-      ${meme ? '' : champHtml('wa', T.whatsapp, { type: 'tel', auto: 'tel', mode: 'tel', max: 30, value: s.whatsapp })}` : ''}
     <p class="ev-aide">${T.contactAide}</p>
-    <section class="ev-regles" aria-label="${T.reglesTitre}"><h3>${T.reglesTitre}</h3><ol>${T.regles(prepMin(), retraitMin()).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>
+    ${etapesHtml({ prep: prepMin(), retrait: retraitMin(), compact: true })}
     <div class="ev-total" style="margin-top:1rem"><span>${T.selectionTitre}</span><b>${chf(total())}</b></div>
     <p class="ev-mention">${T.mentionAvantBouton(retraitMin())}</p>
     ${erreur ? `<p class="ev-alerte" role="alert">${esc(erreur)}</p>` : ''}
@@ -91,7 +92,8 @@ function formAside() {
     <button type="submit" class="ev-btn or" id="confirmer" ${submitting || phase() !== 'open' || conflictList().length ? 'disabled' : ''}>${submitting ? T.confirmationEnCours : T.confirmer}</button>
     <p style="text-align:center;margin-top:1rem"><button type="button" class="ev-lien-texte" id="retour">${T.retourSelection}</button></p></form>`;
 }
-function render() {
+function render() { sansSaut(dessiner); }
+function dessiner() {
   renderHeader({ event: DATA.event, active: 'selection' });
   const ls = lines();
   if (!ls.length && !submitting) {
@@ -104,7 +106,7 @@ function render() {
   root.innerHTML = `<div class="ev-page-titre"><h1 class="titre">${step === 'form' ? T.finaliser : T.selectionTitre}</h1></div>
     <div class="ev-colonnes"><section aria-label="${T.selectionTitre}"><ul>${ls.map(ligneHtml).join('')}</ul></section><aside>${step === 'form' ? formAside() : recapAside()}</aside></div>`;
   if (val) restoreForm(val);
-  if (focusId && $(`#${focusId}`)) $(`#${focusId}`).focus();
+  if (focusId && $(`#${focusId}`)) $(`#${focusId}`).focus({ preventScroll: true });   // ne ramène jamais la page vers le champ (09/12/2026)
 }
 const CHAMPS = ['prenom', 'nom', 'email', 'tel', 'wa'];
 function readForm() { const f = $('#form'); if (!f) return null; const v = {}; for (const c of CHAMPS) v[c] = f[c]?.value; return v; }
@@ -127,7 +129,7 @@ root.addEventListener('click', (e) => {
 });
 root.addEventListener('change', (e) => {
   if (e.target.name === 'pref') { saveDraft(); sel.patch({ notifyPref: e.target.value }); render(); }
-  else if (e.target.id === 'meme') { saveDraft(); sel.patch({ sameNumber: e.target.checked }); render(); if (!e.target.checked) $('#wa')?.focus(); }
+  else if (e.target.id === 'meme') { saveDraft(); sel.patch({ sameNumber: e.target.checked }); render(); if (!e.target.checked) $('#wa')?.focus({ preventScroll: true }); }
 });
 const VALIDE = {
   prenom: (v) => NAME_RE.test(v.replace(/\s+/g, ' ').trim()), nom: (v) => NAME_RE.test(v.replace(/\s+/g, ' ').trim()),
@@ -152,13 +154,14 @@ const NAME_RE = /^[\p{L}][\p{L}\p{M}'’.\- ]{0,39}$/u;
 async function confirmer() {
   if (submitting) return;                                  // double clic : une seule demande en vol (et le serveur est idempotent)
   const f = $('#form'); const val = (c) => (f?.[c]?.value || '').replace(/\s+/g, ' ').trim();
-  const s = sel.read(); const pref = f?.querySelector('input[name="pref"]:checked')?.value || 'whatsapp'; const meme = pref !== 'whatsapp' || !!f?.meme?.checked;
+  const s = sel.read(); const pref = f?.querySelector('input[name="pref"]:checked')?.value || ''; const meme = !!f?.meme?.checked;
   errs = {};
   if (corriger) { for (const c of ['prenom', 'nom', 'email']) if (!VALIDE[c](val(c))) errs[c] = { prenom: T.prenomRequis, nom: T.nomRequis, email: T.emailRequis }[c]; }
   if (!VALIDE.tel(val('tel'))) errs.tel = T.telephoneRequis;
-  if (pref === 'whatsapp' && !meme && !VALIDE.wa(val('wa'))) errs.wa = T.whatsappRequis;
+  if (!meme && !VALIDE.wa(val('wa'))) errs.wa = T.whatsappRequis;
+  if (!pref) errs.pref = T.prevenirRequis;
   sel.patch({ phone: val('tel'), whatsapp: val('wa'), notifyPref: pref, sameNumber: meme });
-  if (Object.keys(errs).length) { erreur = ''; render(); ($('[aria-invalid]') || $('.ev-erreur'))?.scrollIntoView({ block: 'center' }); $('[aria-invalid]')?.focus(); return; }
+  if (Object.keys(errs).length) { erreur = ''; render(); ($('[aria-invalid]') || $('.ev-erreur'))?.scrollIntoView({ block: 'center' }); ($('input[aria-invalid]') || $('[aria-invalid] input'))?.focus({ preventScroll: true }); return; }
   if (!navigator.onLine) { erreur = T.erreurReseau; render(); return; }
   submitting = true; erreur = ''; render();
   try {
@@ -171,7 +174,7 @@ async function confirmer() {
     const fp = JSON.stringify([cur.phone.replace(/\D/g, ''), pref, meme, meme ? '' : cur.whatsapp.replace(/\D/g, ''), cur.version, cur.items.slice().sort((a, b) => a.sku.localeCompare(b.sku))]);
     const attempt = s.attempt && s.attempt.fp === fp ? s.attempt : { fp, idemKey: randomKey(18) };   // même clé tant que rien ne change : un nouvel envoi ne peut pas créer de doublon
     sel.patch({ attempt });
-    const r = await api('reservations', { method: 'POST', body: { phone: cur.phone, notifyPref: pref, sameNumber: meme, whatsapp: meme ? '' : cur.whatsapp, cartVersion: cur.version, idemKey: attempt.idemKey } });
+    const r = await api('reservations', { method: 'POST', body: { phone: cur.phone, notifyPref: pref, sameNumber: meme, whatsapp: meme ? cur.phone : cur.whatsapp, cartVersion: cur.version, idemKey: attempt.idemKey } });
     passes.add(r.token, guest.data?.firstName || ''); sel.patch({ attempt: null }); sel.clear();
     location.assign(`/event/pass#${r.token}`);
   } catch (e) {
@@ -190,7 +193,8 @@ async function confirmer() {
   }
 }
 
-onChange(() => { if (!submitting) render(); });
+let sigSel = '';
+onChange(() => { const s = sel.read(); const sig = JSON.stringify([s.version, s.items]); if (submitting || sig === sigSel) return; sigSel = sig; render(); });
 watchOnline((on) => { if (on) { sel.reload(); load(); } });
 setInterval(() => { if (!document.hidden && !submitting && step === 'recap') load(); }, 15000);
 try { info = sessionStorage.getItem('mg.event.info') || ''; sessionStorage.removeItem('mg.event.info'); } catch { /* navigation privée */ }   // message laissé par le pass (« sélection ajustée »)

@@ -1,4 +1,5 @@
 // /event/admin — pilotage de la vente privée : événement, stock, réservations, paiements, exports, journal, comptes, QR public
+import '../oeil.js';   // œil « afficher le mot de passe » (09/12/2026)
 import { boot, api, ApiError, syncClock, connectLive, watchHors, esc, $, chf, heure, METHODE, ETAT_PREP, ETAT_PAIE, ETAT_RESA, ROLES, chip, chipsHtml, articlesHtml, handle401 } from './staff-common.js';
 import { qrSvgMarkup } from './common.js';
 
@@ -38,10 +39,24 @@ async function act(path, body = {}, ok = '', { reload = true } = {}) {
 const kpi = (l, v, sub = '') => `<div class="st-kpi"><small>${l}</small><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
 const statusFr = { draft: 'Brouillon', open: 'Ouvert', closed: 'Clôturé' };
 
+// ---- parcours de vente (09/12/2026) : identifiées → sélection → panier validé → en attente de paiement / payées (et par qui)
+const STATUT_CMD = { reservee: 'Validée — à préparer', preparation: 'En préparation', prete: 'Prête', deballer: 'Délai passé — à régler', encaissement: 'À la caisse' };
+const duree = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+function parcoursHtml(P) {
+  if (!P) return '';
+  const pct = (n) => (P.identifiees ? ` · ${Math.round((n / P.identifiees) * 100)} %` : '');
+  return `<section class="st-section"><h3>Parcours de vente</h3>
+    <div class="st-grille-kpi pc-entonnoir">${kpi('1 · Infos personnelles', P.identifiees, `${P.sansSelection} sans sélection pour l’instant`)}${kpi('2 · Au moins une sélection', P.avecSelection, `${P.selectionsEnCours.length} en cours${P.selectionDureeMoyenneMin != null ? ` · depuis ${P.selectionDureeMoyenneMin} min en moyenne` : ''}${pct(P.avecSelection)}`)}${kpi('3 · Paniers validés', P.paniersValides, `${P.annulees} annulé(s) · ${P.expirees} expiré(s)${pct(P.paniersValides)}`)}${kpi('4 · En attente de paiement', P.attente.length, chf(P.attenteCents))}${kpi('5 · Payées', P.payees.length, chf(P.payeesCents))}</div>
+    <div class="pc-colonnes">
+      <div><h4>Sélections en cours (pas encore validées)</h4>${P.selectionsEnCours.length ? `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>Personne</th><th class="num">Pièces</th><th>Depuis</th><th>Dernier geste</th></tr></thead><tbody>${P.selectionsEnCours.map((s) => `<tr><td>${esc(s.nom)}</td><td class="num">${s.pieces}</td><td>${duree(s.depuisMs)}</td><td>il y a ${duree(s.inactifMs)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="st-vide" style="padding:.6rem">Aucune sélection en cours.</p>'}</div>
+      <div><h4>En attente de paiement</h4>${P.attente.length ? `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>Commande</th><th>Cliente</th><th>Étape</th><th>Validée il y a</th><th class="num">Total</th></tr></thead><tbody>${P.attente.map((a) => `<tr><td class="st-mini"><b>${esc(a.ref)}</b></td><td>${esc(a.nom)}${a.vendeuse ? `<br><small>avec ${esc(a.vendeuse)}</small>` : ''}</td><td>${esc(STATUT_CMD[a.statut] || a.statut)}</td><td>${duree(a.depuisMs)}</td><td class="num">${chf(a.totalCents)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="st-vide" style="padding:.6rem">Aucune commande en attente de paiement.</p>'}</div>
+      <div><h4>Payées — par qui</h4>${P.payees.length ? `<div class="st-table-wrap"><table class="st-table"><thead><tr><th>Commande</th><th>Cliente</th><th>Moyen</th><th>Encaissé par</th><th>Heure</th><th class="num">Total</th></tr></thead><tbody>${P.payees.map((p) => `<tr><td class="st-mini"><b>${esc(p.ref)}</b></td><td>${esc(p.nom)}${p.remise ? ' ' + chip('remise', 'vert') : ''}</td><td>${esc(METHODE[p.methode] || '—')}</td><td>${esc(p.encaissePar || '—')}</td><td>${p.at ? heure(p.at) : '—'}</td><td class="num">${chf(p.totalCents)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="st-vide" style="padding:.6rem">Aucune commande payée pour l’instant.</p>'}</div>
+    </div></section>`;
+}
 function vueHtml() {
   const c = O.counts || {}; const rev = O.revenue || { byMethod: [], totalCents: 0, refunded: { cents: 0, n: 0 } };
   const physTot = O.stock.reduce((s, x) => s + x.physical, 0); const dispo = O.stock.reduce((s, x) => s + x.available, 0); const resv = O.stock.reduce((s, x) => s + x.reserved, 0);
-  return `<div class="st-grille-kpi">${kpi('CA encaissé', chf(rev.totalCents), `${rev.byMethod.reduce((n, m) => n + m.n, 0)} paiement(s)`)}${kpi('Réservations actives', c.active || 0, `${c.consumed || 0} payées · ${c.expired || 0} expirées · ${c.cancelled || 0} annulées`)}${kpi('Unités réservées', resv, `${physTot} en stock physique`)}${kpi('Unités disponibles', dispo)}</div>
+  return `${parcoursHtml(O.parcours)}<div class="st-grille-kpi">${kpi('CA encaissé', chf(rev.totalCents), `${rev.byMethod.reduce((n, m) => n + m.n, 0)} paiement(s)`)}${kpi('Réservations actives', c.active || 0, `${c.consumed || 0} payées · ${c.expired || 0} expirées · ${c.cancelled || 0} annulées`)}${kpi('Unités réservées', resv, `${physTot} en stock physique`)}${kpi('Unités disponibles', dispo)}</div>
     ${shopHtml()}
     <section class="st-section"><h3>Alertes</h3>${O.alerts.length ? `<div class="st-alerte-liste">${O.alerts.map(alerteHtml).join('')}</div>` : '<p class="st-vide" style="padding:.6rem">Aucune alerte.</p>'}</section>
     <section class="st-section"><h3>Chiffre d’affaires encaissé par moyen</h3>${revenueTable(rev)}</section>`;
@@ -128,7 +143,7 @@ function comptesHtml() {
   return `<section class="st-section"><h3>Comptes de l’équipe</h3><div class="st-table-wrap"><table class="st-table"><thead><tr><th>Identifiant</th><th>Nom affiché</th><th>Rôles</th><th>État</th><th>Dernière connexion</th><th></th></tr></thead><tbody>
     ${users.map((u) => `<tr><td class="st-mini">${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${u.roles.map((r) => ROLES[r]).join(', ')}</td><td>${u.active ? 'Actif' : chip('Désactivé', 'gris')}</td><td>${u.lastLoginAt ? dh(u.lastLoginAt) : '—'}</td><td><button class="st-btn petit contour" data-edituser="${u.id}">Modifier</button></td></tr>`).join('')}</tbody></table></div>
     <p style="margin-top:.8rem"><button class="st-btn" data-act="newuser">Créer un compte</button></p>
-    <p class="aide" style="color:var(--gris)">Mot de passe : 8 caractères minimum. Chaque personne devrait avoir son propre compte (le journal d’audit enregistre l’opérateur de chaque action).</p></section>`;
+    <p class="aide" style="color:var(--gris)">Mot de passe : 6 caractères minimum. Chaque personne devrait avoir son propre compte (le journal d’audit enregistre l’opérateur de chaque action).</p></section>`;
 }
 function eventHtml() {
   const s = O.settings || {}; const ev = O.event; const open = s.status === 'open'; const draft = s.status === 'draft'; const closed = s.status === 'closed';
@@ -238,7 +253,7 @@ function formUser(u) {
     <div class="st-champ"><label for="u-name">Identifiant</label><input id="u-name" value="${esc(u?.username || '')}" ${u ? 'disabled' : ''} autocomplete="off" autocapitalize="none"></div>
     <div class="st-champ"><label for="u-disp">Nom affiché</label><input id="u-disp" value="${esc(u?.displayName || '')}" maxlength="40"></div>
     <fieldset class="st-champ"><legend>Rôles</legend>${Object.entries(ROLES).map(([k, l]) => `<label class="st-coche" style="margin:.2rem 0"><input type="checkbox" name="role" value="${k}" ${u?.roles.includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</fieldset>
-    <div class="st-champ"><label for="u-pw">${u ? 'Nouveau mot de passe (laisser vide pour ne pas changer)' : 'Mot de passe (8 caractères minimum)'}</label><input id="u-pw" type="password" autocomplete="new-password"></div>
+    <div class="st-champ"><label for="u-pw">${u ? 'Nouveau mot de passe (laisser vide pour ne pas changer)' : 'Mot de passe (6 caractères minimum)'}</label><input id="u-pw" type="password" autocomplete="new-password"></div>
     ${u ? `<label class="st-coche"><input type="checkbox" id="u-active" ${u.active ? 'checked' : ''}><span>Compte actif</span></label>` : ''}
     <p class="st-erreur" id="u-err" role="alert"></p><div class="st-ligne-btn"><button type="submit" class="st-btn">Enregistrer</button><button type="button" class="st-btn contour" data-close>Annuler</button></div></form>`);
   $('#form-user').addEventListener('submit', async (e) => {

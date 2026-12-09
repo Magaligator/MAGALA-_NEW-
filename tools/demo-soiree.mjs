@@ -5,7 +5,7 @@
 // une commande en ligne TWINT en attente. Tout est écrit dans un dossier temporaire du Mac (base, e-mails) :
 // la vraie base data/magalai.db et le projet ne sont jamais touchés. Mots de passe aléatoires, affichés sur la page des liens.
 // Une page « Démo MAGALAÏ » (liens + comptes) s'ouvre dans Chrome ; fermer la fenêtre Terminal arrête la démonstration.
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import os from 'node:os';
@@ -25,15 +25,17 @@ if (await fetch(B + '/healthz').then((r) => r.ok, () => false)) {
   process.exit(0);
 }
 
-const PW = { admin: randomBytes(6).toString('hex') };
+// mots de passe de l'équipe (MDP_MAGALI, MDP_CLAIRE…) : fichier .env du projet, ignoré par git — lus avant la configuration du serveur
+try { for (const l of readFileSync(new URL('../.env', import.meta.url), 'utf8').split(/\r?\n/)) { const m = /^\s*(MDP_[A-Z]+)\s*=\s*(.*?)\s*$/.exec(l); if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ''); } } catch { /* pas de .env : mots de passe aléatoires */ }
+const PW = { admin: process.env.MDP_MAGALI || randomBytes(6).toString('hex') };
 process.env.DB_FILE = path.join(DIR, `demo-${Date.now()}.db`); process.env.PAYMENT_MODE = 'twint-manuel'; process.env.ADMIN_PASSWORD = PW.admin;
 const { config } = await import('../server/config.mjs'); config.outboxDir = path.join(DIR, 'outbox');
 const { start } = await import('../server/server.mjs');
-const { preparerSoiree, pageLiens, LIENS } = await import('./demo-jeu.mjs');
+const { preparerSoiree, pageLiens, LIENS, mdpDe } = await import('./demo-jeu.mjs');
 const srv = await start({ port: PORT, host: '127.0.0.1', quiet: true });
 
 // ------------------------------------------------------------------ comptes, soirée fictive et page des liens (communs avec Render)
-const { PW: comptes, SLUG } = await preparerSoiree({ B, motDePasse: () => randomBytes(6).toString('hex') });
+const { PW: comptes, SLUG } = await preparerSoiree({ B, motDePasse: (u) => mdpDe(u, randomBytes(6).toString('hex')) });
 Object.assign(PW, comptes);
 const heure = new Date().toLocaleString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 writeFileSync(HUB, pageLiens({ B, titre: 'MAGALAÏ — démonstration locale', sousTitre: `Lancée ${heure} · soirée fictive « ${SLUG} » · données de test`, secret: (id) => PW[id],

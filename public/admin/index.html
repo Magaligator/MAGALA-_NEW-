@@ -18,6 +18,12 @@
   table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--ligne); font-size: .95rem; } th { text-align: left; font-size: .68rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gris); padding: .8rem; background: var(--ivoire); border-bottom: 1px solid var(--ligne); position: sticky; top: 56px; } td { padding: .6rem .8rem; border-bottom: 1px solid var(--ligne); vertical-align: middle; }
   td img.th { width: 54px; height: 54px; object-fit: contain; background: #fff; border: 1px solid var(--ligne); } tr.off { opacity: .45; }
   .stock-edit { display: inline-flex; border: 1px solid var(--ligne); } .stock-edit button { width: 30px; } .stock-edit input { width: 52px; text-align: center; border: 0; border-inline: 1px solid var(--ligne); font: inherit; min-height: 34px; }
+  /* 09/12/2026 : parcours de la vente privée */
+  .vp-entonnoir { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; }
+  .vp-kpi { display: grid; gap: .2rem; padding: .9rem 1rem; background: #fff; border: 1px solid var(--ligne); border-top: 3px solid var(--or-deep); }
+  .vp-kpi small { font-size: .66rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; color: var(--bordeaux); }
+  .vp-kpi b { font-family: var(--f-titre); font-size: 2.3rem; font-weight: 500; line-height: 1; color: var(--encre); }
+  .vp-kpi span { font-size: .82rem; color: var(--gris); }
   .pill { display: inline-block; padding: .15rem .55rem; font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; background: var(--creme); } .pill.ko { background: #f3d6d6; color: #8a1c1c; } .pill.ok { background: #d9ecd9; color: #1d5a2c; } .pill.wait { background: var(--or-pale); color: var(--bordeaux-deep); }
   dialog { border: 0; padding: 0; width: min(820px, 96vw); max-height: 92vh; box-shadow: var(--ombre-carte); background: var(--ivoire); } dialog::backdrop { background: rgba(43,21,25,.55); }
   dialog form { padding: 1.6rem; display: grid; gap: .4rem; max-height: 92vh; overflow: auto; }

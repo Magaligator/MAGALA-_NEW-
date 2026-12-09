@@ -1,5 +1,6 @@
 // Administration : pièces (prénom, prix, stock, photos), commandes, alertes et e-mails
 import { LOGO } from '/assets/js/brand.js';
+import '/assets/js/oeil.js';   // œil « afficher le mot de passe » (09/12/2026)
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -29,11 +30,11 @@ function render() {
     $('#f-login').onsubmit = async (e) => { e.preventDefault(); try { await api('connexion', { motDePasse: $('#pw').value }); await load(); } catch (er) { $('#lerr').textContent = er.message; } };
     return;
   }
-  const tabs = [['produits', 'Pièces'], ['galerie', `Galerie (${(D.galerie || []).length})`], ['commandes', `Commandes (${D.commandes.length})`], ['mails', 'Alertes & e-mails'], ['retours', 'Retours'], ['aide', 'Aide']];
-  app.innerHTML = `<div class="adm-top"><a class="logo" href="/"><svg viewBox="0 0 ${LOGO.w} ${LOGO.h}"><path d="${LOGO.d}"/></svg></a><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" aria-current="${tab === k}">${l}</button>`).join('')}<a href="/event/admin" style="font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--or, #F1D682);padding:.8rem 1rem">Vente privée</a><a href="/event/live" style="font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--or, #F1D682);padding:.8rem 1rem">Live</a></nav><button id="b-out" style="font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#fff">Quitter</button></div><div class="adm" id="adm-body"></div>`;
+  const tabs = [['produits', 'Pièces'], ['galerie', `Galerie (${(D.galerie || []).length})`], ['commandes', `Commandes (${D.commandes.length})`], ['vente', `Vente privée${D.ventePrivee ? ` (${D.ventePrivee.attente.length + D.ventePrivee.payees.length})` : ''}`], ['mails', 'Alertes & e-mails'], ['retours', 'Retours'], ['aide', 'Aide']];
+  app.innerHTML = `<div class="adm-top"><a class="logo" href="/"><svg viewBox="0 0 ${LOGO.w} ${LOGO.h}"><path d="${LOGO.d}"/></svg></a><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" aria-current="${tab === k}">${l}</button>`).join('')}<a href="/event/admin" style="font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--or, #F1D682);padding:.8rem 1rem">Admin soirée</a><a href="/event/live" style="font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--or, #F1D682);padding:.8rem 1rem">Live</a></nav><button id="b-out" style="font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#fff">Quitter</button></div><div class="adm" id="adm-body"></div>`;
   $$('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
   $('#b-out').onclick = async () => { await api('deconnexion', {}); D = null; render(); };
-  ({ produits: viewProduits, galerie: viewGalerie, commandes: viewCommandes, mails: viewMails, retours: viewRetours, aide: viewAide })[tab]();
+  ({ produits: viewProduits, galerie: viewGalerie, commandes: viewCommandes, vente: viewVente, mails: viewMails, retours: viewRetours, aide: viewAide })[tab]();
 }
 
 // ------------------------------------------------------------------ pièces
@@ -151,6 +152,28 @@ function openPhotoForm(p) {
       dlg.close(); dlg.remove(); await load();
     } catch (er) { err.textContent = er.message; }
   };
+}
+
+// ------------------------------------------------------------------ vente privée (09/12/2026) : parcours de vente, commandes payées ou non
+const VP_STATUT = { reservee: 'Validée — à préparer', preparation: 'En préparation', prete: 'Prête', deballer: 'Délai passé — à régler', encaissement: 'À la caisse' };
+const VP_MOYEN = { card: 'Carte', twint: 'TWINT', cash: 'Espèces' };
+const vpDuree = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+const vpHeure = (ms) => new Intl.DateTimeFormat('fr-CH', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' }).format(new Date(ms));
+function viewVente() {
+  const b = $('#adm-body'); const P = D.ventePrivee;
+  if (!P) { b.innerHTML = `<div class="barre"><h1 style="font-size:2.2rem">Vente privée</h1></div><p class="aide">Aucune vente privée n’est ouverte pour le moment. Elle se crée et s’ouvre dans <a href="/event/admin">l’administration de la soirée</a>.</p>`; return; }
+  const carte = (n, l, sous) => `<div class="vp-kpi"><small>${l}</small><b>${n}</b><span>${sous}</span></div>`;
+  const pct = (n) => (P.identifiees ? `${Math.round((n / P.identifiees) * 100)} % des personnes` : '');
+  b.innerHTML = `<div class="barre"><h1 style="font-size:2.2rem">Vente privée</h1><span class="aide">${esc(P.evenement.nom)} · <a href="/event/admin">administration de la soirée</a> · <button class="lien" id="vp-maj">Actualiser</button></span></div>
+    <h2 style="font-size:1.5rem;margin:.4rem 0 .8rem">Parcours de vente</h2>
+    <div class="vp-entonnoir">${carte(P.identifiees, '1 · Infos personnelles', `${P.sansSelection} sans sélection`)}${carte(P.avecSelection, '2 · Au moins une sélection', `${P.selectionsEnCours.length} en cours${P.selectionDureeMoyenneMin != null ? ` · ${P.selectionDureeMoyenneMin} min en moyenne` : ''}`)}${carte(P.paniersValides, '3 · Paniers validés', pct(P.paniersValides))}${carte(P.attente.length, '4 · En attente de paiement', chf(P.attenteCents / 100))}${carte(P.payees.length, '5 · Payées', chf(P.payeesCents / 100))}</div>
+    <h2 style="font-size:1.5rem;margin:1.4rem 0 .6rem">En attente de paiement (${P.attente.length})</h2>
+    ${P.attente.length ? `<table><thead><tr><th>Commande</th><th>Cliente</th><th>Étape</th><th>Validée il y a</th><th>Total</th></tr></thead><tbody>${P.attente.map((a) => `<tr><td><b>${esc(a.ref)}</b></td><td>${esc(a.nom)}${a.vendeuse ? `<br><small>avec ${esc(a.vendeuse)}</small>` : ''}</td><td><span class="pill wait">${esc(VP_STATUT[a.statut] || a.statut)}</span></td><td>${vpDuree(a.depuisMs)}</td><td>${chf(a.totalCents / 100)}</td></tr>`).join('')}</tbody></table>` : '<p class="aide">Aucune commande en attente de paiement.</p>'}
+    <h2 style="font-size:1.5rem;margin:1.4rem 0 .6rem">Payées (${P.payees.length})</h2>
+    ${P.payees.length ? `<table><thead><tr><th>Commande</th><th>Cliente</th><th>Moyen</th><th>Encaissé par</th><th>Heure</th><th>Total</th></tr></thead><tbody>${P.payees.map((p) => `<tr><td><b>${esc(p.ref)}</b></td><td>${esc(p.nom)}${p.remise ? ' <span class="pill ok">remise</span>' : ''}</td><td>${esc(VP_MOYEN[p.methode] || '—')}</td><td>${esc(p.encaissePar || '—')}</td><td>${p.at ? vpHeure(p.at) : '—'}</td><td>${chf(p.totalCents / 100)}</td></tr>`).join('')}</tbody></table>` : '<p class="aide">Aucune commande payée pour l’instant.</p>'}
+    <h2 style="font-size:1.5rem;margin:1.4rem 0 .6rem">Sélections en cours, pas encore validées (${P.selectionsEnCours.length})</h2>
+    ${P.selectionsEnCours.length ? `<table><thead><tr><th>Personne</th><th>Pièces</th><th>Depuis</th><th>Dernier geste</th></tr></thead><tbody>${P.selectionsEnCours.map((s) => `<tr><td>${esc(s.nom)}</td><td>${s.pieces}</td><td>${vpDuree(s.depuisMs)}</td><td>il y a ${vpDuree(s.inactifMs)}</td></tr>`).join('')}</tbody></table>` : '<p class="aide">Aucune sélection en cours.</p>'}`;
+  $('#vp-maj').onclick = () => load();
 }
 
 // ------------------------------------------------------------------ commandes

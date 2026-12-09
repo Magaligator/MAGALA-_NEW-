@@ -44,8 +44,11 @@ test('équipe : rôles du 11/12 — la vente est réservée aux vendeuses (et à
   assert.equal((await J('/event/api/admin/overview', { who: 'claire' })).status, 403);   // aucune donnée d'administration pour une vendeuse
   const r = await fetch(B + '/event/api/vente/clients', { method: 'POST', headers: { 'content-type': 'application/json', cookie: ck.claire }, body: '{}' });
   assert.equal(r.status, 403);   // anti-CSRF : en-tête de l'équipe exigé
+  // 09/12/2026 : Préparation + Vente pour toute l'équipe ; Caisse : Nolann, Claire, Magali ; Administration et Live : Magali seule
   const { COMPTES } = await import('../tools/demo-jeu.mjs');
-  assert.deepEqual(COMPTES.map(([u, , roles]) => [u, roles.join('+')]), [['magali', 'administration+vente'], ['claire', 'vente'], ['nolann', 'caisse'], ['diego', 'preparation']]);
+  assert.deepEqual(COMPTES.map(([u, , roles]) => [u, [...roles].sort().join('+')]), [['magali', 'administration+caisse+preparation+vente'], ['claire', 'caisse+preparation+vente'], ['nolann', 'caisse+preparation+vente'], ['diego', 'preparation+vente']]);
+  // encaisser, remettre, envoyer la facture : rôle « caisse » obligatoire (ici claire n'a que « vente »)
+  for (const p of ['cashin/start', 'cashin/confirm', 'cashin/fail', 'handover', 'invoice/send', 'invoice/whatsapp']) assert.equal((await J('/event/api/staff/' + p, { who: 'claire', body: { id: 1 } })).status, 403, p);
 });
 
 test('cliente seule : référence C-xxx + QR dès l’identification, sans aucune réservation ; la vendeuse la retrouve par QR, nom ou référence', async () => {
