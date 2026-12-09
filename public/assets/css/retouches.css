@@ -1,0 +1,65 @@
+/* ==========================================================================
+   Retouches de design — 09/12/2026
+   Même site, même identité (bordeaux, or, prénoms Brown Sugar, arches des collections),
+   mais plus de blanc et une écriture plus éditoriale, dans l'esprit de :
+   - l'ancien site MAGALAÏ (oct. 2026) : fond blanc, grands titres, étiquettes fines, cartes nettes ;
+   - APM Monaco : grille produits sobre, collection au-dessus du nom, prix discret ;
+   - Gas Bijoux « La Maison » : grandes photos, récit en chapitres numérotés.
+   Chargé en dernier sur chaque page : on peut le retirer d'un coup pour revenir à l'état précédent.
+   ========================================================================== */
+
+/* 1. Fonds : blanc franc, plus de halo champagne ni d'anneaux qui passent derrière le contenu */
+html.am body { background: #fff; }
+html.am body::before { display: none; }
+.am-orbe { display: none !important; }
+html.am .section.creme { background: #F8F5F1; }
+html.am .page-tete { background: #fff; border-bottom: 1px solid #EEE7DF; }
+html.am .page-tete::after { display: none; }
+
+/* 2. Titres : plus grands, plus fins, l'italique bordeaux garde l'accent */
+html.am .section-tete h2, html.am .section-ligne h2, html.am .section > .wrap > h2,
+html.am #collections h2, html.am #nouveautes h2, html.am #occasions-home h2, html.am #histoire-home h2 {
+  font-size: clamp(2.3rem, 4.4vw, 3.9rem); font-weight: 300; line-height: 1.02; letter-spacing: -.02em; }
+html.am .page-tete h1 { font-size: clamp(2.5rem, 5vw, 4.4rem); line-height: 1; letter-spacing: -.02em; }
+html.am .kicker { font-size: .68rem; letter-spacing: .32em; }
+
+/* 3. Cartes produit (style APM / ancien site) : un carreau ivoire net, la boucle en grand,
+      sans arche ni filet doré ; collection au-dessus du prénom, prix discret, textes alignés à gauche */
+html.am .carte-visuel { margin: 0; border-radius: 0; outline: 0; box-shadow: none; }
+html.am .carte:hover .carte-visuel { box-shadow: none; outline: 0; }
+html.am .carte-visuel img { inset: 0; width: 100%; height: 100%; object-fit: contain; }
+html.am .carte-visuel img.a, html.am .carte-visuel img.b,
+html.am .carte:hover .carte-visuel img.a, html.am .carte:hover .carte-visuel img.b { transform: none; }
+html.am .carte:hover .carte-visuel img.a:not(.avec-b) { transform: scale(1.04); }
+html.am .carte-visuel img { transition: transform 1.1s var(--ease-out), opacity .7s var(--ease); }
+html.am .carte-bas { padding: 1rem .15rem .8rem; justify-items: start; text-align: left; gap: .25rem; }
+html.am .carte-bas .carte-meta { order: -1; font-size: .64rem; letter-spacing: .22em; color: var(--gris); }
+html.am .carte-bas .carte-titre { line-height: 1; }
+html.am .carte-bas .carte-prix { font-size: .86rem; font-weight: 600; letter-spacing: .14em; color: var(--encre); }
+html.am .pastilles { left: .7rem; top: .7rem; transform: none; justify-items: start; }
+html.am .pastilles i { border-radius: 0; font-size: .58rem; letter-spacing: .2em; }
+html.am .carte-ajout, .car-track > .carte .carte-ajout { width: 100%; margin: .35rem 0 .6rem; border-radius: 0; min-height: 44px; font-size: .66rem; letter-spacing: .24em;
+  background: transparent; color: var(--encre); border: 1px solid rgba(43, 21, 25, .28); }
+html.am .carte-ajout:hover, .car-track > .carte .carte-ajout:hover { background: var(--bordeaux); border-color: var(--bordeaux); color: #fff; }
+
+/* 4. Boutons : angles nets partout (comme l'ancien site), le bouton principal reste bordeaux */
+html.am .btn, html.am .filtres .puce, html.am .puce { border-radius: 0; }
+
+/* 5. Notre histoire (esprit Gas Bijoux) : chapitres numérotés I, II, III… au-dessus des titres */
+html.am body[data-page="histoire"] main { counter-reset: chap; }
+html.am body[data-page="histoire"] main section:not(.page-tete) .kicker { counter-increment: chap; }
+html.am body[data-page="histoire"] main section:not(.page-tete) .kicker::before { content: counter(chap, upper-roman); width: auto; height: auto; background: none; opacity: 1;
+  font-family: var(--f-titre); font-size: 1.5rem; letter-spacing: 0; color: var(--bordeaux); margin-right: .2rem; }
+
+@media (max-width: 640px) {
+  html.am .carte-bas { padding: .75rem .1rem .6rem; }
+  html.am .carte-ajout, .car-track > .carte .carte-ajout { min-height: 42px; font-size: .6rem; letter-spacing: .18em; }
+}
+
+/* le cœur « j'aime » : dans le coin haut droit du carreau (plus d'arche à contourner) */
+html.am .carte .coeur { top: .6rem; right: .6rem; left: auto; }
+
+/* puces de filtres, tri, attributs, pastilles : angles nets comme les boutons */
+html.am .chip, html.am .chips-collections a, html.am .chips-collections button, html.am .attributs span, html.am .tri { border-radius: 0; }
+/* textes courants un peu plus foncés : meilleure lisibilité sur fond blanc */
+html.am .section p, html.am .chapo, html.am .page-tete p { color: #5B4E51; }

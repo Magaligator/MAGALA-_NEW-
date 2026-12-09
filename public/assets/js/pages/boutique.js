@@ -75,7 +75,7 @@ function sorted(items) {
 // ---- filtres (cases à cocher)
 function renderFacets(items) {
   const f = facettes(items);
-  const group = (key, titre, entries, swatch) => entries.length ? `<div class="facette"><h3>${titre}</h3>${entries.map(([v, n]) => `<label class="coche"><input type="checkbox" data-f="${key}" value="${esc(v)}" ${st[key].includes(v) ? 'checked' : ''}>${swatch ? `<i class="pastille-couleur" style="background:${COULEURS_HEX[v] || '#ccc'}"></i>` : ''}${esc((LABELS[key] || {})[v] || v)}<small>${n}</small></label>`).join('')}</div>` : '';
+  const group = (key, titre, entries0, swatch) => { const entries = entries0.filter(([v]) => v && v !== 'null' && v !== 'undefined'); return entries.length ? `<div class="facette"><h3>${titre}</h3>${entries.map(([v, n]) => `<label class="coche"><input type="checkbox" data-f="${key}" value="${esc(v)}" ${st[key].includes(v) ? 'checked' : ''}>${swatch ? `<i class="pastille-couleur" style="background:${COULEURS_HEX[v] || '#ccc'}"></i>` : ''}${esc((LABELS[key] || {})[v] || v)}<small>${n}</small></label>`).join('')}</div>` : ''; };
   const sortE = (m) => [...m.entries()].sort((a, b) => b[1] - a[1]);
   $('#facettes').innerHTML = `<div class="tete-facettes"><span class="kicker">Filtres</span><button class="icon-btn" data-close-facettes aria-label="Fermer">×</button></div>
     ${group('type', 'Type', sortE(f.type))}${group('matiere', 'Matière', sortE(f.matiere))}${group('couleur', 'Couleur', sortE(f.couleur), true)}${group('occasion', 'Occasion', sortE(f.occasion))}
