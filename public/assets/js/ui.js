@@ -38,6 +38,15 @@ export function colNom(c, size) {
   return `<span class="nom-repli"${st}>${esc(c.nom)}</span>`;
 }
 
+// ---- photos (SEO / vitesse, 10/12/2026) : version 480 px des photos studio pour les cartes et les vignettes ; grandes photos intactes
+export const petite = (src) => (/\/img\/ivoire\/.+\.webp$/.test(src) && !/(mini|-480)\.webp$/.test(src) ? src.replace(/\.webp$/, '-480.webp') : src);
+/** Texte alternatif descriptif : « Boucles d’oreilles Anissa, Les Essentiels — motif géométrique…, bleu » */
+export function altPhoto(p, label) {
+  const col = collection(p.collection)?.nom; const det = p.details ? String(p.details).replace(/\.$/, '') : '';
+  const lab = label && !/^(vue d.ensemble|vue \d+)$/i.test(label) ? String(label).toLowerCase() : '';
+  return `Boucles d’oreilles ${p.nom}${col ? ', ' + col : ''}${det ? ' — ' + det.charAt(0).toLowerCase() + det.slice(1) : ''}${lab ? ', ' + lab : ''}`;
+}
+
 // ---- teintes (10/12/2026) : pièces en plusieurs couleurs, déduites des libellés des photos (« Blanc », « Portée — noire », « Finition dorée »…)
 //  Pastilles de couleur sur les cartes et la fiche : un clic montre la boucle d'oreilles de cette couleur.
 const TEINTES = [
@@ -48,6 +57,7 @@ const TEINTES = [
   ['noir', 'Noir', '#1E1B1B', /\bnoire?\b/],
   ['bleu', 'Bleu', '#3E6DB5', /\bbleue?\b/],
   ['rouge', 'Rouge', '#A3202E', /\brouge/],
+  ['vert', 'Vert', '#2E6A4F', /\bverte?\b/],
   ['multi', 'Multicolore', 'conic-gradient(#d9534f, #f0ad4e, #5cb85c, #5bc0de, #7a5cc0, #d9534f)', /multicolore/],
 ];
 export function teintes(p) {
@@ -77,8 +87,8 @@ export function carte(p, { ajout = true } = {}) {
   const b = p.images?.find((im) => /^porte/.test(im.id || '')) || p.images?.[1]; const src = img(p, 0, 'mini');   // survol : une photo portée si elle existe, sinon la 2ᵉ vue
   return `<article class="carte${p.stock === 0 ? ' epuise' : ''}" data-slug="${p.slug}">
   <a class="carte-visuel" href="${urlProduit(p.slug)}" aria-label="${esc(p.nom)}">
-    ${!src ? '<span class="sans-photo">Photo<br>à venir</span>' : `<img class="a${b ? ' avec-b' : ''}" src="${src}" alt="Boucles d’oreilles ${esc(p.nom)}${p.matiere ? ' — ' + esc(String(p.matiere).split(',')[0].toLowerCase()) : ''}" loading="lazy" decoding="async" width="520" height="520">`}
-    ${src && b ? `<img class="b" src="${asset(b.src)}" alt="" loading="lazy" decoding="async" aria-hidden="true">` : ''}
+    ${!src ? '<span class="sans-photo">Photo<br>à venir</span>' : `<img class="a${b ? ' avec-b' : ''}" src="${src}" alt="${esc(altPhoto(p, p.images?.[0]?.label))}" loading="lazy" decoding="async" width="480" height="600">`}
+    ${src && b ? `<img class="b" src="${petite(asset(b.src))}" alt="" loading="lazy" decoding="async" aria-hidden="true" width="480" height="600">` : ''}
     <span class="pastilles">${p.stock === 0 ? '<i class="epuise">Épuisée</i>' : ''}${p.nouveau && p.stock > 0 ? '<i>Nouveau</i>' : ''}${bas ? `<i class="bas">Plus que ${p.stock}</i>` : ''}</span>
   </a>
   <button class="coeur" data-fav="${p.slug}" aria-pressed="${isFav(p.slug)}" aria-label="Ajouter ${esc(p.nom)} aux favoris">${icon('heart')}</button>
@@ -86,7 +96,7 @@ export function carte(p, { ajout = true } = {}) {
     <h3 class="carte-titre"><a href="${urlProduit(p.slug)}">${nom(p, '1.55rem')}</a></h3>
     <span class="carte-meta">${esc(collection(p.collection)?.nom || '')}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span>
     <span class="carte-prix">${money(p.prix)}</span>
-    ${T.length ? pastilles(T, (t) => `data-teinte-c="${t.cle}" data-a="${asset((t.vues[0] || t.porte).src)}" data-b="${t.porte && t.vues.length ? asset(t.porte.src) : ''}"`) : ''}
+    ${T.length ? pastilles(T, (t) => `data-teinte-c="${t.cle}" data-a="${petite(asset((t.vues[0] || t.porte).src))}" data-b="${(() => { const h = t.vues.length && (t.porte || t.vues[1]); return h ? petite(asset(h.src)) : ''; })()}"`) : ''}
   </div>
   ${ajout ? (p.stock > 0 ? `<button class="carte-ajout" data-add="${p.slug}">Ajouter au panier</button>` : `<a class="carte-ajout" href="${urlProduit(p.slug)}#prevenir" style="display:grid;place-items:center">Me prévenir</a>`) : ''}
 </article>`;

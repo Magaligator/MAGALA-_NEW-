@@ -51,7 +51,7 @@ test('aucune photo orpheline dans les dossiers ivoire des pièces mises à jour'
   for (const slug of Object.keys(attendu)) {
     const p = source.produits.find((x) => x.slug === slug);
     const utilises = new Set(p.images.map((im) => path.basename(im.src))); utilises.add('mini.webp');
-    for (const f of readdirSync(path.join(ROOT, 'public/assets/img/ivoire', slug))) if (f !== 'reserve') assert.ok(utilises.has(f), `${slug}/${f} n'est pas utilisée`);   // reserve/ : photos retirées de la galerie, conservées
+    for (const f of readdirSync(path.join(ROOT, 'public/assets/img/ivoire', slug))) if (f !== 'reserve' && !f.endsWith('-480.webp')) assert.ok(utilises.has(f), `${slug}/${f} n'est pas utilisée`);   // reserve/ : photos retirées de la galerie, conservées
   }
 });
 

@@ -80,3 +80,5 @@ html.am .section p, html.am .chapo, html.am .page-tete p { color: #5B4E51; }
 .teintes-fiche .teintes-t { font-size: .74rem; letter-spacing: .18em; text-transform: uppercase; color: var(--encre, #3a2a2a); }
 .teintes-fiche .teinte { width: 22px; height: 22px; }
 .teintes-fiche .teintes { gap: .7rem; margin-top: .6rem; }
+/* une couleur sans photo portée : pas de photo d'une autre couleur au survol */
+.carte-visuel img.b[hidden] { display: none !important; }

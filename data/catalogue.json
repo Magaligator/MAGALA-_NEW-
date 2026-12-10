@@ -144,6 +144,16 @@
           "id": "vue-1",
           "label": "Avec le collier assorti",
           "src": "assets/img/ivoire/aliah/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Avec le pendentif",
+          "src": "assets/img/ivoire/aliah/vue-2.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/aliah/porte-1.webp"
         }
       ],
       "refListing": "BO-L003",
@@ -189,6 +199,11 @@
           "id": "vue-1",
           "label": "Vue 1",
           "src": "assets/img/ivoire/anais/vue-1.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/anais/porte-1.webp"
         }
       ],
       "refListing": "BO-L004",
@@ -288,11 +303,6 @@
           "id": "vue-2",
           "label": "Bleu",
           "src": "assets/img/ivoire/anissa/vue-2.webp"
-        },
-        {
-          "id": "vue-3",
-          "label": "Bleu",
-          "src": "assets/img/ivoire/anissa/vue-3.webp"
         },
         {
           "id": "vue-4",
@@ -1179,11 +1189,6 @@
           "id": "porte-1",
           "label": "Portée",
           "src": "assets/img/ivoire/gihene/porte-1.webp"
-        },
-        {
-          "id": "porte-2",
-          "label": "Portée",
-          "src": "assets/img/ivoire/gihene/porte-2.webp"
         }
       ],
       "refListing": "BO-L024",
@@ -1263,7 +1268,8 @@
       "pierre": null,
       "couleurs": [
         "rouge",
-        "noir"
+        "noir",
+        "vert"
       ],
       "occasions": [
         "soiree",
@@ -1277,13 +1283,28 @@
       "images": [
         {
           "id": "ensemble",
-          "label": "Vue d'ensemble",
+          "label": "Vert",
           "src": "assets/img/ivoire/hinda/ensemble.webp"
         },
         {
+          "id": "vue-1",
+          "label": "Noir",
+          "src": "assets/img/ivoire/hinda/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Noir",
+          "src": "assets/img/ivoire/hinda/vue-2.webp"
+        },
+        {
           "id": "porte-1",
-          "label": "Portée",
+          "label": "Portée — vert",
           "src": "assets/img/ivoire/hinda/porte-1.webp"
+        },
+        {
+          "id": "porte-2",
+          "label": "Portée — noir",
+          "src": "assets/img/ivoire/hinda/porte-2.webp"
         }
       ],
       "refListing": "BO-L026",
@@ -1765,7 +1786,7 @@
       "stock": 0,
       "nouveau": false,
       "vedette": false,
-      "actif": false,
+      "actif": true,
       "provisoire": true,
       "matiere": "Laiton cuivré",
       "pierre": null,
@@ -1899,11 +1920,6 @@
           "id": "vue-2",
           "label": "Doré",
           "src": "assets/img/ivoire/natalia/vue-2.webp"
-        },
-        {
-          "id": "vue-3",
-          "label": "Les trois teintes",
-          "src": "assets/img/ivoire/natalia/vue-3.webp"
         },
         {
           "id": "vue-4",
@@ -2186,7 +2202,7 @@
       "stock": 0,
       "nouveau": false,
       "vedette": false,
-      "actif": false,
+      "actif": true,
       "provisoire": true,
       "matiere": "Laiton doré",
       "pierre": null,
@@ -2423,7 +2439,7 @@
       "stock": 0,
       "nouveau": false,
       "vedette": false,
-      "actif": false,
+      "actif": true,
       "provisoire": true,
       "matiere": "Laiton doré",
       "pierre": null,
@@ -2676,11 +2692,11 @@
       "nomSource": "Mystère",
       "collection": "eclatantes",
       "type": null,
-      "prix": 0,
+      "prix": 100,
       "stock": 2,
       "nouveau": false,
       "vedette": false,
-      "actif": false,
+      "actif": true,
       "ordre": 1,
       "provisoire": true,
       "matiere": "Zircon",
@@ -2693,7 +2709,7 @@
       ],
       "occasions": [],
       "description": "Une spirale de zircon où le blanc, le rose et le bleu se rencontrent. Le mouvement enroulé guide la lumière et donne à la silhouette un parfum de mystère. À porter pour une soirée ou pour sublimer une tenue claire.",
-      "personnalite": "",
+      "personnalite": "Un éclat qui tourne avec elle.",
       "dimensions": null,
       "poids": null,
       "fermoir": null,
@@ -2711,11 +2727,11 @@
       "nomSource": "Cléopatre et Nefertiti",
       "collection": "nomades",
       "type": null,
-      "prix": 0,
+      "prix": 100,
       "stock": 2,
       "nouveau": false,
       "vedette": false,
-      "actif": false,
+      "actif": true,
       "ordre": 2,
       "provisoire": true,
       "matiere": "Cauris",
@@ -2724,7 +2740,7 @@
       "couleurs": [],
       "occasions": [],
       "description": "Deux versions d'un même motif de cauris : l'une longue, avec quatre cauris, l'autre plus courte, avec trois. Le coquillage aux courbes douces compose une ligne singulière et sculpturale. Une allure nomade, à adopter selon la longueur qui vous ressemble.",
-      "personnalite": "",
+      "personnalite": "Deux reines, un même héritage.",
       "dimensions": null,
       "poids": null,
       "fermoir": null,
@@ -2806,11 +2822,11 @@
       "nomSource": "Kimia",
       "collection": "nomades",
       "type": null,
-      "prix": 0,
+      "prix": 100,
       "stock": 1,
       "nouveau": false,
       "vedette": false,
-      "actif": false,
+      "actif": true,
       "ordre": 4,
       "provisoire": true,
       "matiere": "Ivoire (nature à confirmer)",
@@ -2819,7 +2835,7 @@
       "couleurs": [],
       "occasions": [],
       "description": "Une allure douce et singulière, à l'esprit nomade, qui se glisse dans un quotidien comme dans une tenue de fête. Sa description détaillée sera complétée dès que sa matière et ses dimensions auront été confirmées.",
-      "personnalite": "",
+      "personnalite": "Une douceur venue d’ailleurs.",
       "dimensions": null,
       "poids": null,
       "fermoir": null,
@@ -2949,11 +2965,11 @@
       "nomSource": "Malaïka",
       "collection": "nomades",
       "type": null,
-      "prix": 0,
+      "prix": 100,
       "stock": 1,
       "nouveau": false,
       "vedette": false,
-      "actif": false,
+      "actif": true,
       "ordre": 7,
       "provisoire": true,
       "matiere": "Cauris",
@@ -2962,7 +2978,7 @@
       "couleurs": [],
       "occasions": [],
       "description": "De grandes créoles qu'un cauri vient ponctuer, comme un horizon au bord de l'océan. Le cercle généreux encadre le visage et met en valeur le coquillage, point d'attention de la silhouette. Une allure nomade, à porter avec une tenue fluide ou un teint hâlé.",
-      "personnalite": "",
+      "personnalite": "Un horizon à porter près du visage.",
       "dimensions": null,
       "poids": null,
       "fermoir": null,
@@ -3040,11 +3056,11 @@
       "nomSource": "Rose",
       "collection": "essentielles",
       "type": null,
-      "prix": 0,
+      "prix": 100,
       "stock": 1,
       "nouveau": false,
       "vedette": false,
-      "actif": false,
+      "actif": true,
       "ordre": 9,
       "provisoire": true,
       "matiere": null,
@@ -3055,7 +3071,7 @@
       ],
       "occasions": [],
       "description": "Des créoles dorées aux détails travaillés, qui forment un petit relief solaire autour du lobe. La finition dorée met en valeur le motif et ajoute de la profondeur au cercle. Un classique enrichi d'un détail de texture, pour les jours simples comme pour les sorties.",
-      "personnalite": "",
+      "personnalite": "Un petit soleil pour chaque jour.",
       "dimensions": null,
       "poids": null,
       "fermoir": null,

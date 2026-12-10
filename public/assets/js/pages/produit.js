@@ -3,7 +3,7 @@ import { initLayout, openCart } from '../layout.js';
 import * as S from '../store.js';
 import { asset, demanderRetour } from '../api.js';
 import { icon } from '../icons.js';
-import { esc, $, $$, nom, money, urlPage, urlProduit, urlCollection, urlBoutique, toast, reveal, carte, teintes, pastillesFiche } from '../ui.js';
+import { esc, $, $$, nom, money, urlPage, urlProduit, urlCollection, urlBoutique, toast, reveal, carte, teintes, pastillesFiche, petite, altPhoto } from '../ui.js';
 import { img } from '../store.js';
 import { similaires, recemmentVues } from '../reco.js';
 import { LABELS } from '../search.js';
@@ -56,8 +56,8 @@ function renderFiche() {
   <nav class="fil" aria-label="Fil d’Ariane" style="justify-content:flex-start"><a href="${urlPage('index')}">Accueil</a><span>/</span><a href="${urlPage('boutique')}">Boutique</a><span>/</span><a href="${urlCollection(p.collection)}">${esc(col?.nom || '')}</a><span>/</span>${esc(p.nom)}</nav>
   <div class="fiche">
     <div class="fg${vues.length > 1 ? ' avec-vignettes' : ''}" aria-label="Photos de ${esc(p.nom)}">
-      ${vues.length > 1 ? `<div class="fg-vignettes" role="tablist" aria-label="Vues de ${esc(p.nom)}">${vues.map((v, i) => `<button type="button" class="fg-vignette${v.plein ? ' plein' : ''}" role="tab" data-v="${i}" aria-selected="${i === 0}" aria-label="${esc(v.label)}"><img src="${v.src}" alt="" loading="lazy" decoding="async" width="1000" height="1250"></button>`).join('')}</div>` : ''}
-      ${vues.length ? `<div class="fg-piste" id="fg-piste">${vues.map((v, i) => `<figure class="fg-vue${i === 0 ? ' premiere actif' : ''}${v.plein ? ' plein' : ''}"><button type="button" class="fg-agrandir" data-v="${i}" aria-label="Agrandir : ${esc(v.label)}"><img src="${v.src}" alt="Boucles d’oreilles ${esc(p.nom)} — ${esc(v.label)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" width="1000" height="1250"></button>${v.portee ? '<span class="fg-tag">Portée</span>' : ''}</figure>`).join('')}</div>
+      ${vues.length > 1 ? `<div class="fg-vignettes" role="tablist" aria-label="Vues de ${esc(p.nom)}">${vues.map((v, i) => `<button type="button" class="fg-vignette${v.plein ? ' plein' : ''}" role="tab" data-v="${i}" aria-selected="${i === 0}" aria-label="${esc(v.label)}"><img src="${petite(v.src)}" alt="" loading="lazy" decoding="async" width="480" height="600"></button>`).join('')}</div>` : ''}
+      ${vues.length ? `<div class="fg-piste" id="fg-piste">${vues.map((v, i) => `<figure class="fg-vue${i === 0 ? ' premiere actif' : ''}${v.plein ? ' plein' : ''}"><button type="button" class="fg-agrandir" data-v="${i}" aria-label="Agrandir : ${esc(v.label)}"><img src="${v.src}"${petite(v.src) !== v.src ? ` srcset="${petite(v.src)} 480w, ${v.src} 1000w" sizes="(max-width: 900px) 100vw, 46vw"` : ''} alt="${esc(altPhoto(p, v.label))}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" width="1000" height="1250"></button>${v.portee ? '<span class="fg-tag">Portée</span>' : ''}</figure>`).join('')}</div>
       ${vues.length > 1 ? `<div class="fg-points" aria-hidden="true">${vues.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}`
       : '<div class="fg-vide">Photo à venir</div>'}
     </div>

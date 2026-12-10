@@ -212,10 +212,16 @@ export const colNomHtml = (c, size) => {
   return `<span class="nom-repli"${st}>${esc(c.nom)}</span>`;
 };
 
+/** Texte alternatif descriptif des photos (même règle que le site : prénom, collection, détails, couleur) — 10/12/2026 */
+export function altPhoto(p, cat, label) {
+  const col = colName(cat, p.collection); const det = p.details ? String(p.details).replace(/\.$/, '') : '';
+  const lab = label && !/^(vue d.ensemble|vue \d+)$/i.test(label) ? String(label).toLowerCase() : '';
+  return `Boucles d’oreilles ${p.nom}${col ? ', ' + col : ''}${det ? ' — ' + det.charAt(0).toLowerCase() + det.slice(1) : ''}${lab ? ', ' + lab : ''}`;
+}
 export function carteHtml(p, cat, { eager = false } = {}) {
   const bas = p.stock > 0 && p.stock <= 3; const b = p.images?.find((im) => /^porte/.test(im.id || '')) || p.images?.[1];   // survol : une photo portée si elle existe, sinon la 2ᵉ vue
   const mini = p.images?.[0]?.src?.replace('ensemble.webp', 'mini.webp') || '';
-  return `<article class="carte${p.stock === 0 ? ' epuise' : ''}" data-slug="${p.slug}"><a class="carte-visuel" href="/produit/${p.slug}" aria-label="${esc(p.nom)}"><img class="a${b ? ' avec-b' : ''}" src="/${mini}" alt="Boucles d’oreilles ${esc(p.nom)}${p.matiere ? ' — ' + esc(String(p.matiere).split(',')[0].toLowerCase()) : ''}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="520" height="520"><span class="pastilles">${p.stock === 0 ? '<i class="epuise">Épuisée</i>' : ''}${p.nouveau && p.stock > 0 ? '<i>Nouveau</i>' : ''}${bas ? `<i class="bas">Plus que ${p.stock}</i>` : ''}</span></a><div class="carte-bas"><h3 class="carte-titre"><a href="/produit/${p.slug}">${nomHtml(p, '1.55rem')}</a></h3><span class="carte-meta">${esc(colName(cat, p.collection))}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span><span class="carte-prix">${money(p.prix)}</span></div></article>`;
+  return `<article class="carte${p.stock === 0 ? ' epuise' : ''}" data-slug="${p.slug}"><a class="carte-visuel" href="/produit/${p.slug}" aria-label="${esc(p.nom)}"><img class="a${b ? ' avec-b' : ''}" src="/${mini}" alt="${esc(altPhoto(p, cat, p.images?.[0]?.label))}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="480" height="600"><span class="pastilles">${p.stock === 0 ? '<i class="epuise">Épuisée</i>' : ''}${p.nouveau && p.stock > 0 ? '<i>Nouveau</i>' : ''}${bas ? `<i class="bas">Plus que ${p.stock}</i>` : ''}</span></a><div class="carte-bas"><h3 class="carte-titre"><a href="/produit/${p.slug}">${nomHtml(p, '1.55rem')}</a></h3><span class="carte-meta">${esc(colName(cat, p.collection))}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span><span class="carte-prix">${money(p.prix)}</span></div></article>`;
 }
 
 export function ssrBoutiqueHead(cat, col) {
@@ -235,7 +241,7 @@ export function ssrProduit(p, cat) {
   const im = p.images?.[0];
   const mat = String(p.matiere || '').split(',')[0].trim().toLowerCase();
   return `<nav class="fil" aria-label="Fil d’Ariane" style="justify-content:flex-start"><a href="/">Accueil</a><span>/</span><a href="/boutique">Boutique</a><span>/</span><a href="/boutique/${p.collection}">${esc(col?.nom || '')}</a><span>/</span>${esc(p.nom)}</nav>
-<div class="fiche"><div class="fg"><div class="fg-piste">${im ? `<figure class="fg-vue premiere${/\/ivoire\/|magalai-bijoux/.test(im.src) ? ' plein' : ''}"><img src="/${im.src}" alt="Boucles d’oreilles ${esc(p.nom)}${mat ? ' ' + esc(mat) : ''} — ${esc(im.label || 'vue d’ensemble')}" width="1000" height="1250" fetchpriority="high"></figure>` : '<div class="fg-vide">Photo à venir</div>'}</div></div>
+<div class="fiche"><div class="fg"><div class="fg-piste">${im ? `<figure class="fg-vue premiere${/\/ivoire\/|magalai-bijoux/.test(im.src) ? ' plein' : ''}"><img src="/${im.src}" alt="${esc(altPhoto(p, cat, im.label))}" width="1000" height="1250" fetchpriority="high"></figure>` : '<div class="fg-vide">Photo à venir</div>'}</div></div>
 <div class="infos"><a class="kicker" href="/boutique/${p.collection}">${esc(col?.nom || '')}</a>
 <h1 class="nom-xl">${nomHtml({ ...p, nomSvg: p.nomSvg || nomSvg(p.nom) }, 'clamp(3rem,6.4vw,5.2rem)').replace('<span class="sr-only">' + esc(p.nom) + '</span>', `<span class="sr-only">${esc(p.nom)} — boucles d’oreilles${mat ? ' ' + esc(mat) : ''}</span>`)}</h1>
 <p class="prix-xl">${money(p.prix)}</p><p class="desc">${esc(p.description)}</p>${p.personnalite ? `<p class="personnalite">« ${esc(p.personnalite)} »</p>` : ''}
@@ -257,7 +263,7 @@ export function sitemapXml(cat, { lastmod = {} } = {}) {
   const rows = [
     u('/', '1.0', 'weekly'), u('/boutique', '0.9', 'daily'),
     ...cat.collections.map((c) => u(`/boutique/${c.id}`, '0.8', 'weekly')),
-    ...cat.produits.map((p) => u(`/produit/${p.slug}`, '0.7', 'weekly', (p.images || []).map((i) => `<image:image><image:loc>${esc(abs('/' + i.src))}</image:loc><image:title>${esc(p.nom + ' — boucles d’oreilles')}</image:title></image:image>`).join(''), p.updatedAt?.slice(0, 10))),
+    ...cat.produits.map((p) => u(`/produit/${p.slug}`, '0.7', 'weekly', (p.images || []).map((i) => `<image:image><image:loc>${esc(abs('/' + i.src))}</image:loc><image:title>${esc(altPhoto(p, cat, i.label))}</image:title></image:image>`).join(''), p.updatedAt?.slice(0, 10))),
     u('/occasions', '0.7', 'monthly'), u('/visite', '0.5', 'monthly'), u('/livraison', '0.5', 'monthly'), u('/histoire', '0.5', 'monthly'), u('/contact', '0.4', 'yearly'), u('/infos', '0.2', 'yearly'),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${rows.join('\n')}\n</urlset>\n`;

@@ -46,10 +46,25 @@ test('photos lots 3 et 5 : bonnes pièces, anciennes photos retirées', () => {
   const ids = (s) => get(s).images.map((i) => i.id);
   assert.deepEqual(ids('catherine'), ['ensemble', 'vue-1', 'porte-1']);   // Kathy5 (créole dorée tressée) = Catherine
   assert.equal(get('kathy').collection, 'essentielles'); assert.ok(get('kathy').couleurs.includes('bleu')); assert.match(get('kathy').description, /marbrée/);   // Kathy = boucle marbrée bleue
-  assert.deepEqual(ids('magali'), ['ensemble', 'vue-1', 'porte-1']); assert.deepEqual(ids('gihene'), ['ensemble', 'vue-1', 'vue-2', 'porte-1', 'porte-2']);
+  assert.deepEqual(ids('magali'), ['ensemble', 'vue-1', 'porte-1']); assert.deepEqual(ids('gihene'), ['ensemble', 'vue-1', 'vue-2', 'porte-1']);   // 22 h : la mannequin ajoutée était celle d'Anaïs
   assert.deepEqual(ids('daniela'), ['ensemble', 'argentee-1', 'argentee-2', 'porte-1']); assert.deepEqual(ids('lucette'), ['ensemble', 'vue-1', 'porte-1']);
   for (const s of ['agnie', 'fabiola', 'reyhan', 'triana']) {
     assert.deepEqual(ids(s), ['ensemble', 'vue-1', 'porte-1'], s); assert.ok(!existsSync(path.join(ROOT, 'public/assets/img/produits', s)), s);
     for (const im of get(s).images) assert.ok(existsSync(path.join(ROOT, 'public', im.src)), im.src);
   }
+});
+
+test('22 h : toutes les pièces en vente, photos Batch6, couleurs Hinda, versions 480 px et textes alternatifs', async () => {
+  const ids = (s) => get(s).images.map((i) => i.id);
+  assert.ok(!ids('anissa').includes('vue-3') && !ids('natalia').includes('vue-3'));
+  assert.ok(ids('anais').includes('porte-1')); assert.deepEqual(ids('aliah'), ['ensemble', 'vue-1', 'vue-2', 'porte-1']);
+  assert.deepEqual(get('hinda').images.map((i) => i.label), ['Vert', 'Noir', 'Noir', 'Portée — vert', 'Portée — noir']);
+  for (const s of ['cleopatre-et-nefertiti', 'malaika', 'kimia', 'mystere', 'rose']) { assert.equal(get(s).actif, true, s); assert.equal(get(s).prix, 100, s); assert.ok(get(s).aValider.includes('prix'), s); }
+  for (const p of cat.produits) for (const im of p.images) if (im.src.includes('/ivoire/')) assert.ok(existsSync(path.join(ROOT, 'public', im.src.replace(/\.webp$/, '-480.webp'))), im.src + ' : version 480 px');
+  const { petite, altPhoto, teintes } = await import('../public/assets/js/ui.js');
+  assert.equal(petite('/assets/img/ivoire/anissa/vue-2.webp'), '/assets/img/ivoire/anissa/vue-2-480.webp');
+  assert.equal(petite('/assets/img/produits/x/ensemble.png'), '/assets/img/produits/x/ensemble.png', 'photos ajoutées dans /admin : inchangées');
+  assert.deepEqual(teintes(get('hinda')).map((t) => t.cle), ['vert', 'noir']);
+  assert.match(rd('server/seo.mjs'), /<image:title>\$\{esc\(altPhoto\(p, cat, i\.label\)\)\}/);
+  assert.equal(typeof altPhoto, 'function');
 });
