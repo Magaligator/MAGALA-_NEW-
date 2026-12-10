@@ -1,14 +1,16 @@
 // Vente privée — notifications transactionnelles (cahier v1.0 §7) et facture.
 //  · Les messages sont mis en file DANS la transaction métier (table « notifications », dédupliquée) puis envoyés ici, après validation.
-//  · E-mail automatique (SMTP Infomaniak si configuré ; sinon rangé dans outbox/ et étiqueté « simulation »).
-//  · WhatsApp ASSISTÉ : le serveur prépare le message et le lien wa.me ; l'équipe l'envoie depuis son téléphone (aucune API facturée).
+//  · E-mail automatique (Resend ou SMTP si configuré ; sinon rangé dans outbox/ et étiqueté « simulation »).
+//  · WhatsApp Cloud sur activation. Le lien wa.me permet l’envoi depuis l’application WhatsApp Business en mode manuel.
 //  · Étapes : validation (« en préparation ») · prête (30 min à partir de ce clic) · prolongation · échéance. Aucune relance commerciale.
 //  · Facture : à l'approbation du paiement par la caisse (client + confirmation à info@magalai.ch et à la fondatrice).
 import { createHash, createHmac } from 'node:crypto';
 import { getDb } from '../db.mjs';
 import { config } from '../config.mjs';
+import { notificationConfig } from '../notification-config.mjs';
 import * as mail from '../mail.mjs';
 import * as D from './domain.mjs';
+import * as W from './whatsapp.mjs';
 import { buildInvoice, chfC } from './invoice.mjs';
 
 const { EventError } = D;
@@ -114,27 +116,34 @@ export function whatsappFor(id, actor) {
   if (!unpack && (r.state !== 'active' || r.prep_state !== 'ready' || r.pay_state !== 'unpaid')) throw new EventError('nothing_to_send', 'Le message WhatsApp se prépare quand la commande est prête (et pas encore réglée)', { status: 409 });
   const kind = unpack ? 'unpack' : r.extended_count ? 'extended' : 'ready';
   const link = whatsappLink(r, kind); if (!link) throw new EventError('no_whatsapp', 'Numéro WhatsApp inutilisable : prévenez la cliente autrement', { status: 422 });
-  markWhatsapp(r.id, 'opened', actor);
-  return { link, kind };
+  const notificationId = markWhatsapp(r.id, 'opened', actor);
+  return { link, kind, notificationId };
 }
 /** L'équipe signale ce qu'elle a fait du message WhatsApp : ouvert (lien touché) puis envoyé, ou impossible */
-export function markWhatsapp(id, status, actor) {
+export function markWhatsapp(id, status, actor, notificationId) {
   if (!['opened', 'sent', 'failed'].includes(status)) throw new EventError('invalid', 'État inconnu', { status: 422 });
   return D.tx((d) => {
     const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(id)); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
     const t = D.nowMs(); const kind = r.state === 'expired' ? 'expired' : r.unpack_at && r.state === 'active' ? 'unpack' : r.extended_count && r.ready_at ? 'extended' : 'ready';
     let n = d.prepare("SELECT * FROM notifications WHERE reservation_id = ? AND channel = 'whatsapp' ORDER BY id DESC LIMIT 1").get(r.id);
+    if (notificationId && n?.id !== Number(notificationId)) {
+      throw new EventError('stale_notification', 'La commande a changé d’étape. Actualisez son statut WhatsApp.');
+    }
     if (!n) { D.queueNotification(d, r, kind, { channels: ['whatsapp'], suffix: `manuel-${t}` }); n = d.prepare("SELECT * FROM notifications WHERE reservation_id = ? AND channel = 'whatsapp' ORDER BY id DESC LIMIT 1").get(r.id); }
+    if (n.status === 'sent' && n.provider_id) throw new EventError('already_sent', 'Ce message a déjà été accepté par WhatsApp');
+    if (n.status === 'queued' && n.cloud_started_at && t - n.cloud_started_at < 30000) {
+      throw new EventError('send_in_progress', 'Un envoi automatique est en cours. Actualisez avant l’envoi manuel.');
+    }
     d.prepare('UPDATE notifications SET status = ?, actor_name = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?').run(status, actor.display_name || actor.username, t, n.id);
     D.audit(d, { type: 'staff', id: actor.id, name: actor.display_name }, `notify.whatsapp_${status}`, 'reservation', r.id, { ref: r.ref, kind: n.kind }, r.event_id);
     D.pushSignal('notification', r.id);
-    return true;
+    return n.id;
   });
 }
 
 // ------------------------------------------------------------------ e-mails : file → envoi → état visible (équipe et Live)
 const MAX_ATTEMPTS = 3;
-const SIMULATION = 'Simulation : e-mail rangé dans outbox/ (SMTP non configuré) — non reçu par la cliente';
+const SIMULATION = 'Simulation : e-mail rangé dans outbox/ — non reçu par la cliente';
 const safeError = (e) => String(e || 'erreur').replace(/[^\s<>@"]+@[^\s<>"]+/g, '[adresse]').slice(0, 200);   // jamais d'adresse dans les erreurs affichées
 /** Remet les e-mails en attente au service d'envoi (synchrone) ; retourne le nombre de messages confiés */
 export function dispatch() {
@@ -142,13 +151,15 @@ export function dispatch() {
   for (const x of d.prepare("SELECT * FROM notifications WHERE channel = 'email' AND status = 'queued' AND email_id IS NULL ORDER BY id LIMIT 100").all()) {
     const r = rowOf(x.reservation_id); const m = r?.email ? messageFor(x.kind, r) : null;
     if (!m) { d.prepare("UPDATE notifications SET status = 'skipped', updated_at = ? WHERE id = ? AND status = 'queued'").run(t, x.id); D.announce('notification', x.reservation_id); continue; }
-    const u = d.prepare('UPDATE notifications SET email_id = -1, updated_at = ? WHERE id = ? AND email_id IS NULL').run(t, x.id);   // réservé par ce passage (jamais deux envois)
-    if (!u.changes) continue;
-    const emailId = mail.queue({ to: r.email, subject: m.subject, text: m.text, html: m.html, type: m.type, ref: r.ref });
-    d.prepare('UPDATE notifications SET email_id = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?').run(emailId, t, x.id);
-    if (x.kind === 'ready') d.prepare('UPDATE reservations SET ready_notified_at = COALESCE(ready_notified_at, ?) WHERE id = ?').run(t, r.id);
-    if (x.kind === 'created') d.prepare('UPDATE reservations SET created_notified_at = COALESCE(created_notified_at, ?) WHERE id = ?').run(t, r.id);
-    n++;
+    n += D.tx((db) => {
+      const pending = db.prepare("SELECT id FROM notifications WHERE id = ? AND status = 'queued' AND email_id IS NULL").get(x.id);
+      if (!pending) return 0;
+      const emailId = mail.queue({ to: r.email, subject: m.subject, text: m.text, html: m.html, type: m.type, ref: r.ref });
+      db.prepare('UPDATE notifications SET email_id = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?').run(emailId, t, x.id);
+      if (x.kind === 'ready') db.prepare('UPDATE reservations SET ready_notified_at = COALESCE(ready_notified_at, ?) WHERE id = ?').run(t, r.id);
+      if (x.kind === 'created') db.prepare('UPDATE reservations SET created_notified_at = COALESCE(created_notified_at, ?) WHERE id = ?').run(t, r.id);
+      return 1;
+    });
   }
   return n;
 }
@@ -168,10 +179,62 @@ export function syncStatuses() {
   }
   return changed;
 }
+function cloudValues(kind, r) {
+  if (r?.notify_pref !== 'whatsapp' || !r.whatsapp) return null;
+  if (kind === 'invoice') {
+    const invoice = getDb().prepare('SELECT number FROM invoices WHERE reservation_id = ?').get(r.id);
+    return invoice && r.pay_state === 'paid' ? [r.ref, invoice.number, invoiceLink(invoice.number)] : null;
+  }
+  if (!messageFor(kind, r)) return null;
+  if (['ready', 'unpack', 'extended'].includes(kind)) {
+    return r.expires_at > D.nowMs() ? [r.ref, hhmm(r.expires_at), passLink(r)] : null;
+  }
+  return [r.ref, passLink(r)];
+}
+
+async function dispatchWhatsapp() {
+  if (!notificationConfig.whatsappCloud.enabled) return;
+  const d = getDb();
+  const cutoff = D.nowMs() - 30000;
+  const interrupted = d.prepare(`UPDATE notifications SET status = 'failed', error = ?, updated_at = ?
+    WHERE channel = 'whatsapp' AND status = 'queued' AND cloud_started_at <= ? RETURNING reservation_id`)
+    .all('WhatsApp Cloud : résultat incertain, vérifier la conversation avant un envoi manuel', D.nowMs(), cutoff);
+  for (const n of interrupted) D.announce('notification_failed', n.reservation_id);
+  const batch = d.prepare(`SELECT * FROM notifications WHERE channel = 'whatsapp' AND status = 'queued'
+    AND cloud_enabled = 1 AND cloud_started_at IS NULL ORDER BY id LIMIT 20`).all();
+  // Une seule tentative Cloud pour éviter les doublons après timeout. Le personnel prend le relais si nécessaire.
+  for (const n of batch) {
+    const r = rowOf(n.reservation_id);
+    const superseded = ['ready', 'unpack', 'extended'].includes(n.kind) &&
+      d.prepare(`SELECT 1 FROM notifications WHERE reservation_id = ? AND channel = 'whatsapp' AND id > ?
+        AND kind IN ('ready', 'unpack', 'extended', 'expired', 'invoice') LIMIT 1`).get(n.reservation_id, n.id);
+    const values = superseded ? null : cloudValues(n.kind, r);
+    const current = D.nowMs();
+    if (!values) {
+      d.prepare("UPDATE notifications SET status = 'skipped', updated_at = ? WHERE id = ? AND status = 'queued'").run(current, n.id);
+      D.announce('notification', n.reservation_id);
+      continue;
+    }
+    const claim = d.prepare(`UPDATE notifications SET cloud_started_at = ?, attempts = attempts + 1 WHERE id = ?
+      AND status = 'queued' AND cloud_started_at IS NULL`).run(current, n.id);
+    if (!claim.changes) continue;
+    try {
+      const providerId = await W.sendTemplate(waNumber(r.whatsapp), n.kind, values);
+      d.prepare("UPDATE notifications SET status = 'sent', provider_id = ?, actor_name = 'WhatsApp Cloud', updated_at = ? WHERE id = ?")
+        .run(providerId, D.nowMs(), n.id);
+      D.announce('notification', n.reservation_id);
+    } catch (error) {
+      d.prepare("UPDATE notifications SET status = 'failed', error = ?, updated_at = ? WHERE id = ?")
+        .run(safeError(error.message), D.nowMs(), n.id);
+      D.announce('notification_failed', n.reservation_id);
+    }
+  }
+}
+
 let running = false;
 export async function processOutbox() {
   if (running) return; running = true;
-  try { dispatch(); await mail.flush(); syncStatuses(); } catch (e) { console.error('[notifications]', safeError(e?.message)); } finally { running = false; }
+  try { dispatch(); await Promise.all([mail.flush().then(syncStatuses), dispatchWhatsapp()]); } catch (e) { console.error('[notifications]', safeError(e?.message)); } finally { running = false; }
 }
 /** Renvoi d'une notification e-mail (Live / administration) : nouvelle ligne, même étape ; journalisé */
 export function resend(id, actor) {
@@ -204,7 +267,7 @@ export function invoiceFor(id) {
 // ------------------------------------------------------------------ facture PDF (07/12/2026)
 //  · émise UNE fois par commande payée (numéro et PDF conservés) ; tout renvoi réutilise le même document ;
 //  · envoyée automatiquement par e-mail (PDF joint + lien sécurisé) dès l'approbation du paiement ;
-//  · WhatsApp : lien sécurisé vers le PDF, message préparé (envoi assisté depuis l'administration — pas d'API WhatsApp branchée).
+//  · WhatsApp : lien sécurisé vers le PDF, transmis par Cloud ou préparé dans l’interface pour un envoi assisté.
 const invToken = (number) => createHmac('sha256', config.sessionSecret).update(`facture|${number}`).digest('base64url').slice(0, 32);
 const invHash = (tok) => createHash('sha256').update(`facture|${tok}`).digest('hex');
 export const invoiceLink = (number) => `${baseUrl()}/event/api/facture/${invToken(number)}`;
@@ -231,6 +294,10 @@ export const invoicePdfOf = (id) => issueInvoice(id).pdf;
 /** Message WhatsApp de la facture (lien sécurisé) */
 export function invoiceWhatsapp(id, actor) {
   const r = rowOf(Number(id)); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+  const prior = getDb().prepare("SELECT * FROM notifications WHERE reservation_id = ? AND channel = 'whatsapp' AND kind = 'invoice' ORDER BY id DESC LIMIT 1").get(r.id);
+  if (prior?.status === 'sent' || (notificationConfig.whatsappCloud.enabled && prior?.status === 'queued')) {
+    throw new EventError('already_queued', 'La facture est déjà en file ou acceptée par WhatsApp');
+  }
   const inv = issueInvoice(r.id); const n = waNumber(r.whatsapp || r.phone);
   if (!n) throw new EventError('no_whatsapp', 'Aucun numéro de téléphone pour cette commande', { status: 422 });
   const msg = `Bonjour ${r.first_name}, merci pour votre achat ! Voici votre facture MAGALAÏ n° ${inv.number} (commande ${r.ref}) : ${invoiceLink(inv.number)}\nÀ très vite, La Maison de MAGALAÏ`;
@@ -251,21 +318,28 @@ export function sendInvoice(id, actor, { resend: again = false } = {}) {
   if (!r.email) throw new EventError('no_email', 'Aucune adresse e-mail renseignée pour cette commande', { status: 422 });
   if (r.invoice_sent_at && !again) throw new EventError('already_sent', 'La facture a déjà été envoyée', { status: 409 });
   const row = issueInvoice(r.id); const no = row.number; const t = D.nowMs(); const lien = invoiceLink(no);
-  getDb().prepare('UPDATE reservations SET invoice_no = ?, invoice_sent_at = ?, version = version + 1 WHERE id = ?').run(no, t, r.id);
-  getDb().prepare('UPDATE invoices SET emailed_at = ?, sends = sends + 1 WHERE id = ?').run(t, row.id);
   const inv2 = buildInvoice({ r: rowOf(r.id), items: itemsOf(r.id), pay: payRow(r.id), ev: evOf(r) });
   const pdf = { name: `Facture-MAGALAI-${no}.pdf`, mime: 'application/pdf', data: row.pdf };
-  mail.send({ to: r.email, subject: inv2.subject, type: 'vp-facture', ref: r.ref, attachments: [pdf],
-    text: `${inv2.text}\nVotre facture PDF est jointe à cet e-mail. Vous pouvez aussi la télécharger ici : ${lien}\n`,
-    html: inv2.html.replace('</body>', `<p style="text-align:center;font:13px Arial,sans-serif;color:#7a6b6b">Votre facture PDF est jointe à cet e-mail · <a href="${esc(lien)}" style="color:#6e1423">télécharger la facture</a></p></body>`) });
-  if (!again) {
-    const resume = `Commande ${r.ref} confirmée — ${inv2.client.nom} — ${chfC(inv2.totalCents)} (${inv2.methode})`;
-    for (const to of config.eventNotifyEmails) {
-      mail.send({ to, subject: resume, type: 'vp-confirmation', ref: r.ref, attachments: [pdf], text: `${resume}\nE-mail : ${inv2.client.email} · Tél. ${inv2.client.tel || '—'}\nFacture n° ${no} envoyée au client.\n\n${inv2.text}`,
-        html: `<div style="font:14px Arial,sans-serif;padding:10px 14px;background:#fbf4dc;border:1px solid #e7c765;margin:0 0 10px"><b>${esc(resume)}</b><br>${esc(inv2.client.email)} · ${esc(inv2.client.tel || '—')}<br>Facture n° ${esc(no)} envoyée au client.</div>${inv2.html}` });
+  D.tx((d) => {
+    const changed = d.prepare(`UPDATE reservations SET invoice_no = ?, invoice_sent_at = ?, version = version + 1
+      WHERE id = ? AND pay_state = 'paid' AND (invoice_sent_at IS NULL OR ? = 1)`).run(no, t, r.id, Number(again));
+    if (!changed.changes) throw new EventError('already_sent', 'La facture a déjà été mise en file', { status: 409 });
+    d.prepare('UPDATE invoices SET emailed_at = ?, sends = sends + 1 WHERE id = ?').run(t, row.id);
+    mail.queue({ to: r.email, subject: inv2.subject, type: 'vp-facture', ref: r.ref, attachments: [pdf],
+      text: `${inv2.text}\nVotre facture PDF est jointe à cet e-mail. Vous pouvez aussi la télécharger ici : ${lien}\n`,
+      html: inv2.html.replace('</body>', `<p style="text-align:center;font:13px Arial,sans-serif;color:#7a6b6b">Votre facture PDF est jointe à cet e-mail · <a href="${esc(lien)}" style="color:#6e1423">télécharger la facture</a></p></body>`) });
+    if (!again) {
+      const resume = `Commande ${r.ref} confirmée — ${inv2.client.nom} — ${chfC(inv2.totalCents)} (${inv2.methode})`;
+      for (const to of config.eventNotifyEmails) {
+        mail.queue({ to, subject: resume, type: 'vp-confirmation', ref: r.ref, attachments: [pdf], text: `${resume}\nE-mail : ${inv2.client.email} · Tél. ${inv2.client.tel || '—'}\nFacture n° ${no} envoyée au client.\n\n${inv2.text}`,
+          html: `<div style="font:14px Arial,sans-serif;padding:10px 14px;background:#fbf4dc;border:1px solid #e7c765;margin:0 0 10px"><b>${esc(resume)}</b><br>${esc(inv2.client.email)} · ${esc(inv2.client.tel || '—')}<br>Facture n° ${esc(no)} envoyée au client.</div>${inv2.html}` });
+      }
     }
-  }
-  D.tx((d) => D.audit(d, { type: 'staff', id: actor.id, name: actor.display_name || actor.name }, again ? 'invoice.resend' : 'invoice.send', 'reservation', r.id, { ref: r.ref, no, to: again ? [r.email] : [r.email, ...config.eventNotifyEmails] }, r.event_id));
+    if (!again && notificationConfig.whatsappCloud.enabled && r.notify_pref === 'whatsapp' && r.whatsapp) {
+      D.queueNotification(d, r, 'invoice', { channels: ['whatsapp'] });
+    }
+    D.audit(d, { type: 'staff', id: actor.id, name: actor.display_name || actor.name }, again ? 'invoice.resend' : 'invoice.send', 'reservation', r.id, { ref: r.ref, no, to: again ? [r.email] : [r.email, ...config.eventNotifyEmails] }, r.event_id);
+  });
   D.announce('reservation', r.id);
   return D.getStaffView(r.id);
 }

@@ -91,7 +91,7 @@ export const getProduct = (slug) => rowToProduct(getDb().prepare('SELECT * FROM 
 /** Pièces RETENUES par les réservations actives (jusqu'au paiement, au plus 30 min après « prête ») d'une vente privée à stock lié : pas encore payées, mais déjà plus achetables en ligne. */
 export function heldMap(d = getDb()) {
   const rows = d.prepare(`SELECT ri.sku AS sku, SUM(ri.qty) AS held FROM reservation_items ri
-    JOIN reservations r ON r.id = ri.reservation_id AND r.state = 'active'   -- « À déballer » (délai passé) reste active : retenue jusqu'au déballage réel
+    JOIN reservations r ON r.id = ri.reservation_id AND (r.state = 'active' OR (r.state = 'expired' AND r.prep_state = 'return_required' AND r.unpack_at IS NOT NULL))
     JOIN events e ON e.id = r.event_id AND e.status = 'open' AND e.stock_mode = 'shared'
     GROUP BY ri.sku`).all();
   return new Map(rows.map((r) => [r.sku, r.held]));

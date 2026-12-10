@@ -2,6 +2,7 @@
 import { gzipSync } from 'node:zlib';
 import { json, adminCookie, adminCookieClear } from '../api.mjs';
 import { config, clientIp } from '../config.mjs';
+import { notificationConfig } from '../notification-config.mjs';
 import { getDb, getCollections, rowToProduct } from '../db.mjs';
 import { nomSvg } from '../catalogue.mjs';
 import * as mail from '../mail.mjs';
@@ -12,6 +13,7 @@ import * as N from './notify.mjs';
 import * as G from './guest.mjs';
 import * as L from './live.mjs';
 import * as V from './vente.mjs';
+import * as W from './whatsapp.mjs';
 
 const { EventError } = D;
 /** Invitée identifiée (cookie mgguest) ; les écritures exigent en plus l'en-tête X-MG-Guest (anti requêtes intersites, en plus de SameSite) */
@@ -27,7 +29,7 @@ const secureCookie = () => !config.dev && config.siteUrl.startsWith('https://');
 // Lecture du corps JSON. Un corps trop gros est consommé puis jeté (jamais de socket coupée en cours d'échange : le client
 // recevrait une erreur réseau au lieu d'un 413) ; au-delà d'un plafond absolu, la connexion est fermée.
 const HARD_CAP = 2_000_000;
-async function readJson(req, limit = 100_000) {
+async function readBody(req, limit) {
   const chunks = []; let size = 0; let big = false;
   for await (const c of req) {
     size += c.length;
@@ -35,7 +37,10 @@ async function readJson(req, limit = 100_000) {
     if (size > limit) { big = true; chunks.length = 0; } else if (!big) chunks.push(c);
   }
   if (big) throw new EventError('too_large', 'Requête trop volumineuse', { status: 413 });
-  const raw = Buffer.concat(chunks);
+  return Buffer.concat(chunks);
+}
+async function readJson(req, limit = 100_000) {
+  const raw = await readBody(req, limit);
   if (!raw.length) return {};
   try { return JSON.parse(raw.toString('utf8')); } catch { throw new EventError('bad_json', 'JSON invalide', { status: 400 }); }
 }
@@ -91,6 +96,26 @@ export async function handleEventApi(req, res, url) {
   const sub = url.pathname.replace(/^\/event\/api\//, '');
   const route = `${req.method} ${sub}`;
   try {
+    if (sub === 'webhooks/whatsapp') {
+      const cloud = notificationConfig.whatsappCloud;
+      if (!cloud.appSecret || !cloud.verifyToken || process.env.SITE_DEMO === '1') return json(res, 404, { code: 'not_found' });
+      if (req.method === 'GET') {
+        const query = url.searchParams;
+        if (query.get('hub.mode') !== 'subscribe' || query.get('hub.verify_token') !== cloud.verifyToken) return json(res, 403, { code: 'invalid_token' });
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(query.get('hub.challenge') || '');
+      }
+      if (req.method === 'POST') {
+        const raw = await readBody(req, 500000);
+        if (!W.verifySignature(raw, req.headers['x-hub-signature-256'])) return json(res, 403, { code: 'invalid_signature' });
+        let data;
+        try { data = JSON.parse(raw.toString('utf8')); }
+        catch { return json(res, 400, { code: 'bad_json' }); }
+        W.recordDelivery(data);
+        return json(res, 200, { ok: true });
+      }
+      return json(res, 405, { code: 'method_not_allowed' });
+    }
     // ---------------------------------------------------------------- public
     if (req.method === 'GET' && /^facture\/[A-Za-z0-9_-]{32}$/.test(sub)) {   // lien sécurisé envoyé à la cliente (e-mail, WhatsApp)
       if (limited(req, 'facture', 60, 60000)) return json(res, 429, { erreur: 'Trop de demandes', code: 'rate_limited' });
@@ -199,7 +224,7 @@ export async function handleEventApi(req, res, url) {
     if (route === 'POST staff/whatsapp/mark') {
       const u = guard(req, ['preparation', 'caisse', 'vente'], { write: true }); const b = await readJson(req);
       if (!['sent', 'failed'].includes(b.status)) throw new EventError('invalid', 'État inconnu', { status: 422 });
-      N.markWhatsapp(Number(b.id), b.status, u); return json(res, 200, { reservation: vue(D.getStaffView(b.id), u) });
+      N.markWhatsapp(Number(b.id), b.status, u, b.notificationId); return json(res, 200, { reservation: vue(D.getStaffView(b.id), u) });
     }
     if (route === 'POST staff/notify/resend') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { queued: N.resend(Number(b.id), u), reservation: D.getStaffView(b.id) }); }
     if (route === 'POST staff/note') { const u = guard(req, ['caisse', 'vente'], { write: true }); const b = await readJson(req); return json(res, 200, { reservation: D.setInternalNote(Number(b.id), b.note, u) }); }
@@ -229,7 +254,7 @@ export async function handleEventApi(req, res, url) {
       }
       // facture PDF automatique dès l'approbation du paiement (e-mail : PDF joint + lien sécurisé). Un échec d'envoi n'annule jamais le paiement.
       let invoice = null; let reservation = r.reservation;
-      if (!r.replay) {
+      if (!r.replay || !r.reservation.invoiceSentAt) {
         try { reservation = vue(N.sendInvoice(Number(b.id), u), u); invoice = { sent: true, mailMode: config.mailMode }; }
         catch (e) { try { N.issueInvoice(Number(b.id)); } catch { /* */ } invoice = { sent: false, erreur: e.message, code: e.code }; reservation = D.getStaffView(Number(b.id)); }
       }
