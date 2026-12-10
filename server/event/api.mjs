@@ -1,6 +1,6 @@
 // API de la vente privée : /event/api/*   (public : catalogue, réservation, pass · personnel : préparation, caisse, administration)
 import { gzipSync } from 'node:zlib';
-import { json } from '../api.mjs';
+import { json, adminCookie, adminCookieClear } from '../api.mjs';
 import { config, clientIp } from '../config.mjs';
 import { getDb, getCollections, rowToProduct } from '../db.mjs';
 import { nomSvg } from '../catalogue.mjs';
@@ -159,10 +159,11 @@ export async function handleEventApi(req, res, url) {
     if (route === 'POST staff/login') {
       if (limited(req, 'login', 12, 60_000)) throw new EventError('rate_limited', 'Trop de tentatives.', { status: 429 });
       const b = await readJson(req); const s = A.login(b.username, b.password);
-      res.setHeader('Set-Cookie', `${A.COOKIE}=${s.cookie}; HttpOnly; SameSite=Strict; Path=/event; Max-Age=${s.maxAge}${secureCookie() ? '; Secure' : ''}`);
-      return json(res, 200, { user: A.publicUser(s.user) });
+      const pu = A.publicUser(s.user); const staffCk = `${A.COOKIE}=${s.cookie}; HttpOnly; SameSite=Strict; Path=/event; Max-Age=${s.maxAge}${secureCookie() ? '; Secure' : ''}`;
+      res.setHeader('Set-Cookie', pu.roles.includes('administration') ? [staffCk, adminCookie()] : staffCk);   // administration : ouvre aussi l'admin de la boutique (espace unique, 10/12/2026)
+      return json(res, 200, { user: pu });
     }
-    if (route === 'POST staff/logout') { A.logout(COOKIE_RE.exec(req.headers.cookie || '')?.[1]); res.setHeader('Set-Cookie', `${A.COOKIE}=; HttpOnly; SameSite=Strict; Path=/event; Max-Age=0`); return json(res, 200, { ok: true }); }
+    if (route === 'POST staff/logout') { A.logout(COOKIE_RE.exec(req.headers.cookie || '')?.[1]); res.setHeader('Set-Cookie', [`${A.COOKIE}=; HttpOnly; SameSite=Strict; Path=/event; Max-Age=0`, adminCookieClear]); return json(res, 200, { ok: true }); }
     if (route === 'GET staff/session') { const u = staffOf(req); return json(res, 200, u ? { user: A.publicUser(u), event: D.publicEvent(D.currentEvent()) } : { user: null }); }   // sans session : 200 « user: null » (pas d'erreur dans la console du navigateur)
     if (route === 'GET staff/me') { const u = A.requireRole(staffOf(req), 'preparation', 'caisse', 'vente', 'administration'); return json(res, 200, { user: A.publicUser(u), event: D.publicEvent(D.currentEvent()) }); }
     if (route === 'GET staff/stream') {

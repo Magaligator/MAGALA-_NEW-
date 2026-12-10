@@ -94,3 +94,12 @@ test('écrans : œil sur les mots de passe, « prête » après consultation, in
     for (const f of suivis) { const t = rd(f); for (const v of vrais) assert.ok(!t.includes(v), `mot de passe de l’équipe trouvé dans ${f}`); }
   }
 });
+
+test('retours du 09/12 soir : panier en en-tête, case WhatsApp décochée, e-mail de suivi modifiable, espace Caisse MAGALAÏ, nouveau numéro', () => {
+  const common = rd('public/assets/js/event/common.js'); const sel = rd('public/assets/js/event/selection.js'); const tx = rd('public/assets/js/event/textes.js');
+  assert.ok(common.includes("icon('bag')") && common.includes('ev-panier') && tx.includes("panier: 'Mon panier'"));
+  assert.ok(common.includes('sameNumber: f.sameNumber === true') && sel.includes('s.sameNumber === true'));
+  assert.ok(sel.includes("champHtml('mailnotif'") && sel.includes('guest.data?.email') && tx.includes('Être prévenue sur cet e-mail'));
+  assert.ok(tx.includes('l’espace Caisse MAGALAÏ') && !/Magalaï|espace caisse|à la caisse/.test(tx.split('\n').slice(5).join('\n')));
+  for (const f of ['server/config.mjs', 'public/contact.html', 'public/assets/js/assistant.js']) assert.ok(rd(f).includes('+41 79 851 00 79'), f);
+});

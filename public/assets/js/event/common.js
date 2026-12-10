@@ -89,7 +89,7 @@ function enqueue(fn, { onError } = {}) {
 /** Brouillon du formulaire (téléphone, préférence) : reste sur cet appareil */
 const FORM_KEY = 'mg.event.form';
 export const sel = {
-  read() { const f = LS.get(FORM_KEY, {}); return { items: cart.items.map((i) => ({ ...i })), version: cart.version, firstName: guest.data?.firstName || '', lastName: guest.data?.lastName || '', email: guest.data?.email || '', phone: f.phone || '', whatsapp: f.whatsapp || '', sameNumber: f.sameNumber !== false, notifyPref: f.notifyPref || '', attempt: f.attempt || null }; },
+  read() { const f = LS.get(FORM_KEY, {}); return { items: cart.items.map((i) => ({ ...i })), version: cart.version, firstName: guest.data?.firstName || '', lastName: guest.data?.lastName || '', email: guest.data?.email || '', phone: f.phone || '', whatsapp: f.whatsapp || '', sameNumber: f.sameNumber === true, mailNotif: f.mailNotif ?? null, notifyPref: f.notifyPref || '', attempt: f.attempt || null }; },
   qty(sku) { return cart.items.find((i) => i.sku === sku)?.qty || 0; },
   count() { return cart.items.reduce((n, i) => n + i.qty, 0); },
   pending() { return pending > 0; },
@@ -143,7 +143,7 @@ export function renderHeader({ event = null, active = '' } = {}) {
       ${active && active !== 'entree' ? `<a class="ev-lien-nav" href="${BASE}/boutique">${T.evenement}</a>` : ''}
       ${guest.data?.ref && active !== 'entree' ? `<button type="button" class="ev-lien-nav ev-mon-qr" data-mon-qr aria-haspopup="dialog">${T.monQr}</button>` : ''}
       ${hasPass ? `<a class="ev-lien-nav${active === 'pass' ? ' actif' : ''}" href="${BASE}/pass">${T.monPass}</a>` : ''}
-      ${active === 'entree' ? '' : `<a class="ev-coeurs${active === 'selection' ? ' actif' : ''}" href="${BASE}/selection" aria-label="${T.selection}${n ? ` (${n})` : ''}">${icon('heart')}<span class="ev-lien-txt">${T.selection}</span><span class="badge-n" ${n ? '' : 'hidden'}>${n}</span></a>`}
+      ${active === 'entree' ? '' : `<a class="ev-coeurs ev-panier${active === 'selection' ? ' actif' : ''}" href="${BASE}/selection" aria-label="${T.panier}${n ? ` (${n})` : ''}" title="${T.panier}">${icon('bag')}<span class="ev-lien-txt">${T.panier}</span><span class="badge-n" ${n ? '' : 'hidden'}>${n}</span></a>`}
     </nav>
   </div>
   <div class="ev-entete-sous"><span>${T.evenement}</span><i class="sep"></i><span>${event?.startsAt ? esc(jourCourt(event.startsAt)) + ' · dès ' + esc(heureCourte(event.startsAt)) : 'Vendredi 11 décembre · dès 20 h'}</span><i class="sep ev-cache-m"></i><span class="ev-cache-m">${esc(event?.venue || 'Salle Faguillon, Cologny')}</span></div>

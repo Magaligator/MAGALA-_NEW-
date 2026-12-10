@@ -1,6 +1,6 @@
 // /event/staff/caisse — scanner un pass, encaisser (confirmation manuelle), remettre le paquet
 // Rien n'est jamais marqué « payé » sans action explicite de la caissière ; aucune donnée de carte n'est manipulée.
-import { boot, api, ApiError, syncClock, connectLive, watchHors, esc, $, chf, heure, METHODE, ETAT_PREP, ETAT_PAIE, ETAT_RESA, articlesHtml, chipsHtml, tempsHtml, tickTemps, chip, handle401, serverNow, notifHtml, notifAction, NOTIF_ACTS, mmss } from './staff-common.js';
+import { boot, api, ApiError, syncClock, connectLive, watchHors, esc, $, chf, heure, METHODE, ETAT_PREP, ETAT_PAIE, ETAT_RESA, articlesHtml, chipsHtml, tempsHtml, tickTemps, chip, handle401, serverNow, notifHtml, notifAction, NOTIF_ACTS, mmss, etapesCmdHtml } from './staff-common.js';
 import { randomKey, tokenFromScan } from './common.js';
 import { scanner } from './scanner.js';
 
@@ -54,7 +54,6 @@ function recuWhatsappHtml(r) {
     <button type="button" class="st-btn ok plein st-wa" data-act="recu-wa" ${working ? 'disabled' : ''}>Envoyer le reçu sur WhatsApp</button>
     <small>WhatsApp s’ouvre avec le message et le lien de la facture déjà écrits : il reste à toucher « Envoyer ».</small></div>`;
 }
-function etat(l, v, cls = '') { return `<div class="st-etat ${cls}"><small>${l}</small><b>${esc(v)}</b></div>`; }
 function detailHtml() {
   const r = R; const expiree = r.state === 'expired' || r.state === 'cancelled';
   const peutProlonger = r.state === 'active' && r.payState === 'unpaid' && !!r.readyAt && r.extendedCount < r.maxExtensions;   // le délai de 30 min n'existe qu'après « prête »
@@ -80,7 +79,7 @@ function detailHtml() {
     corps = encaissementHtml(r);
   } else {   // active, non payée
     corps = `${r.unpackAt ? '<div class="st-bandeau rouge">Délai de retrait passé — la commande est <b>encore réservée</b> : la cliente peut payer maintenant (elle a été prévenue : 10 minutes).</div>' : r.prepState !== 'ready' ? `<div class="st-bandeau or">${r.prepState === 'preparing' ? 'En préparation' : 'Commande pas encore préparée'} — vous pouvez encaisser si la réservation est valide ; ne remettez rien tant que « Commande prête » n’apparaît pas.</div>` : '<div class="st-lieu">Commande prête</div>'}
-      ${r.helpRequested ? '<div class="st-bandeau rouge">La cliente a demandé un accompagnement à l’espace Magalaï.</div>' : ''}
+      ${r.helpRequested ? '<div class="st-bandeau rouge">La cliente a demandé un accompagnement à l’espace Caisse MAGALAÏ.</div>' : ''}
       <button type="button" class="st-btn gros plein${r.unpackAt ? ' ok' : ''}" data-act="cashin" ${working ? 'disabled' : ''}>${r.unpackAt ? 'Payer maintenant' : 'Commencer l’encaissement'}</button>
       ${peutProlonger ? `<label class="st-motif"><span>Motif de la prolongation (journalisé)</span><input id="motif" maxlength="120" autocomplete="off" placeholder="Ex. : la cliente revient après le discours"></label>
         <button type="button" class="st-btn contour plein" data-act="extend" ${working ? 'disabled' : ''}>Prolonger de ${r.extensionMinutes} min (une seule fois)</button>` : ''}`;
@@ -92,7 +91,7 @@ function detailHtml() {
       ${contactHtml(r)}
       ${r.internalNote ? `<div class="st-bandeau or" role="note">Note : ${esc(r.internalNote)}</div>` : ''}
       ${notifHtml(r, { resend: true, wa: false })}
-      <div class="st-etats">${etat('Réservation', ETAT_RESA[r.state], r.state === 'active' ? 'or' : r.state === 'consumed' ? 'bon' : 'mal')}${etat('Préparation', ETAT_PREP[r.prepState], r.prepState === 'ready' ? 'bon' : r.prepState === 'return_required' ? 'mal' : '')}${etat('Paiement', ETAT_PAIE[r.payState], r.payState === 'paid' ? 'bon' : r.payState === 'in_progress' ? 'or' : '')}${etat('Remise', r.handoverState === 'handed_over' ? 'Remise' : 'Non remise', r.handoverState === 'handed_over' ? 'bon' : '')}</div>
+      ${etapesCmdHtml(r)}
       ${articlesHtml(r.items)}
       <div class="st-total"><span>Total à régler</span><b>${chf(r.totalCents)}</b></div>
       ${factureHtml(r)}

@@ -32,8 +32,10 @@ export async function boot({ roles, titre, active }) {
 function drawBar(user, titre, active) {
   const liens = [['/event/staff/vente', 'Vente', 'vente', ['vente']], ['/event/staff/preparation', 'Préparation', 'preparation', ['preparation']], ['/event/staff/caisse', 'Caisse', 'caisse', ['caisse']], ['/event/admin', 'Admin', 'admin', ['administration']], ['/event/live', 'Live', 'live', ['administration']]]
     .filter(([, , , roles]) => hasRole(user, roles)).map(([href, label, key]) => `<a href="${href}"${active === key ? ' class="actif" aria-current="page"' : ''}>${label}</a>`);
+  // espace administrateur unique (10/12/2026) : Magali passe de la boutique à la soirée sans se reconnecter
+  const espaces = hasRole(user, ['administration']) ? `<nav class="st-espaces" aria-label="Espace d’administration"><a href="/admin">Boutique en ligne</a><a href="/event/admin"${['admin', 'live'].includes(active) ? ' aria-current="page"' : ''}>Soirée · vente privée</a></nav>` : '';
   const bar = document.createElement('header'); bar.className = 'st-bar';
-  bar.innerHTML = `<a class="logo-mini" href="/event/staff" aria-label="MAGALAÏ — équipe">${logoSvg()}</a><h1>${esc(titre)}</h1><span class="st-etat-co"><i class="st-dot" id="st-dot"></i><span id="st-co">connexion…</span></span><span class="espace"></span>
+  bar.innerHTML = `<a class="logo-mini" href="/event/staff" aria-label="MAGALAÏ — équipe">${logoSvg()}</a><h1>${esc(titre)}</h1><span class="st-etat-co"><i class="st-dot" id="st-dot"></i><span id="st-co">connexion…</span></span>${espaces}<span class="espace"></span>
     <span class="qui">${esc(user.displayName)}</span><button type="button" class="lien" id="st-sortir">Déconnexion</button>
     ${liens.length > 1 ? `<nav class="st-nav" aria-label="Écrans">${liens.join('')}</nav>` : ''}`;
   const off = document.createElement('div'); off.className = 'st-hors'; off.id = 'st-hors'; off.hidden = true; off.setAttribute('role', 'status');
@@ -86,6 +88,18 @@ document.addEventListener('pointerdown', () => son.reprendre(), { once: true });
 // ------------------------------------------------------------------ rendus partagés
 export const vignette = (i) => `<div class="vig">${i.image ? `<img src="${asset(i.image)}" alt="" loading="lazy" decoding="async">` : '<span>Photo<br>à venir</span>'}</div>`;
 export const articlesHtml = (items) => `<div class="st-articles">${items.map((i) => `<div class="st-article">${vignette(i)}<div><b>${esc(i.name)}</b><small>${esc(i.sku)} · ${chf(i.unitCents)}</small></div><span class="st-qte">× ${i.qty}</span></div>`).join('')}</div>`;
+/** Étapes d'une commande (10/12/2026) : coche ✓ sur les étapes passées ; encaissement en cours en orange, « Non remise » en vert */
+export function etapesCmdHtml(r, { compact = false } = {}) {
+  const annulee = r.state === 'expired' || r.state === 'cancelled';
+  const e = [
+    ['Réservation', annulee ? ETAT_RESA[r.state] : 'Réservée', annulee ? 'mal' : 'fait'],
+    ['Préparation', ETAT_PREP[r.prepState] || '', r.prepState === 'ready' ? 'fait' : r.prepState === 'return_required' ? 'mal' : r.prepState === 'preparing' ? 'encours' : ''],
+    ['Paiement', ETAT_PAIE[r.payState] || '', r.payState === 'paid' ? 'fait' : r.payState === 'in_progress' ? 'orange' : ['failed', 'refunded'].includes(r.payState) ? 'mal' : ''],
+    ['Remise', r.handoverState === 'handed_over' ? 'Remise' : 'Non remise', r.handoverState === 'handed_over' ? 'fait' : 'vert'],
+  ];
+  // balises <span> (role liste) : utilisable aussi à l'intérieur d'un bouton (ligne de commande des vendeuses)
+  return `<span class="st-etapes-cmd${compact ? ' compact' : ''}" role="list" aria-label="Étapes de la commande">${e.map(([l, v, c]) => `<span role="listitem" class="${c}"><i aria-hidden="true">${c === 'fait' ? '✓' : ''}</i><span><small>${l}</small><b>${esc(v)}${c === 'fait' ? '<span class="sr-only"> (étape passée)</span>' : ''}</b></span></span>`).join('')}</span>`;
+}
 export const chip = (txt, cls = '') => `<span class="st-chip ${cls}">${esc(txt)}</span>`;
 export function chipsHtml(r) {
   const c = [];

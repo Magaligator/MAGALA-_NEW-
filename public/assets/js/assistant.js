@@ -13,7 +13,7 @@ if (document.querySelector('link[href*="ambiance.css"]') && document.body.datase
   const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const cfg = () => S.state.cat || {};
-  const contact = () => ({ tel: '+41 79 879 00 79', email: 'info@magalai.ch', instagram: 'magalai_bouclesdoreilles', ...(cfg().contact || {}) });
+  const contact = () => ({ tel: '+41 79 851 00 79', email: 'info@magalai.ch', instagram: 'magalai_bouclesdoreilles', ...(cfg().contact || {}) });
   const telHref = () => 'tel:' + contact().tel.replace(/\s/g, '');
   const seuil = () => moneyExact(S.seuilGratuit() ?? 49.9);
   const ecrin = () => moneyExact(S.ecrinPrix());

@@ -1,7 +1,7 @@
 // /event/staff/vente — écran unique des vendeuses (Claire, Magali), 07/12/2026.
-// Identifier une cliente (QR, recherche, ou saisie), parcourir le catalogue, ajouter avec son accord, valider, suivre la préparation,
+// Identifier une cliente (QR, recherche, ou saisie), ajouter des pièces à son panier (autant que voulu), valider, suivre la préparation,
 // être prévenue quand la commande est prête, puis l'encaisser avec la caisse existante. Le panier est celui de la cliente (partagé).
-import { boot, api, ApiError, syncClock, connectLive, watchHors, son, esc, $, chf, heure, articlesHtml, chipsHtml, chip, handle401, serverNow, mmss, ETAT_PREP, ETAT_PAIE } from './staff-common.js';
+import { boot, api, ApiError, syncClock, connectLive, watchHors, son, esc, $, chf, heure, articlesHtml, chipsHtml, chip, etapesCmdHtml, handle401, serverNow, mmss, ETAT_PREP, ETAT_PAIE } from './staff-common.js';
 import { asset } from '../api.js';
 import { randomKey, norm } from './common.js';
 import { scanner } from './scanner.js';
@@ -10,7 +10,7 @@ const root = $('#contenu');
 let ME = null; let C = null;            // fiche cliente ouverte
 let CAT = { products: [], collections: [] };
 let resultats = null; let q = ''; let message = ''; let succes = ''; let scanOn = false; let scanMsg = '';
-let filtre = ''; let collection = ''; let accord = false; let working = false; let nouvelle = false;
+let filtre = ''; let collection = ''; let working = false; let nouvelle = false;
 let mesCommandes = []; const dejaPretes = new Set(); let alertes = [];
 let form = { phone: '', notifyPref: 'email', whatsapp: '', sameNumber: true };
 const keys = new Map();
@@ -41,7 +41,7 @@ function alertesHtml() {
 function ligneCommande(r) {
   const pret = r.prepState === 'ready' && r.payState !== 'paid' && r.state === 'active';
   const temps = r.expiresAt && r.state === 'active' && r.payState !== 'paid' ? ` · <span data-expire-v="${r.expiresAt}">${mmss(r.expiresAt - serverNow())}</span>` : '';
-  return `<div class="st-resultat vt-cmd${pret ? ' pret' : ''}${r.unpackAt && r.state === 'active' ? ' urgent' : ''}"><button type="button" class="vt-ouvrir" data-client-cmd="${esc(r.ref)}"><b>${esc(r.firstName)} ${esc(r.lastName || '')}</b><small>${esc(r.ref)} · ${chf(r.totalCents)} · ${esc(ETAT_CMD(r))}${temps}</small></button>
+  return `<div class="st-resultat vt-cmd${pret ? ' pret' : ''}${r.unpackAt && r.state === 'active' ? ' urgent' : ''}"><button type="button" class="vt-ouvrir" data-client-cmd="${esc(r.ref)}"><b>${esc(r.firstName)} ${esc(r.lastName || '')}</b><small>${esc(r.ref)} · ${chf(r.totalCents)} · ${esc(ETAT_CMD(r))}${temps}</small>${etapesCmdHtml(r, { compact: true })}</button>
     ${!peutEncaisser() ? (r.state === 'active' && r.payState !== 'paid' && (pret || r.unpackAt) ? aLaCaisse : '') : r.state === 'active' && r.payState !== 'paid' ? `<a class="st-btn ${pret || r.unpackAt ? 'ok' : 'contour'} petit" href="${caisseUrl(r.ref)}">${r.unpackAt ? 'Payer maintenant' : 'Encaisser'}</a>` : r.payState === 'paid' && r.handoverState !== 'handed_over' ? `<a class="st-btn contour petit" href="${caisseUrl(r.ref)}">Remettre</a>` : ''}</div>`;
 }
 function resultatsHtml() {
@@ -70,18 +70,18 @@ function ficheHtml() {
       ${autre ? `<button type="button" class="st-lien" data-act="reprendre">Je l’accompagne désormais</button>` : ''}</div>
       <img class="st-qr" src="/event/api/vente/client-qr.svg?id=${c.id}" width="96" height="96" alt="QR de la cliente ${esc(c.ref || '')}"></div>
     ${actives.length ? `<div class="vt-cmds"><h4>Commandes en cours</h4>${actives.map(ligneCommande).join('')}</div>` : ''}
-    <section class="vt-panier" aria-label="Sélection partagée"><h4>Sélection partagée (${lignes.reduce((n, l) => n + l.qty, 0)})</h4>
+    <section class="vt-panier" id="vt-panier" aria-label="Panier de la cliente"><h4>Panier de ${esc(c.firstName)} (${lignes.reduce((n, l) => n + l.qty, 0)})</h4>
       ${lignes.length ? `<ul class="vt-lignes">${lignes.map((l) => `<li><span class="vt-vig">${l.p.image ? `<img src="${asset(l.p.image)}" alt="" loading="lazy">` : ''}</span><span><b>${esc(l.p.nom)}${l.p.finition ? ` (${esc(l.p.finition)})` : ''}</b><small>${esc(l.sku)} · ${chf(l.p.priceCents)} · ${l.p.available} dispo.</small></span>
-        <span class="vt-pas"><button type="button" data-qte="${esc(l.sku)}" data-v="${l.qty - 1}" aria-label="Retirer une paire">−</button><output>${l.qty}</output><button type="button" data-qte="${esc(l.sku)}" data-v="${l.qty + 1}" aria-label="Ajouter une paire" ${!accord || l.qty >= Math.min(10, l.qty + l.p.available) ? 'disabled' : ''}>+</button></span></li>`).join('')}</ul>
-        <div class="st-total"><span>Total</span><b>${chf(total)}</b></div>` : '<p class="st-vide" style="padding:.7rem">Sélection vide. Ajoutez des pièces depuis le catalogue ci-dessous.</p>'}
-      <label class="st-coche vt-accord"><input type="checkbox" id="accord" ${accord ? 'checked' : ''}><span>La cliente est d’accord pour ajouter ces pièces à sa sélection</span></label>
+        <span class="vt-pas"><button type="button" data-qte="${esc(l.sku)}" data-v="${l.qty - 1}" aria-label="Retirer une paire">−</button><output>${l.qty}</output><button type="button" data-qte="${esc(l.sku)}" data-v="${l.qty + 1}" aria-label="Ajouter une paire" ${l.qty >= Math.min(10, l.qty + l.p.available) ? 'disabled' : ''}>+</button></span></li>`).join('')}</ul>
+        <div class="st-total"><span>Total</span><b>${chf(total)}</b></div>` : '<p class="st-vide" style="padding:.7rem">Panier vide. Ajoutez des pièces depuis le catalogue ci-dessous.</p>'}
     </section>
     ${lignes.length ? validerHtml() : ''}
     </article>
     <section class="st-section vt-catalogue" aria-label="Catalogue"><h3 style="font-size:1.2rem">Catalogue</h3>
       <div class="vt-filtres"><div class="st-champ" style="margin:0"><label for="f-nom" class="sr-only">Chercher une création par son prénom</label><input id="f-nom" value="${esc(filtre)}" placeholder="Chercher par prénom (ex. Daniela)" autocomplete="off" enterkeyhint="search"></div>
         <select id="f-col" aria-label="Collection"><option value="">Toutes les collections</option>${CAT.collections.map((x) => `<option value="${esc(x.id)}" ${collection === x.id ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></div>
-      <div class="vt-grille" id="vt-grille">${grilleHtml()}</div></section>`;
+      <div class="vt-grille" id="vt-grille">${grilleHtml()}</div></section>
+    ${lignes.length ? `<div class="vt-barre-panier" role="region" aria-label="Panier en cours"><span><b>${lignes.reduce((n, l) => n + l.qty, 0)} pièce(s)</b> · ${chf(total)}<small>Continuez d’ajouter, puis validez</small></span><button type="button" class="st-btn ok" data-act="aller-valider">Valider la commande</button></div>` : ''}`;
 }
 function grilleHtml() {
   const n = norm(filtre); const inCart = new Map((C?.cart.items || []).map((i) => [i.sku, i.qty]));
@@ -90,7 +90,7 @@ function grilleHtml() {
   return list.map((p) => { const q = inCart.get(p.sku) || 0; const off = p.available <= q;
     return `<div class="vt-produit${p.available <= 0 ? ' epuise' : ''}"><span class="vt-photo">${p.image ? `<img src="${asset(p.image)}" alt="" loading="lazy" decoding="async">` : '<span>Photo à venir</span>'}</span>
       <b>${esc(p.nom)}${p.finition ? ` <small>(${esc(p.finition)})</small>` : ''}</b><small>${chf(p.priceCents)} · ${p.available <= 0 ? 'indisponible' : p.available === 1 ? 'dernière paire' : `${p.available} disponibles`}${q ? ` · ${q} dans la sélection` : ''}</small>
-      <button type="button" class="st-btn petit${q ? ' contour' : ''}" data-ajouter="${esc(p.sku)}" ${!accord || off ? 'disabled' : ''}>${q ? 'Une paire de plus' : 'Ajouter'}</button></div>`; }).join('');
+      <button type="button" class="st-btn petit${q ? ' contour' : ''}" data-ajouter="${esc(p.sku)}" ${off ? 'disabled' : ''}>${q ? 'Une paire de plus' : 'Ajouter au panier'}</button></div>`; }).join('');
 }
 function validerHtml() {
   return `<form id="form-valider" class="vt-valider" novalidate><h4>Valider et transmettre à la préparation</h4>
@@ -115,7 +115,7 @@ function render() {
 // ------------------------------------------------------------------ données
 async function chargerCatalogue() { try { const c = await api('vente/catalogue'); CAT = c; syncClock(c.event?.serverNow); } catch (e) { if (handle401(e)) return; message = e.message; } }
 async function dispo() { try { const a = await api('vente/availability'); for (const p of CAT.products) p.available = a.available[p.sku] ?? 0; if (a.rev !== CAT.rev) await chargerCatalogue(); } catch { /* hors ligne */ } }
-async function ouvrir(id) { message = ''; succes = ''; try { C = await api(`vente/client?id=${id}`); syncClock(C.serverNow); accord = false; form = { phone: '', notifyPref: 'email', whatsapp: '', sameNumber: true }; await dispo(); } catch (e) { if (handle401(e)) return; message = e.message; } render(); }
+async function ouvrir(id) { message = ''; succes = ''; try { C = await api(`vente/client?id=${id}`); syncClock(C.serverNow); form = { phone: '', notifyPref: 'email', whatsapp: '', sameNumber: true }; await dispo(); } catch (e) { if (handle401(e)) return; message = e.message; } render(); }
 async function recharger() { if (!C) return; try { C = await api(`vente/client?id=${C.client.id}`); syncClock(C.serverNow); } catch (e) { if (handle401(e)) return; } }
 async function mesCmd() {
   try {
@@ -132,13 +132,13 @@ async function run(fn, ok = '') {
   if (working) return null; working = true; message = ''; succes = ''; render();
   try { const r = await fn(); succes = ok; return r; } catch (e) { if (handle401(e)) return null; message = e instanceof ApiError && e.code === 'network' ? 'Réseau indisponible : vérifiez l’état avant de recommencer.' : e.message; await recharger(); return null; } finally { working = false; render(); }
 }
-async function setQte(sku, qty) {
-  const r = await run(() => api('vente/cart', { method: 'PUT', staff: true, body: { id: C.client.id, sku, qty, consent: accord } }));
-  if (r) { C = r; await dispo(); render(); }
+async function setQte(sku, qty, ajout = false) {
+  const r = await run(() => api('vente/cart', { method: 'PUT', staff: true, body: { id: C.client.id, sku, qty } }));
+  if (r) { C = r; await dispo(); if (ajout) { const p = CAT.products.find((x) => x.sku === sku); succes = `${p?.nom || sku} ajoutée au panier de ${C.client.firstName}. Ajoutez d’autres pièces ou validez la commande.`; } render(); }
 }
 async function onCode(text) {
   scanner.stop(); scanOn = false; message = ''; scanMsg = '';
-  try { C = await api('vente/scan', { method: 'POST', staff: true, body: { code: text } }); accord = false; await dispo(); succes = `Cliente ${C.client.ref} retrouvée.`; } catch (e) { if (handle401(e)) return; scanMsg = e.message; }
+  try { C = await api('vente/scan', { method: 'POST', staff: true, body: { code: text } }); await dispo(); succes = `Cliente ${C.client.ref} retrouvée.`; } catch (e) { if (handle401(e)) return; scanMsg = e.message; }
   render();
 }
 
@@ -150,19 +150,19 @@ root.addEventListener('click', async (e) => {
   if (b.dataset.client) return ouvrir(Number(b.dataset.client));
   if (b.dataset.clientCmd) { try { const r = await api(`vente/clients?q=${encodeURIComponent(b.dataset.clientCmd)}`); if (r.results[0]) return ouvrir(r.results[0].id); } catch (err) { if (handle401(err)) return; message = err.message; render(); } return; }
   if (b.dataset.qte) return setQte(b.dataset.qte, Number(b.dataset.v));
-  if (b.dataset.ajouter) { const cur = C.cart.items.find((i) => i.sku === b.dataset.ajouter)?.qty || 0; return setQte(b.dataset.ajouter, cur + 1); }
+  if (b.dataset.ajouter) { const cur = C.cart.items.find((i) => i.sku === b.dataset.ajouter)?.qty || 0; return setQte(b.dataset.ajouter, cur + 1, true); }
   const a = b.dataset.act;
   if (a === 'scan') { scanOn = true; scanMsg = ''; message = ''; render(); }
   else if (a === 'stopscan') { scanner.stop(); scanOn = false; render(); }
   else if (a === 'nouvelle') { nouvelle = true; render(); $('#n-prenom')?.focus(); }
   else if (a === 'annuler-nouvelle') { nouvelle = false; render(); }
   else if (a === 'retour') { C = null; succes = ''; message = ''; await mesCmd(); render(); }
+  else if (a === 'aller-valider') { const f = $('#form-valider'); f?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('#v-tel')?.focus({ preventScroll: true }), 400); }
   else if (a === 'refresh') { await recharger(); await dispo(); render(); }
   else if (a === 'reprendre') { const r = await run(() => api('vente/take-over', { method: 'POST', staff: true, body: { id: C.client.id } }), 'Vous accompagnez désormais cette cliente.'); if (r) { C = r; render(); } }
 });
 root.addEventListener('change', (e) => {
-  if (e.target.id === 'accord') { accord = e.target.checked; render(); }
-  else if (e.target.id === 'f-col') { collection = e.target.value; const g = $('#vt-grille'); if (g) g.innerHTML = grilleHtml(); }
+  if (e.target.id === 'f-col') { collection = e.target.value; const g = $('#vt-grille'); if (g) g.innerHTML = grilleHtml(); }
   else if (e.target.name === 'pref') { form.notifyPref = e.target.value; render(); }
   else if (e.target.id === 'v-meme') { form.sameNumber = e.target.checked; render(); }
 });
@@ -180,13 +180,13 @@ root.addEventListener('submit', async (e) => {
   } else if (e.target.id === 'form-nouvelle') {
     const body = { firstName: $('#n-prenom').value, lastName: $('#n-nom').value, email: $('#n-email').value };
     const r = await run(() => api('vente/clients', { method: 'POST', staff: true, body }), 'Fiche créée : référence et QR prêts. Aucune pièce n’est réservée.');
-    if (r) { C = r; nouvelle = false; accord = false; await dispo(); render(); }
+    if (r) { C = r; nouvelle = false; await dispo(); render(); }
     else if (message && /compléter/.test(message)) message = 'Merci de compléter le prénom, le nom et une adresse e-mail valide.';
   } else if (e.target.id === 'form-valider') {
     if (!keys.has(C.client.id)) keys.set(C.client.id, randomKey(18));
     const body = { id: C.client.id, phone: form.phone, notifyPref: form.notifyPref, whatsapp: form.whatsapp, sameNumber: form.sameNumber, idemKey: keys.get(C.client.id), cartVersion: C.cart.version };
-    const r = await run(() => api('vente/validate', { method: 'POST', staff: true, body }), 'Commande validée et transmise à la préparation. Vous serez prévenue dès qu’elle est prête.');
-    if (r) { keys.delete(C.client.id); C = r; accord = false; await mesCmd(); await dispo(); render(); }
+    const r = await run(() => api('vente/validate', { method: 'POST', staff: true, body }), 'Commande validée : elle est transmise à la préparation, à la caisse et à l’administration. Vous serez prévenue dès qu’elle est prête.');
+    if (r) { keys.delete(C.client.id); C = r; await mesCmd(); await dispo(); render(); }
   }
 });
 

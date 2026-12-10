@@ -66,7 +66,7 @@ const c = await guest('invitee-C'); await addByName(c, multi.nom); await toForm(
 await Promise.all([c.waitForNavigation({ waitUntil: 'networkidle2' }), c.click('#confirmer')]); await c.waitForSelector('.ev-pass');
 ok('rappel : absent au début', !(await c.$eval('#rappel', (e) => e.innerText)).trim());
 const base = Date.now(); D.setClock(() => base + 36 * 60000);
-await c.waitForFunction(() => /Vos coups de cœur vous attendent à l’espace Magalaï\. Notre équipe sera ravie/.test(document.querySelector('#rappel')?.innerText || ''), { timeout: 12000 });
+await c.waitForFunction(() => /Vos coups de cœur vous attendent à l’espace Caisse MAGALAÏ\. Notre équipe sera ravie/.test(document.querySelector('#rappel')?.innerText || ''), { timeout: 12000 });
 await shot(c, '42-rappel-35min', true); const rap = await c.$eval('#rappel', (e) => e.innerText); ok('rappel à 35 min : texte de la charte + heure limite', rap.includes('Heure limite'), rap.replace(/\n/g, ' | '));
 D.setClock(() => base + 46 * 60000); D.expireDue();
 await c.waitForFunction(() => document.body.innerText.includes('Le délai de réservation est arrivé à son terme.'), { timeout: 12000 }); await sleep(300); await shot(c, '43-expiree', true);

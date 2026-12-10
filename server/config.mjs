@@ -64,7 +64,7 @@ export const config = {
 
   // Paiement : « demo » = simulation (aucun vrai débit) ; « twint-manuel » = instructions de virement TWINT
   paymentMode: env('PAYMENT_MODE', 'demo'),
-  twintNumber: env('TWINT_NUMBER', '+41 79 879 00 79'),
+  twintNumber: env('TWINT_NUMBER', '+41 79 953 12 97'),
 };
 
 /** Livraison (3 modes) — prix et délais à confirmer par la boutique */
@@ -78,5 +78,5 @@ export const SHOP = {
   retours: { jours: 3 },                                   // échanges acceptés sous 3 jours
   ecrinCadeau: { prix: 2.9 },                              // écrin cadeau en option : CHF 2.90 pièce (n'entre pas dans le calcul de la livraison offerte)
   cadeau: { ecrin: true, message: true },
-  contact: { email: 'info@magalai.ch', tel: '+41 79 879 00 79', instagram: 'magalai_bouclesdoreilles', site: 'www.magalai.ch' },
+  contact: { email: 'info@magalai.ch', tel: '+41 79 851 00 79', instagram: 'magalai_bouclesdoreilles', site: 'www.magalai.ch' },
 };

@@ -72,7 +72,7 @@ function identiteBloc() {
   return `<p class="ev-identite-rappel"><span>${esc(T.identiteRappel(g.firstName || '', g.lastName || '', g.email || ''))}</span> <button type="button" class="ev-lien-texte" id="corriger">${T.corrigerIdentite}</button></p>`;
 }
 function formAside() {
-  const s = sel.read(); const pref = ['whatsapp', 'email'].includes(s.notifyPref) ? s.notifyPref : ''; const meme = s.sameNumber !== false;   // aucun choix présélectionné
+  const s = sel.read(); const pref = ['whatsapp', 'email'].includes(s.notifyPref) ? s.notifyPref : ''; const meme = s.sameNumber === true;   // aucun choix présélectionné ; case « même numéro » décochée par défaut (09/12/2026)
   return `<form class="ev-form ev-stick" id="form" novalidate autocomplete="on">
     <h2>${T.titreCheckout}</h2>
     ${identiteBloc()}
@@ -83,6 +83,7 @@ function formAside() {
       ${['whatsapp', 'email'].map((k) => `<label class="ev-option court"><input type="radio" name="pref" value="${k}" ${pref === k ? 'checked' : ''} required><b>${T.prevenir[k].titre}</b><span>${T.prevenir[k].texte}</span></label>`).join('')}
       ${errs.pref ? `<p class="ev-erreur" id="e-pref" role="alert">${T.prevenirRequis}</p>` : ''}
     </fieldset>
+    ${pref === 'email' && !corriger ? `<div class="ev-mail-notif" style="margin-top:1rem">${champHtml('mailnotif', T.mailNotif, { type: 'email', auto: 'email', mode: 'email', max: 120, value: s.mailNotif ?? guest.data?.email ?? '' })}<p class="ev-aide" style="margin-top:-.4rem">${T.mailNotifAide}</p></div>` : ''}
     <p class="ev-aide">${T.contactAide}</p>
     ${etapesHtml({ prep: prepMin(), retrait: retraitMin(), compact: true })}
     <div class="ev-total" style="margin-top:1rem"><span>${T.selectionTitre}</span><b>${chf(total())}</b></div>
@@ -108,7 +109,7 @@ function dessiner() {
   if (val) restoreForm(val);
   if (focusId && $(`#${focusId}`)) $(`#${focusId}`).focus({ preventScroll: true });   // ne ramène jamais la page vers le champ (09/12/2026)
 }
-const CHAMPS = ['prenom', 'nom', 'email', 'tel', 'wa'];
+const CHAMPS = ['prenom', 'nom', 'email', 'tel', 'wa', 'mailnotif'];
 function readForm() { const f = $('#form'); if (!f) return null; const v = {}; for (const c of CHAMPS) v[c] = f[c]?.value; return v; }
 function restoreForm(v) { const f = $('#form'); if (!f) return; for (const c of CHAMPS) if (v[c] != null && f[c] && f[c] !== document.activeElement) f[c].value = v[c]; }
 
@@ -133,15 +134,15 @@ root.addEventListener('change', (e) => {
 });
 const VALIDE = {
   prenom: (v) => NAME_RE.test(v.replace(/\s+/g, ' ').trim()), nom: (v) => NAME_RE.test(v.replace(/\s+/g, ' ').trim()),
-  email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), tel: (v) => v.replace(/\D/g, '').length >= 9, wa: (v) => v.replace(/\D/g, '').length >= 9,
+  email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), mailnotif: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), tel: (v) => v.replace(/\D/g, '').length >= 9, wa: (v) => v.replace(/\D/g, '').length >= 9,
 };
 root.addEventListener('input', (e) => {
   const id = e.target.id; if (!VALIDE[id]) return;
-  if (id === 'tel') sel.patch({ phone: e.target.value }); if (id === 'wa') sel.patch({ whatsapp: e.target.value });
+  if (id === 'tel') sel.patch({ phone: e.target.value }); if (id === 'wa') sel.patch({ whatsapp: e.target.value }); if (id === 'mailnotif') sel.patch({ mailNotif: e.target.value });
   if (errs[id] && VALIDE[id](e.target.value)) { delete errs[id]; e.target.removeAttribute('aria-invalid'); $(`#e-${id}`)?.remove(); }   // corrigé : l'erreur disparaît aussitôt (le curseur reste en place)
 });
 root.addEventListener('submit', (e) => { e.preventDefault(); confirmer(); });
-function saveDraft() { const f = $('#form'); if (!f) return; sel.patch({ ...(f.tel ? { phone: f.tel.value } : {}), ...(f.wa ? { whatsapp: f.wa.value } : {}) }); }
+function saveDraft() { const f = $('#form'); if (!f) return; sel.patch({ ...(f.tel ? { phone: f.tel.value } : {}), ...(f.wa ? { whatsapp: f.wa.value } : {}), ...(f.mailnotif ? { mailNotif: f.mailnotif.value } : {}) }); }
 
 /** Ajuste la sélection aux disponibilités réelles — la cliente doit ensuite confirmer de nouveau (jamais de réservation partielle sans son accord) */
 async function ajuster() {
@@ -160,6 +161,8 @@ async function confirmer() {
   if (!VALIDE.tel(val('tel'))) errs.tel = T.telephoneRequis;
   if (!meme && !VALIDE.wa(val('wa'))) errs.wa = T.whatsappRequis;
   if (!pref) errs.pref = T.prevenirRequis;
+  const mailNotif = pref === 'email' && !corriger && f?.mailnotif ? val('mailnotif').toLowerCase() : '';
+  if (f?.mailnotif && pref === 'email' && !corriger && !VALIDE.mailnotif(mailNotif)) errs.mailnotif = T.emailRequis;
   sel.patch({ phone: val('tel'), whatsapp: val('wa'), notifyPref: pref, sameNumber: meme });
   if (Object.keys(errs).length) { erreur = ''; render(); ($('[aria-invalid]') || $('.ev-erreur'))?.scrollIntoView({ block: 'center' }); ($('input[aria-invalid]') || $('[aria-invalid] input'))?.focus({ preventScroll: true }); return; }
   if (!navigator.onLine) { erreur = T.erreurReseau; render(); return; }
@@ -168,6 +171,9 @@ async function confirmer() {
     if (corriger) {                                        // correction explicite de l'identité déclarée (enregistrée sur la session, avant la commande)
       const r = await api('guest/me', { method: 'PUT', body: { firstName: val('prenom'), lastName: val('nom'), email: val('email').toLowerCase() } });
       guest.data = r.guest; corriger = false;
+    } else if (mailNotif && mailNotif !== (guest.data?.email || '').toLowerCase()) {   // e-mail de suivi modifié : enregistré sur la session avant la commande
+      const r = await api('guest/me', { method: 'PUT', body: { firstName: guest.data?.firstName || '', lastName: guest.data?.lastName || '', email: mailNotif } });
+      guest.data = r.guest; sel.patch({ mailNotif: null });
     }
     await sel.settled();                                   // les dernières modifications de la sélection sont arrivées au serveur
     const cur = sel.read();

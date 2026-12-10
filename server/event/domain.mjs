@@ -84,7 +84,7 @@ export function ensureDefaultEvent() {
   return tx((d) => {
     if (d.prepare('SELECT 1 FROM events LIMIT 1').get()) return null;
     const r = d.prepare("INSERT INTO events (slug, name, venue, starts_at, ends_at, mode, status, created_at) VALUES (?,?,?,?,?,?,?,?)")
-      .run('vente-privee-2026-12-11', 'Vente privée Magalaï', 'Salle Faguillon, Cologny (Suisse)', Date.parse('2026-12-11T20:00:00+01:00'), Date.parse('2026-12-12T01:00:00+01:00'), 'live', 'draft', nowMs());
+      .run('vente-privee-2026-12-11', 'Vente privée MAGALAÏ', 'Salle Faguillon, Cologny (Suisse)', Date.parse('2026-12-11T20:00:00+01:00'), Date.parse('2026-12-12T01:00:00+01:00'), 'live', 'draft', nowMs());
     d.prepare("UPDATE events SET stock_mode = 'shared' WHERE id = ?").run(Number(r.lastInsertRowid));   // événement réel : stock lié à la boutique
     audit(d, SYSTEM, 'event.create_default', 'event', Number(r.lastInsertRowid), null, Number(r.lastInsertRowid));
     return Number(r.lastInsertRowid);
@@ -96,7 +96,7 @@ export function createEvent(f, actor) {
     const mode = f.mode === 'rehearsal' ? 'rehearsal' : 'live';
     const stockMode = mode === 'rehearsal' ? 'isolated' : (f.stockMode === 'isolated' ? 'isolated' : 'shared');   // répétition : jamais le stock réel
     const r = d.prepare('INSERT INTO events (slug, name, venue, starts_at, ends_at, mode, stock_mode, status, hold_minutes, reminder_minutes, extension_minutes, max_extensions, help_option, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(slug, String(f.name || 'Vente privée Magalaï').slice(0, 80), String(f.venue || '').slice(0, 120), Number(f.startsAt), Number(f.endsAt), mode, stockMode, 'draft',
+      .run(slug, String(f.name || 'Vente privée MAGALAÏ').slice(0, 80), String(f.venue || '').slice(0, 120), Number(f.startsAt), Number(f.endsAt), mode, stockMode, 'draft',
         Number(f.holdMinutes || 45), Number(f.reminderMinutes || 35), Number(f.extensionMinutes ?? 15), Number(f.maxExtensions ?? 1), f.helpOption === false ? 0 : 1, nowMs());
     audit(d, asStaff(actor), 'event.create', 'event', Number(r.lastInsertRowid), { slug, mode, stockMode }, Number(r.lastInsertRowid));
     return Number(r.lastInsertRowid);

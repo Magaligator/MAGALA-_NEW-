@@ -9,6 +9,7 @@ import * as mail from './mail.mjs';
 import * as ED from './event/domain.mjs';
 import * as RT from './retours.mjs';
 import { parcoursVente } from './event/live.mjs';
+import * as EA from './event/auth.mjs';
 
 // ------------------------------------------------------------------ utilitaires
 export const json = (res, status, body, headers = {}) => {
@@ -41,6 +42,9 @@ function limited(req, key, max, windowMs) {
 // session admin : cookie signé (HMAC)
 const sign = (v) => createHmac('sha256', config.sessionSecret).update(v).digest('hex');
 function makeSession() { const exp = Date.now() + 12 * 3600 * 1000; const v = `adm.${exp}`; return `${v}.${sign(v)}`; }
+// espace administrateur UNIQUE boutique + soirée (10/12/2026) : une seule connexion ouvre les deux
+export const adminCookie = () => `mgadm=${makeSession()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200`;
+export const adminCookieClear = 'mgadm=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0';
 function checkSession(req) {
   const m = /(?:^|;\s*)mgadm=([^;]+)/.exec(req.headers.cookie || '');
   if (!m) return false;
@@ -162,12 +166,20 @@ async function handleAdmin(req, res, url, route) {
   if (route === 'POST /api/admin/connexion') {
     if (limited(req, 'login', 8, 60_000)) return json(res, 429, { erreur: 'Trop de tentatives.' });
     const b = await readJson(req);
+    if (String(b.identifiant || '').trim()) {              // compte nominatif avec le rôle Administration : ouvre aussi l'administration de la soirée
+      let r; try { r = EA.login(b.identifiant, b.motDePasse); } catch (e) { return json(res, e.status === 429 ? 429 : 401, { erreur: e.message }); }
+      if (!EA.publicUser(r.user).roles.includes('administration')) { EA.logout(r.cookie); return json(res, 403, { erreur: 'Ce compte n’a pas accès à l’administration.' }); }
+      return json(res, 200, { ok: true }, { 'Set-Cookie': [adminCookie(), `${EA.COOKIE}=${r.cookie}; HttpOnly; SameSite=Strict; Path=/event; Max-Age=${r.maxAge}${!config.dev && config.siteUrl.startsWith('https://') ? '; Secure' : ''}`] });
+    }
     const a = Buffer.from(String(b.motDePasse || '')), z = Buffer.from(config.adminPassword);
     const ok = a.length === z.length && timingSafeEqual(a, z);
     if (!ok) return json(res, 401, { erreur: 'Mot de passe incorrect' });
     return json(res, 200, { ok: true }, { 'Set-Cookie': `mgadm=${makeSession()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200` });
   }
-  if (route === 'POST /api/admin/deconnexion') return json(res, 200, { ok: true }, { 'Set-Cookie': 'mgadm=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
+  if (route === 'POST /api/admin/deconnexion') {          // ferme aussi la session de la soirée
+    EA.logout(new RegExp(`(?:^|;\\s*)${EA.COOKIE}=([^;]+)`).exec(req.headers.cookie || '')?.[1]);
+    return json(res, 200, { ok: true }, { 'Set-Cookie': [adminCookieClear, `${EA.COOKIE}=; HttpOnly; SameSite=Strict; Path=/event; Max-Age=0`] });
+  }
   if (!checkSession(req)) return json(res, 401, { erreur: 'Connexion requise' });
 
   if (route === 'GET /api/admin/tableau') {

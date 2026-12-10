@@ -57,7 +57,7 @@ await cust.type('#prenom', 'Camille'); await cust.click('input[name="timing"][va
 await Promise.all([cust.waitForNavigation({ waitUntil: 'networkidle2' }), cust.click('#confirmer')]);
 await cust.waitForSelector('.ev-pass'); await sleep(500); await shot(cust, '08-pass', true); await shot(cust, '08b-pass-ecran');
 const hash = await cust.evaluate(() => location.hash.slice(1)); ok('pass : jeton dans le fragment d’URL', /^[A-Za-z0-9_-]{43}$/.test(hash));
-const passTxt = await cust.$eval('.ev-pass', (e) => e.innerText); ok('pass : textes de la charte', passTxt.includes('Merci, Camille.') && passTxt.includes('Vos coups de cœur sont précieusement réservés.') && passTxt.includes('Votre sélection est réservée jusqu’à') && passTxt.includes('À régler à l’espace Magalaï') && passTxt.includes('Présentez simplement ce pass'), passTxt.replace(/\n+/g, ' | ').slice(0, 300));
+const passTxt = await cust.$eval('.ev-pass', (e) => e.innerText); ok('pass : textes de la charte', passTxt.includes('Merci, Camille.') && passTxt.includes('Vos coups de cœur sont précieusement réservés.') && passTxt.includes('Votre sélection est réservée jusqu’à') && passTxt.includes('À régler à l’espace Caisse MAGALAÏ') && passTxt.includes('Présentez simplement ce pass'), passTxt.replace(/\n+/g, ' | ').slice(0, 300));
 ok('pass : jamais appelé reçu de paiement', /n’est pas un reçu de paiement/.test(passTxt));
 // QR réellement décodable, contenant le lien privé
 await cust.addScriptTag({ url: B + '/assets/vendor/jsqr/jsQR.js' });   // script externe de même origine (la CSP interdit les scripts en ligne)
@@ -86,7 +86,7 @@ ok('préparation : accès caisse refusé pour ce rôle', await prep.evaluate(asy
 await prep.click('[data-act="claim"]'); await prep.waitForSelector('[data-act="ready"]'); await sleep(300); await shot(prep, '11-prise-en-charge');
 await prep.click('input[data-zone][value="Zone B"]'); await prep.click('[data-act="ready"]'); await sleep(800); await shot(prep, '12-paquet-pret');
 // l'état se propage à la cliente sans recharger (interrogation toutes les 5 s)
-await cust.waitForFunction(() => document.body.innerText.includes('Votre sélection vous attend à l’espace Magalaï.'), { timeout: 15000 }); await shot(cust, '13-pass-pret', true);
+await cust.waitForFunction(() => document.body.innerText.includes('Votre sélection vous attend à l’espace Caisse MAGALAÏ.'), { timeout: 15000 }); await shot(cust, '13-pass-pret', true);
 ok('pass : état « prête » actualisé en direct', true);
 
 // ---------------------------------------------------------------- CAISSE (recherche de secours puis encaissement)
@@ -104,7 +104,7 @@ await cai.click('#btn-confirm'); await cai.waitForFunction(() => document.body.i
 await cai.click('[data-act="handover"]'); await cai.waitForFunction(() => document.body.innerText.includes('Remise confirmée'), { timeout: 8000 }); await sleep(300); await shot(cai, '21-remis', true);
 await cust.waitForFunction(() => document.body.innerText.includes('Remise effectuée'), { timeout: 15000 }); await shot(cust, '22-pass-final', true);
 const finalTxt = await cust.$eval('.ev-pass', (e) => e.innerText);
-ok('pass final : merci, achat confirmé, montant réglé, remise', finalTxt.includes('Merci pour votre achat et bienvenue dans l’univers Magalaï.') && finalTxt.includes('Votre achat est confirmé') && /Montant réglé : CHF/.test(finalTxt) && finalTxt.includes('Remise effectuée'));
+ok('pass final : merci, achat confirmé, montant réglé, remise', finalTxt.includes('Merci pour votre achat et bienvenue dans l’univers MAGALAÏ.') && finalTxt.includes('Votre achat est confirmé') && /Montant réglé : CHF/.test(finalTxt) && finalTxt.includes('Remise effectuée'));
 
 // ---------------------------------------------------------------- SCAN CAMÉRA (caméra factice qui filme le QR d'un nouveau pass)
 const r2 = await fetch(B + '/event/api/reservations', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ firstName: 'Scanette', timing: 'now', method: 'card', items: [{ sku: db.listProducts().find((p) => p.stock >= 3).ref, qty: 1 }], idemKey: 'e2e-scan-key-0000001' }) }).then((r) => r.json());

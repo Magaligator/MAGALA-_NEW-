@@ -33,9 +33,9 @@ test('libellés : « Occasions spéciales », échanges sous 3 jours, pied de pa
   assert.match(rd('public/livraison.html'), /échanges sont acceptés sous 3 jours/); assert.match(rd('public/contact.html'), /ic-ct[\s\S]{0,400}@magalai_bouclesdoreilles/);
   assert.ok(rd('public/contact.html').includes('info@magalai.ch'));
 });
-test('assistance : bulle de discussion + bouton Appeler +41 79 879 00 79, branchée sur les pages boutique', async () => {
+test('assistance : bulle de discussion + bouton Appeler +41 79 851 00 79, branchée sur les pages boutique', async () => {
   const a = rd('public/assets/js/assistant.js');
-  assert.ok(a.includes('as-appel') && a.includes('as-ouvrir') && a.includes('role="dialog"') && a.includes('+41 79 879 00 79') && a.includes('info@magalai.ch'));
+  assert.ok(a.includes('as-appel') && a.includes('as-ouvrir') && a.includes('role="dialog"') && a.includes('+41 79 851 00 79') && a.includes('info@magalai.ch'));
   assert.match(a, /seuil\(\)/); assert.match(a, /jours\(\)/);
   assert.ok(rd('public/assets/js/layout.js').includes("import './assistant.js'"));
   assert.equal((await fetch(B + '/assets/css/assistant.css')).status, 200); assert.equal((await fetch(B + '/assets/js/assistant.js')).status, 200);

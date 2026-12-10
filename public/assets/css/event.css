@@ -25,6 +25,9 @@
 .ev-coeurs { position: relative; display: inline-flex; align-items: center; gap: .5rem; color: #fff; padding: .6rem .5rem .6rem .8rem; min-height: 46px; }
 .ev-coeurs .ic { width: 24px; height: 24px; color: var(--or); }
 .ev-coeurs .badge-n { position: static; background: var(--or); color: var(--bordeaux-deep); }
+.ev-panier { gap: .35rem; white-space: nowrap; }   /* panier visible sur téléphone (09/12/2026) */
+.ev-panier .ic { flex: 0 0 auto; width: 26px; height: 26px; stroke-width: 1.6; }
+.ev-panier .badge-n { flex: 0 0 auto; }
 .ev-lien-txt { font-size: .74rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; display: none; }
 .ev-entete-sous { display: flex; justify-content: center; align-items: center; gap: .7rem; flex-wrap: wrap; padding: 0 .8rem .55rem; font-size: .66rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--or); }
 .ev-entete-sous .sep { width: 4px; height: 4px; border-radius: 50%; background: var(--or); opacity: .7; }

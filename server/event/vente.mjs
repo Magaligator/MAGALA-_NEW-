@@ -1,7 +1,7 @@
 // Vente assistée (07/12/2026) — l'écran unique des vendeuses (Claire, Magali), intégré à la plateforme existante.
 //  · Une cliente s'identifie seule (porte d'entrée : prénom, nom, e-mail) OU la vendeuse la saisit : même session, même référence C-xxx, même QR.
 //  · La vendeuse et la cliente partagent le MÊME panier serveur (event_carts) : aucun stock n'est réservé avant la validation.
-//  · Ajouter une pièce exige l'accord de la cliente (case cochée, journalisée). La validation passe par createReservation (même règle que la cliente).
+//  · Ajouter une pièce : direct, sans case d'accord depuis le 10/12/2026 (chaque ajout est journalisé). La validation passe par createReservation (même règle que la cliente).
 //  · La vendeuse est associée à la cliente puis à sa commande : elle est prévenue quand la préparation marque la commande prête.
 import { getDb } from '../db.mjs';
 import * as D from './domain.mjs';
@@ -73,11 +73,10 @@ export function byCode(code) {
   return clientView(hit[0].id);
 }
 
-/** Panier partagé : quantité absolue d'une création. Ajouter (augmenter) exige l'accord de la cliente. */
+/** Panier partagé : quantité absolue d'une création. Ajout direct par la vendeuse (journalisé). */
 export function setCartItem({ id, sku, qty, consent }, u) {
   const d = getDb(); const s = sessionOf(d, id);
-  const cur = G.getCart(s).items.find((i) => i.sku === String(sku))?.qty || 0;
-  if (Number(qty) > cur && consent !== true) throw new EventError('consent_required', 'Confirmez d’abord l’accord de la cliente', { status: 422 });
+  // 10/12/2026 : plus de case « accord de la cliente » — la vendeuse ajoute directement (chaque ajout reste journalisé)
   G.setItem(s, sku, qty);
   tx((dd) => { associer(dd, dd.prepare('SELECT * FROM event_sessions WHERE id = ?').get(s.id), u); D.audit(dd, asStaff(u), 'vente.cart', 'session', s.id, { ref: s.ref, sku: String(sku), qty: Number(qty), consent: consent === true }, s.event_id); });
   return clientView(s.id);

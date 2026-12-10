@@ -73,7 +73,7 @@ export function messageFor(kind, r) {
   }
   if (kind === 'extended') {
     if (r.state !== 'active' || r.pay_state !== 'unpaid') return null;
-    const corps = `Votre sélection MAGALAÏ ${r.ref} vous attend à notre espace caisse : vos pièces vous sont désormais réservées jusqu’à ${hhmm(r.expires_at)}.`;
+    const corps = `Votre sélection MAGALAÏ ${r.ref} vous attend à l’espace Caisse MAGALAÏ : vos pièces vous sont désormais réservées jusqu’à ${hhmm(r.expires_at)}.`;
     return { subject: `Votre réservation MAGALAÏ ${r.ref} est prolongée`, type: 'vp-prolongation',
       text: `Bonjour ${r.first_name},\n\n${corps}\n\nVotre suivi : ${lien}\n\n${SIGNATURE}\n`,
       html: wrap('Votre réservation est prolongée', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>La Maison de MAGALAÏ')),

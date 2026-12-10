@@ -15,7 +15,7 @@ const FALLBACK_EXTRA = {
     { id: 'quotidien', nom: 'Au quotidien', accroche: 'Du matin au soir' },
     { id: 'bureau', nom: 'Au bureau', accroche: 'Élégance discrète' },
   ],
-  contact: { email: 'info@magalai.ch', tel: '+41 79 879 00 79', instagram: 'magalai_bouclesdoreilles', site: 'www.magalai.ch' },
+  contact: { email: 'info@magalai.ch', tel: '+41 79 851 00 79', instagram: 'magalai_bouclesdoreilles', site: 'www.magalai.ch' },
   ecrinCadeau: { prix: 2.9 },
   retours: { jours: 3 },
   ecrinCadeau: { prix: 2.9 },

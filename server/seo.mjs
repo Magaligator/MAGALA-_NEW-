@@ -139,10 +139,10 @@ export function metaFor(route, ctx) {
       return { ...base, path: '/histoire', title: 'Notre histoire : chaque boucle d’oreilles a un prénom | MAGALAÏ', description: 'MAGALAÏ est un surnom d’adolescence devenu signature : des boucles d’oreilles qui portent chacune un prénom de femme et racontent une histoire.', ogImage: ogImageFor('default'),
         ld: [crumbs(['Histoire', null]), { '@context': 'https://schema.org', '@type': 'AboutPage', name: 'Notre histoire', url: abs('/histoire'), isPartOf: { '@id': SITE_ID() }, about: { '@id': ORG_ID() } }] };
     case 'contact':
-      return { ...base, path: '/contact', title: 'Contact | MAGALAÏ — boucles d’oreilles', description: 'Une question sur une pièce, une commande ou un cadeau ? Écrivez à MAGALAÏ : info@magalai.ch, +41 79 879 00 79 ou Instagram.', ogImage: ogImageFor('default'),
+      return { ...base, path: '/contact', title: 'Contact | MAGALAÏ — boucles d’oreilles', description: 'Une question sur une pièce, une commande ou un cadeau ? Écrivez à MAGALAÏ : info@magalai.ch, +41 79 851 00 79 ou Instagram.', ogImage: ogImageFor('default'),
         ld: [crumbs(['Contact', null]), { '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Contact MAGALAÏ', url: abs('/contact'), isPartOf: { '@id': SITE_ID() } }] };
     case 'vente-privee':
-      return { ...base, path: '/vente-privee', robots: 'noindex, follow', title: 'Vente privée | MAGALAÏ', description: 'La vente privée MAGALAÏ se déroule sur invitation. Une question ? info@magalai.ch ou +41 79 879 00 79.', ogImage: ogImageFor('default') };
+      return { ...base, path: '/vente-privee', robots: 'noindex, follow', title: 'Vente privée | MAGALAÏ', description: 'La vente privée MAGALAÏ se déroule sur invitation. Une question ? info@magalai.ch ou +41 79 851 00 79.', ogImage: ogImageFor('default') };
     case 'infos':
       return { ...base, path: '/infos', title: 'Informations légales et conditions de vente | MAGALAÏ', description: 'Mentions légales, conditions de vente, livraison, retours et protection des données de la boutique MAGALAÏ.', ogImage: ogImageFor('default'), ld: [crumbs(['Informations légales', null])] };
     case 'commande':

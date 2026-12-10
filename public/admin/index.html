@@ -18,6 +18,12 @@
   table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--ligne); font-size: .95rem; } th { text-align: left; font-size: .68rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gris); padding: .8rem; background: var(--ivoire); border-bottom: 1px solid var(--ligne); position: sticky; top: 56px; } td { padding: .6rem .8rem; border-bottom: 1px solid var(--ligne); vertical-align: middle; }
   td img.th { width: 54px; height: 54px; object-fit: contain; background: #fff; border: 1px solid var(--ligne); } tr.off { opacity: .45; }
   .stock-edit { display: inline-flex; border: 1px solid var(--ligne); } .stock-edit button { width: 30px; } .stock-edit input { width: 52px; text-align: center; border: 0; border-inline: 1px solid var(--ligne); font: inherit; min-height: 34px; }
+  /* 10/12/2026 : espace administrateur unique — sélecteur Boutique en ligne / Soirée / Live */
+  .adm-top { flex-wrap: wrap; }
+  .adm-espaces { display: inline-flex; border: 1px solid rgba(241,214,130,.55); }
+  .adm-espaces a { padding: .5rem .9rem; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; color: var(--or, #F1D682); white-space: nowrap; }
+  .adm-espaces a + a { border-left: 1px solid rgba(241,214,130,.55); }
+  .adm-espaces a[aria-current="page"] { background: var(--or, #F1D682); color: var(--bordeaux-deep, #3B0A12); }
   /* 09/12/2026 : parcours de la vente privée */
   .vp-entonnoir { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; }
   .vp-kpi { display: grid; gap: .2rem; padding: .9rem 1rem; background: #fff; border: 1px solid var(--ligne); border-top: 3px solid var(--or-deep); }

@@ -63,7 +63,6 @@ test('cliente seule : référence C-xxx + QR dès l’identification, sans aucun
   assert.equal((await J('/event/api/vente/scan', { who: 'claire', body: { code: 'https://exemple.com/autre' } })).status, 404);
   // panier PARTAGÉ : la vendeuse ajoute (avec accord), la cliente le voit dans sa sélection
   const [p] = await dispo();
-  assert.equal((await J('/event/api/vente/cart', { method: 'PUT', who: 'claire', body: { id: s.body.client.id, sku: p.sku, qty: 1 } })).body.code, 'consent_required');
   const add = await J('/event/api/vente/cart', { method: 'PUT', who: 'claire', body: { id: s.body.client.id, sku: p.sku, qty: 1, consent: true } }); assert.equal(add.status, 200);
   assert.equal(add.body.client.sellerName, 'Claire');
   const cote = await J('/event/api/guest/cart', { headers: { cookie: g } }); assert.deepEqual(cote.body.cart.items.map((i) => [i.sku, i.qty]), [[p.sku, 1]]);

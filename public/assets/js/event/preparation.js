@@ -40,7 +40,7 @@ function actions(r, { compact = false } = {}) {
   }
   if (r.prepState === 'pending') return `<button type="button" class="st-btn plein" data-act="claim" data-id="${r.id}" ${dis(r)}>Préparer la commande</button>`;
   if (r.prepState === 'preparing') {
-    return `${compact ? '' : `<div class="st-bandeau or">En préparation${r.claimedByName ? ` — ${esc(r.claimedByName)}` : ''} : vérifier chaque article, emballage Magalaï, étiquette amovible <b>${esc(r.firstName)} · ${esc(r.ref)}</b>.</div>`}
+    return `${compact ? '' : `<div class="st-bandeau or">En préparation${r.claimedByName ? ` — ${esc(r.claimedByName)}` : ''} : vérifier chaque article, emballage MAGALAÏ, étiquette amovible <b>${esc(r.firstName)} · ${esc(r.ref)}</b>.</div>`}
       <button type="button" class="st-btn ok plein" data-act="ready" data-id="${r.id}" ${dis(r)} ${pretBloque(r) ? `disabled title="${AIDE_CONSULTER}"` : ''}>Commande prête</button>
       ${!compact && ME && (r.claimedBy === ME.id || ME.roles.includes('administration')) ? `<button type="button" class="st-btn contour petit" data-act="release" data-id="${r.id}" ${dis(r)}>Rendre la commande (un collègue la reprendra)</button>` : ''}`;
   }
@@ -59,8 +59,8 @@ function detail(r) {
     <div class="st-tete-carte"><div><h3 class="st-prenom">${esc(r.firstName)} ${esc(r.lastName || '')}</h3><span class="st-ref" aria-label="Numéro de commande">${esc(r.ref)}</span>${r.sellerName ? `<small class="pr-vendeuse">Vendeuse : ${esc(r.sellerName)}</small>` : ''}</div><img class="st-qr-mini" src="/event/api/staff/order-qr.svg?id=${r.id}" width="72" height="72" alt="QR du numéro de commande ${esc(r.ref)}">${tempsHtml(r, { alerteMin: Q.event?.prepAlertMinutes, maxMin: Q.event?.prepMaxMinutes })}</div>
     ${chipsHtml(r)}
     ${r.internalNote ? `<div class="st-bandeau or" role="note">Note : ${esc(r.internalNote)}</div>` : ''}
-    ${r.helpRequested ? '<div class="st-bandeau rouge">Demande d’aide : la cliente est attendue à l’espace Magalaï (aucun déplacement vers elle).</div>' : ''}
-    ${articlesHtml(r.items)}
+    ${r.helpRequested ? '<div class="st-bandeau rouge">Demande d’aide : la cliente est attendue à l’espace Caisse MAGALAÏ (aucun déplacement vers elle).</div>' : ''}
+    ${r.items.length > 2 ? articlesHtml(r.items).replace('class="st-articles"', 'class="st-articles defile" tabindex="0" aria-label="Articles de la commande (faire défiler)"') + `<p class="pr-defile-aide">${r.items.length} articles · faites défiler la liste pour tous les voir</p>` : articlesHtml(r.items)}
     <div class="st-total"><span>${nbArticles(r)} article(s) · ${paye ? 'payée' : 'à régler'}</span><b>${chf(r.totalCents)}</b></div>
     ${actions(r)}</article>`;
 }

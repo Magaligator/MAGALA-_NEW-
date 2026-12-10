@@ -92,17 +92,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/alana/ensemble.webp"
+          "src": "assets/img/ivoire/alana/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/alana/vue-1.webp"
+          "src": "assets/img/ivoire/alana/vue-1.webp"
         },
         {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/alana/vue-2.webp"
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/alana/porte-1.webp"
         }
       ],
       "refListing": "BO-L002",
@@ -143,17 +143,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/aliah/ensemble.webp"
+          "src": "assets/img/ivoire/aliah/ensemble.webp"
         },
         {
           "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/produits/aliah/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/aliah/vue-2.webp"
+          "label": "Avec le collier assorti",
+          "src": "assets/img/ivoire/aliah/vue-1.webp"
         }
       ],
       "refListing": "BO-L003",
@@ -193,17 +188,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/anais/ensemble.webp"
+          "src": "assets/img/ivoire/anais/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/anais/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/anais/vue-2.webp"
+          "src": "assets/img/ivoire/anais/vue-1.webp"
         }
       ],
       "refListing": "BO-L004",
@@ -244,17 +234,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/angie/ensemble.webp"
+          "src": "assets/img/ivoire/angie/ensemble.webp"
         },
         {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/produits/angie/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/angie/vue-2.webp"
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/angie/porte-1.webp"
         }
       ],
       "refListing": "BO-L005",
@@ -296,8 +281,68 @@
       "images": [
         {
           "id": "ensemble",
-          "label": "Vue d'ensemble",
-          "src": "assets/img/produits/anissa/ensemble.webp"
+          "label": "Blanc",
+          "src": "assets/img/ivoire/anissa/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Blanc",
+          "src": "assets/img/ivoire/anissa/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Bleu",
+          "src": "assets/img/ivoire/anissa/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Bleu",
+          "src": "assets/img/ivoire/anissa/vue-3.webp"
+        },
+        {
+          "id": "vue-4",
+          "label": "Multicolore",
+          "src": "assets/img/ivoire/anissa/vue-4.webp"
+        },
+        {
+          "id": "vue-5",
+          "label": "Multicolore",
+          "src": "assets/img/ivoire/anissa/vue-5.webp"
+        },
+        {
+          "id": "vue-6",
+          "label": "Multicolore",
+          "src": "assets/img/ivoire/anissa/vue-6.webp"
+        },
+        {
+          "id": "vue-7",
+          "label": "Noir",
+          "src": "assets/img/ivoire/anissa/vue-7.webp"
+        },
+        {
+          "id": "vue-8",
+          "label": "Noir",
+          "src": "assets/img/ivoire/anissa/vue-8.webp"
+        },
+        {
+          "id": "vue-9",
+          "label": "Noir",
+          "src": "assets/img/ivoire/anissa/vue-9.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée — blanc",
+          "src": "assets/img/ivoire/anissa/porte-1.webp"
+        },
+        {
+          "id": "porte-2",
+          "label": "Portée — noir",
+          "src": "assets/img/ivoire/anissa/porte-2.webp"
+        },
+        {
+          "id": "porte-3",
+          "label": "Portée — multicolore",
+          "src": "assets/img/ivoire/anissa/porte-3.webp"
         }
       ],
       "refListing": "BO-L006",
@@ -338,17 +383,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/blenda/ensemble.webp"
+          "src": "assets/img/ivoire/blenda/ensemble.webp"
         },
         {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/produits/blenda/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/blenda/vue-2.webp"
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/blenda/porte-1.webp"
         }
       ],
       "refListing": "BO-L007",
@@ -396,8 +436,23 @@
         },
         {
           "id": "vue-1",
-          "label": "De trois quarts",
+          "label": "Vue 1",
           "src": "assets/img/ivoire/camila/vue-1.webp"
+        },
+        {
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/camila/autre-1.webp"
+        },
+        {
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/camila/autre-2.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/camila/porte-1.webp"
         }
       ],
       "refListing": "BO-L008",
@@ -438,17 +493,22 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/christel/ensemble.webp"
+          "src": "assets/img/ivoire/christel/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/christel/vue-1.webp"
+          "src": "assets/img/ivoire/christel/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "assets/img/produits/christel/vue-2.webp"
+          "src": "assets/img/ivoire/christel/vue-2.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/christel/porte-1.webp"
         }
       ],
       "refListing": "BO-L009",
@@ -491,8 +551,28 @@
       "images": [
         {
           "id": "ensemble",
-          "label": "Vue d'ensemble",
-          "src": "assets/img/produits/kristel/ensemble.webp"
+          "label": "Rouge",
+          "src": "assets/img/ivoire/kristel/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Multicolore",
+          "src": "assets/img/ivoire/kristel/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Multicolore",
+          "src": "assets/img/ivoire/kristel/vue-2.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée — rouge",
+          "src": "assets/img/ivoire/kristel/porte-1.webp"
+        },
+        {
+          "id": "porte-2",
+          "label": "Portée — multicolore",
+          "src": "assets/img/ivoire/kristel/porte-2.webp"
         }
       ],
       "refListing": "BO-L010",
@@ -589,14 +669,24 @@
           "src": "assets/img/ivoire/claire/ensemble.webp"
         },
         {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/ivoire/claire/vue-1.webp"
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/claire/autre-1.webp"
         },
         {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/ivoire/claire/vue-2.webp"
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/claire/autre-2.webp"
+        },
+        {
+          "id": "autre-3",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/claire/autre-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/claire/porte-1.webp"
         }
       ],
       "refListing": "BO-L012",
@@ -644,23 +734,38 @@
         },
         {
           "id": "vue-1",
-          "label": "Vue 1",
+          "label": "Vue de dos",
           "src": "assets/img/ivoire/mete/vue-1.webp"
         },
         {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/ivoire/mete/vue-2.webp"
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/mete/autre-1.webp"
         },
         {
-          "id": "vue-3",
-          "label": "Vue 3",
-          "src": "assets/img/ivoire/mete/vue-3.webp"
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/mete/autre-2.webp"
         },
         {
-          "id": "vue-4",
-          "label": "Vue 4",
-          "src": "assets/img/ivoire/mete/vue-4.webp"
+          "id": "autre-3",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/mete/autre-3.webp"
+        },
+        {
+          "id": "autre-4",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/mete/autre-4.webp"
+        },
+        {
+          "id": "autre-5",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/mete/autre-5.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/mete/porte-1.webp"
         }
       ],
       "refListing": "BO-L014",
@@ -714,6 +819,26 @@
           "id": "vue-2",
           "label": "Vue 2",
           "src": "assets/img/ivoire/cataleya/vue-2.webp"
+        },
+        {
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/cataleya/autre-1.webp"
+        },
+        {
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/cataleya/autre-2.webp"
+        },
+        {
+          "id": "autre-3",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/cataleya/autre-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/cataleya/porte-1.webp"
         }
       ],
       "refListing": "BO-L015",
@@ -757,7 +882,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/mande/ensemble.webp"
+          "src": "assets/img/ivoire/mande/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/mande/vue-1.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/mande/porte-1.webp"
         }
       ],
       "refListing": "BO-L017",
@@ -815,6 +950,11 @@
           "id": "vue-3",
           "label": "Finition dorée, vue 4",
           "src": "assets/img/ivoire/daniela/vue-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée — dorée",
+          "src": "assets/img/ivoire/daniela/porte-1.webp"
         }
       ],
       "refListing": "BO-L018",
@@ -918,9 +1058,34 @@
           "src": "assets/img/ivoire/eva/vue-1.webp"
         },
         {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/ivoire/eva/vue-2.webp"
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/eva/autre-1.webp"
+        },
+        {
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/eva/autre-2.webp"
+        },
+        {
+          "id": "autre-3",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/eva/autre-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/eva/porte-1.webp"
+        },
+        {
+          "id": "porte-2",
+          "label": "Portée",
+          "src": "assets/img/ivoire/eva/porte-2.webp"
+        },
+        {
+          "id": "porte-3",
+          "label": "Portée",
+          "src": "assets/img/ivoire/eva/porte-3.webp"
         }
       ],
       "refListing": "BO-L020",
@@ -1018,18 +1183,48 @@
         },
         {
           "id": "vue-1",
-          "label": "De face",
+          "label": "Vue 1",
           "src": "assets/img/ivoire/fifi/vue-1.webp"
         },
         {
           "id": "vue-2",
-          "label": "Vue rapprochée",
+          "label": "Vue 2",
           "src": "assets/img/ivoire/fifi/vue-2.webp"
         },
         {
           "id": "vue-3",
-          "label": "Détail du cœur doré",
+          "label": "Vue 3",
           "src": "assets/img/ivoire/fifi/vue-3.webp"
+        },
+        {
+          "id": "vue-4",
+          "label": "Vue 4",
+          "src": "assets/img/ivoire/fifi/vue-4.webp"
+        },
+        {
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/fifi/autre-1.webp"
+        },
+        {
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/fifi/autre-2.webp"
+        },
+        {
+          "id": "autre-3",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/fifi/autre-3.webp"
+        },
+        {
+          "id": "autre-4",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/fifi/autre-4.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/fifi/porte-1.webp"
         }
       ],
       "refListing": "BO-L022",
@@ -1068,7 +1263,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/felicia/ensemble.webp"
+          "src": "assets/img/ivoire/felicia/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/felicia/vue-1.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/felicia/porte-1.webp"
         }
       ],
       "refListing": "BO-L023",
@@ -1110,17 +1315,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/gihene/ensemble.webp"
+          "src": "assets/img/ivoire/gihene/ensemble.webp"
         },
         {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/produits/gihene/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/gihene/vue-2.webp"
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/gihene/porte-1.webp"
         }
       ],
       "refListing": "BO-L024",
@@ -1173,6 +1373,26 @@
           "id": "vue-2",
           "label": "Vue 2",
           "src": "assets/img/ivoire/hermes/vue-2.webp"
+        },
+        {
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/hermes/autre-1.webp"
+        },
+        {
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/hermes/autre-2.webp"
+        },
+        {
+          "id": "autre-3",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/hermes/autre-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/hermes/porte-1.webp"
         }
       ],
       "refListing": "BO-L025",
@@ -1215,17 +1435,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/hinda/ensemble.webp"
+          "src": "assets/img/ivoire/hinda/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/hinda/vue-1.webp"
+          "src": "assets/img/ivoire/hinda/vue-1.webp"
         },
         {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/hinda/vue-2.webp"
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/hinda/porte-1.webp"
         }
       ],
       "refListing": "BO-L026",
@@ -1267,17 +1487,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/javi/ensemble.webp"
+          "src": "assets/img/ivoire/javi/ensemble.webp"
         },
         {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/produits/javi/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/javi/vue-2.webp"
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/javi/porte-1.webp"
         }
       ],
       "refListing": "BO-L027",
@@ -1320,6 +1535,21 @@
           "id": "ensemble",
           "label": "Vue d'ensemble",
           "src": "assets/img/ivoire/jessica/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/jessica/vue-1.webp"
+        },
+        {
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/jessica/autre-1.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/jessica/porte-1.webp"
         }
       ],
       "refListing": "BO-L028",
@@ -1360,17 +1590,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/kathy/ensemble.webp"
+          "src": "assets/img/ivoire/kathy/ensemble.webp"
         },
         {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/produits/kathy/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/kathy/vue-2.webp"
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/kathy/porte-1.webp"
         }
       ],
       "refListing": "BO-L029",
@@ -1413,17 +1638,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/catherine/ensemble.webp"
+          "src": "assets/img/ivoire/catherine/ensemble.webp"
         },
         {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/produits/catherine/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/catherine/vue-2.webp"
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/catherine/porte-1.webp"
         }
       ],
       "refListing": "BO-L030",
@@ -1473,9 +1693,24 @@
           "src": "assets/img/ivoire/laura/vue-1.webp"
         },
         {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/ivoire/laura/vue-2.webp"
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/laura/autre-1.webp"
+        },
+        {
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/laura/autre-2.webp"
+        },
+        {
+          "id": "autre-3",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/laura/autre-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/laura/porte-1.webp"
         }
       ],
       "refListing": "BO-L032",
@@ -1517,7 +1752,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/lucette/ensemble.webp"
+          "src": "assets/img/ivoire/lucette/ensemble.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/lucette/porte-1.webp"
         }
       ],
       "refListing": "BO-L034",
@@ -1669,14 +1909,24 @@
           "src": "assets/img/ivoire/magali/ensemble.webp"
         },
         {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/ivoire/magali/vue-1.webp"
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/magali/autre-1.webp"
         },
         {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/ivoire/magali/vue-2.webp"
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/magali/autre-2.webp"
+        },
+        {
+          "id": "autre-3",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/magali/autre-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/magali/porte-1.webp"
         }
       ],
       "refListing": "BO-L038",
@@ -1763,17 +2013,22 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/natacha/ensemble.webp"
+          "src": "assets/img/ivoire/natacha/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/natacha/vue-1.webp"
+          "src": "assets/img/ivoire/natacha/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "assets/img/produits/natacha/vue-2.webp"
+          "src": "assets/img/ivoire/natacha/vue-2.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/natacha/porte-1.webp"
         }
       ],
       "refListing": "BO-L041",
@@ -1814,8 +2069,43 @@
       "images": [
         {
           "id": "ensemble",
-          "label": "Vue d'ensemble",
-          "src": "assets/img/produits/natalia/ensemble.webp"
+          "label": "Or rose",
+          "src": "assets/img/ivoire/natalia/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Argent",
+          "src": "assets/img/ivoire/natalia/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Doré",
+          "src": "assets/img/ivoire/natalia/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Doré",
+          "src": "assets/img/ivoire/natalia/vue-3.webp"
+        },
+        {
+          "id": "vue-4",
+          "label": "Les trois teintes",
+          "src": "assets/img/ivoire/natalia/vue-4.webp"
+        },
+        {
+          "id": "vue-5",
+          "label": "Les trois teintes",
+          "src": "assets/img/ivoire/natalia/vue-5.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée — or rose",
+          "src": "assets/img/ivoire/natalia/porte-1.webp"
+        },
+        {
+          "id": "porte-2",
+          "label": "Portée — or rose",
+          "src": "assets/img/ivoire/natalia/porte-2.webp"
         }
       ],
       "refListing": "BO-L042",
@@ -1960,6 +2250,31 @@
           "id": "ensemble",
           "label": "Vue d'ensemble",
           "src": "assets/img/ivoire/ramatou/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/ramatou/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/ivoire/ramatou/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Vue 3",
+          "src": "assets/img/ivoire/ramatou/vue-3.webp"
+        },
+        {
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/ramatou/autre-1.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/ramatou/porte-1.webp"
         }
       ],
       "refListing": "BO-L045",
@@ -2038,17 +2353,12 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/romnea/ensemble.webp"
+          "src": "assets/img/ivoire/romnea/ensemble.webp"
         },
         {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/produits/romnea/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/romnea/vue-2.webp"
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/romnea/porte-1.webp"
         }
       ],
       "refListing": "BO-L048",
@@ -2137,13 +2447,53 @@
       "images": [
         {
           "id": "ensemble",
-          "label": "Vue d'ensemble",
+          "label": "Rouge",
           "src": "assets/img/ivoire/soraia/ensemble.webp"
         },
         {
           "id": "vue-1",
-          "label": "Vue 1",
+          "label": "Noire",
           "src": "assets/img/ivoire/soraia/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Noire",
+          "src": "assets/img/ivoire/soraia/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Blanche",
+          "src": "assets/img/ivoire/soraia/vue-3.webp"
+        },
+        {
+          "id": "vue-4",
+          "label": "Les trois couleurs",
+          "src": "assets/img/ivoire/soraia/vue-4.webp"
+        },
+        {
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/soraia/autre-1.webp"
+        },
+        {
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/soraia/autre-2.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée — rouge",
+          "src": "assets/img/ivoire/soraia/porte-1.webp"
+        },
+        {
+          "id": "porte-2",
+          "label": "Portée — blanche",
+          "src": "assets/img/ivoire/soraia/porte-2.webp"
+        },
+        {
+          "id": "porte-3",
+          "label": "Portée — noire",
+          "src": "assets/img/ivoire/soraia/porte-3.webp"
         }
       ],
       "refListing": "BO-L051",
@@ -2188,7 +2538,27 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/sofia/ensemble.webp"
+          "src": "assets/img/ivoire/sofia/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/sofia/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/ivoire/sofia/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Vue 3",
+          "src": "assets/img/ivoire/sofia/vue-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/sofia/porte-1.webp"
         }
       ],
       "refListing": "BO-L052",
@@ -2404,8 +2774,33 @@
         },
         {
           "id": "vue-1",
-          "label": "De trois quarts",
+          "label": "Vue 1",
           "src": "assets/img/ivoire/seli/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/ivoire/seli/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Vue 3",
+          "src": "assets/img/ivoire/seli/vue-3.webp"
+        },
+        {
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/seli/autre-1.webp"
+        },
+        {
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/seli/autre-2.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/seli/porte-1.webp"
         }
       ],
       "refListing": "BO-L057",
@@ -2531,7 +2926,28 @@
       "aValider": [
         "prix"
       ],
-      "images": []
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Cléopatre, quatre cauris",
+          "src": "assets/img/ivoire/cleopatre-et-nefertiti/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Nefertiti, trois cauris",
+          "src": "assets/img/ivoire/cleopatre-et-nefertiti/vue-1.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée — Cléopatre",
+          "src": "assets/img/ivoire/cleopatre-et-nefertiti/porte-1.webp"
+        },
+        {
+          "id": "porte-2",
+          "label": "Portée — Nefertiti",
+          "src": "assets/img/ivoire/cleopatre-et-nefertiti/porte-2.webp"
+        }
+      ]
     },
     {
       "ref": "MG-051",
@@ -2570,14 +2986,24 @@
           "src": "assets/img/ivoire/elisabeth/ensemble.webp"
         },
         {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/ivoire/elisabeth/vue-1.webp"
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/elisabeth/autre-1.webp"
         },
         {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/ivoire/elisabeth/vue-2.webp"
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/elisabeth/autre-2.webp"
+        },
+        {
+          "id": "autre-3",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/elisabeth/autre-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/elisabeth/porte-1.webp"
         }
       ]
     },
@@ -2624,9 +3050,24 @@
           "src": "assets/img/ivoire/kimia/vue-1.webp"
         },
         {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/ivoire/kimia/vue-2.webp"
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/kimia/autre-1.webp"
+        },
+        {
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/kimia/autre-2.webp"
+        },
+        {
+          "id": "autre-3",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/kimia/autre-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/kimia/porte-1.webp"
         }
       ]
     },
@@ -2671,6 +3112,21 @@
           "id": "vue-1",
           "label": "Vue 1",
           "src": "assets/img/ivoire/lilianne/vue-1.webp"
+        },
+        {
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/lilianne/autre-1.webp"
+        },
+        {
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/lilianne/autre-2.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/lilianne/porte-1.webp"
         }
       ]
     },
@@ -2706,7 +3162,33 @@
       "aValider": [
         "prix"
       ],
-      "images": []
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Argent",
+          "src": "assets/img/ivoire/nayla/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Argent",
+          "src": "assets/img/ivoire/nayla/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Doré",
+          "src": "assets/img/ivoire/nayla/vue-2.webp"
+        },
+        {
+          "id": "vue-3",
+          "label": "Doré",
+          "src": "assets/img/ivoire/nayla/vue-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée — argent",
+          "src": "assets/img/ivoire/nayla/porte-1.webp"
+        }
+      ]
     },
     {
       "ref": "MG-055",
@@ -2737,7 +3219,18 @@
       "aValider": [
         "prix"
       ],
-      "images": []
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/ivoire/malaika/ensemble.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/malaika/porte-1.webp"
+        }
+      ]
     },
     {
       "ref": "MG-056",
@@ -2782,9 +3275,24 @@
           "src": "assets/img/ivoire/rochelle/vue-1.webp"
         },
         {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/ivoire/rochelle/vue-2.webp"
+          "id": "autre-1",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/rochelle/autre-1.webp"
+        },
+        {
+          "id": "autre-2",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/rochelle/autre-2.webp"
+        },
+        {
+          "id": "autre-3",
+          "label": "Autre vue",
+          "src": "assets/img/ivoire/rochelle/autre-3.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/rochelle/porte-1.webp"
         }
       ]
     },
