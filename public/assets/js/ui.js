@@ -74,10 +74,10 @@ export function carte(p, { ajout = true } = {}) {
   </a>
   <button class="coeur" data-fav="${p.slug}" aria-pressed="${isFav(p.slug)}" aria-label="Ajouter ${esc(p.nom)} aux favoris">${icon('heart')}</button>
   <div class="carte-bas">
-    <h3 class="carte-titre"><a href="${urlProduit(p.slug)}">${nom(p, '1.55rem')}</a></h3>
+    <div class="carte-ligne"><h3 class="carte-titre"><a href="${urlProduit(p.slug)}">${nom(p, '1.55rem')}</a></h3>
+    ${T.length ? pastilles(T, (t) => `data-teinte-c="${t.cle}" data-a="${petite(asset((t.vues[0] || t.porte).src))}" data-b="${(() => { const h = t.vues.length && (t.porte || t.vues[1]); return h ? petite(asset(h.src)) : ''; })()}"`) : ''}</div>
     <span class="carte-meta">${esc(collection(p.collection)?.nom || '')}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span>
     <span class="carte-prix">${money(p.prix)}</span>
-    ${T.length ? pastilles(T, (t) => `data-teinte-c="${t.cle}" data-a="${petite(asset((t.vues[0] || t.porte).src))}" data-b="${(() => { const h = t.vues.length && (t.porte || t.vues[1]); return h ? petite(asset(h.src)) : ''; })()}"`) : ''}
   </div>
   ${ajout ? (p.stock > 0 ? `<button class="carte-ajout" data-add="${p.slug}">Ajouter au panier</button>` : `<a class="carte-ajout" href="${urlProduit(p.slug)}#prevenir" style="display:grid;place-items:center">Me prévenir</a>`) : ''}
 </article>`;

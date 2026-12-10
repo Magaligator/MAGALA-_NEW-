@@ -56,7 +56,7 @@ function cardHtml(p) {
   const q = sel.qty(p.sku, couleur); const tot = sel.qty(p.sku); const dispo = p.available; const off = dispo <= 0; const full = tot >= dispo && dispo > 0;
   const src = t?.image || p.image;
   const ph = src ? `<img src="${asset(src)}" alt="Boucles d’oreilles ${esc(p.nom)}${couleur ? ' — ' + esc(couleur) : ''}" loading="lazy" decoding="async" width="520" height="520">` : `<span class="sans-photo">${T.photoAVenir.replace(' ', '<br>')}</span>`;
-  const dots = T2.length > 1 ? `<div class="teintes ev-teintes" role="group" aria-label="Couleurs disponibles">${T2.map((x, k) => `<button type="button" class="teinte${x === t ? ' on' : ''}" data-teinte="${esc(p.sku)}" data-k="${k}" style="--t:${x.fond}" aria-label="${T.couleur} : ${esc(x.nom)}" aria-pressed="${x === t}" title="${esc(x.nom)}"></button>`).join('')}</div><span class="ev-meta ev-couleur">${T.couleur} : <b>${esc(couleur)}</b>${tot > q ? ` · ${tot - q} autre(s) couleur(s) déjà choisie(s)` : ''}</span>` : '';
+  const dots = T2.length > 1 ? `<div class="teintes ev-teintes" role="group" aria-label="Couleurs disponibles">${T2.map((x, k) => `<button type="button" class="teinte${x === t ? ' on' : ''}" data-teinte="${esc(p.sku)}" data-k="${k}" style="--t:${x.fond}" aria-label="${T.couleur} : ${esc(x.nom)}" aria-pressed="${x === t}" title="${esc(x.nom)}"></button>`).join('')}</div>` : '';
   const dispoTxt = off ? T.indisponible : dispo === 1 ? T.derniere : T.disponibles(dispo);
   let action;
   if (!canSelect()) action = '';
@@ -66,7 +66,7 @@ function cardHtml(p) {
       ${full ? `<span class="ev-aide" style="margin:0">${T.toutesDansSelection}</span>` : ''}<button type="button" class="ev-retirer" data-del="${esc(p.sku)}">${T.retirer}</button>`;
   return `<article class="ev-carte${off ? ' epuise' : ''}" data-sku="${esc(p.sku)}">
     <div class="ev-visuel">${ph}${off ? '' : dispo === 1 ? `<span class="ev-pastille">${T.derniere}</span>` : ''}</div>
-    <div class="ev-carte-bas"><h2 style="font-size:1rem">${nomHtml(p, '1.45rem')}</h2>${p.finition ? `<span class="ev-meta">Finition ${esc(p.finition)}</span>` : ''}<span class="ev-meta">${esc(colNom(p.collection))}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span><span class="ev-prix">${chf(p.priceCents)}</span>${dots}
+    <div class="ev-carte-bas"><div class="ev-ligne"><h2 style="font-size:1rem">${nomHtml(p, '1.45rem')}</h2>${dots}</div>${p.finition ? `<span class="ev-meta">Finition ${esc(p.finition)}</span>` : ''}<span class="ev-meta">${esc(colNom(p.collection))}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span><span class="ev-prix">${chf(p.priceCents)}</span>
       <span class="ev-dispo${dispo === 1 ? ' derniere' : off ? ' non' : ''}">${dispoTxt}</span><span class="ev-sku">${esc(p.sku)}</span></div>
     ${action ? `<div class="ev-action">${action}</div>` : ''}</article>`;
 }

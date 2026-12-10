@@ -94,9 +94,9 @@ function grilleHtml() {
   if (!list.length) return '<p class="st-vide">Aucune création ne correspond.</p>';
   return list.map((p) => { const q = qteSku(p.sku); const off = p.available <= q; const t = teinteV(p); const im = t?.image || p.image;
     const qc = t ? (C?.cart.items || []).find((i) => i.sku === p.sku && (i.couleur || '') === t.nom)?.qty || 0 : q;
-    const dots = (p.teintes || []).length > 1 ? `<div class="teintes" role="group" aria-label="Couleurs disponibles">${p.teintes.map((x, k) => `<button type="button" class="teinte${x === t ? ' on' : ''}" data-teinte-v="${esc(p.sku)}" data-k="${k}" style="--t:${x.fond}" aria-label="Couleur : ${esc(x.nom)}" aria-pressed="${x === t}" title="${esc(x.nom)}"></button>`).join('')}</div><span class="vt-couleur">Couleur : <b>${esc(t.nom)}</b></span>` : '';
+    const dots = (p.teintes || []).length > 1 ? `<div class="teintes" role="group" aria-label="Couleurs disponibles">${p.teintes.map((x, k) => `<button type="button" class="teinte${x === t ? ' on' : ''}" data-teinte-v="${esc(p.sku)}" data-k="${k}" style="--t:${x.fond}" aria-label="Couleur : ${esc(x.nom)}" aria-pressed="${x === t}" title="${esc(x.nom)}"></button>`).join('')}</div>` : '';
     return `<div class="vt-produit${p.available <= 0 ? ' epuise' : ''}" data-sku="${esc(p.sku)}"><span class="vt-photo">${im ? `<img src="${asset(im)}" alt="" loading="lazy" decoding="async">` : '<span>Photo à venir</span>'}</span>
-      <b>${esc(p.nom)}${p.finition ? ` <small>(${esc(p.finition)})</small>` : ''}</b><small>${chf(p.priceCents)} · ${p.available <= 0 ? 'indisponible' : p.available === 1 ? 'dernière paire' : `${p.available} disponibles`}${q ? ` · ${q} dans la sélection` : ''}</small>${dots}
+      <span class="vt-ligne"><b>${esc(p.nom)}${p.finition ? ` <small>(${esc(p.finition)})</small>` : ''}</b>${dots}</span><small>${chf(p.priceCents)} · ${p.available <= 0 ? 'indisponible' : p.available === 1 ? 'dernière paire' : `${p.available} disponibles`}${q ? ` · ${q} dans la sélection` : ''}</small>
       <button type="button" class="st-btn petit${qc ? ' contour' : ''}" data-ajouter="${esc(p.sku)}" data-couleur="${esc(t?.nom || '')}" ${off ? 'disabled' : ''}>${qc ? 'Une paire de plus' : 'Ajouter au panier'}</button></div>`; }).join('');
 }
 function validerHtml() {

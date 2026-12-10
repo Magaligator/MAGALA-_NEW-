@@ -89,3 +89,14 @@ test('Fabiola : boucles dorées, description selon la charte', () => {
   const cat = JSON.parse(rd('data/catalogue.json')); const p = cat.produits.find((x) => x.slug === 'fabiola');
   assert.deepEqual(p.couleurs, ['or']); assert.doesNotMatch(p.description, /fleur|multicolore/i); const n = p.description.split(/\s+/).length; assert.ok(n >= 35 && n <= 70, n + ' mots');
 });
+
+test('11/12 : survol limité à la photo, pastilles à côté du prénom, gris des collections plus foncé', () => {
+  const css = ['shop', 'ambiance', 'retouches'].map((f) => rd(`public/assets/css/${f}.css`)).join('\n');
+  assert.doesNotMatch(css, /\.carte:hover \.carte-visuel/, 'le survol de la carte (texte, bouton) ne change plus la photo');
+  assert.doesNotMatch(css, /html\.am \.carte:hover \.carte-ajout/, 'le bouton ne se remplit plus au survol de la carte');
+  assert.match(css, /\.carte-visuel:hover img\.b/);
+  assert.match(rd('public/assets/js/ui.js'), /<div class="carte-ligne"><h3 class="carte-titre">[^\n]*\n[^\n]*pastilles\(T/);
+  assert.match(rd('public/assets/js/event/shop.js'), /<div class="ev-ligne"><h2[^`]*\$\{dots\}<\/div>/);
+  assert.match(rd('public/assets/js/event/vente.js'), /<span class="vt-ligne"><b>.*\$\{dots\}<\/span><small>/);
+  assert.match(css, /\.col-carte p[^{]*\{ color: #3B2E32; \}/);
+});

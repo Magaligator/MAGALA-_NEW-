@@ -39,11 +39,11 @@ html.am .carte:hover { box-shadow: none; }
 html.am .carte-visuel { margin: 8px 8px 0; border-radius: 999px 999px 0 0; perspective: 800px; outline: 1px solid var(--filet); outline-offset: 7px; overflow: hidden;
   background: radial-gradient(90% 70% at calc(50% + var(--tx, 0) * 14%) calc(34% + var(--ty, 0) * 10%), #fff 0%, #FBF4E8 62%, var(--champagne) 100%);
   transition: outline-color .5s var(--ease), box-shadow .6s var(--ease); }
-html.am .carte:hover .carte-visuel { outline-color: var(--or-deep); box-shadow: 0 34px 50px -34px rgba(61, 10, 19, .55); }
+html.am .carte-visuel:hover { outline-color: var(--or-deep); box-shadow: 0 34px 50px -34px rgba(61, 10, 19, .55); }
 html.am .carte-visuel img { inset: 14% 10% 8%; width: 80%; height: 78%; }
 html.am .carte-visuel img.a, html.am .carte-visuel img.b { transform-style: preserve-3d; transition: transform .9s var(--ease-out), opacity .7s var(--ease), filter .6s;
   transform: translate3d(calc(var(--tx, 0) * 7px), calc(var(--ty, 0) * 5px), 0) rotateY(calc(var(--tx, 0) * 7deg)) rotateX(calc(var(--ty, 0) * -5deg)); }
-html.am .carte:hover .carte-visuel img.a, html.am .carte:hover .carte-visuel img.b { transform: translate3d(calc(var(--tx, 0) * 7px), calc(var(--ty, 0) * 5px - 9px), 0) rotateY(calc(var(--tx, 0) * 7deg)) rotateX(calc(var(--ty, 0) * -5deg)) scale(1.06); filter: drop-shadow(0 26px 18px rgba(61, 10, 19, .22)); }
+html.am .carte-visuel:hover img.a, html.am .carte-visuel:hover img.b { transform: translate3d(calc(var(--tx, 0) * 7px), calc(var(--ty, 0) * 5px - 9px), 0) rotateY(calc(var(--tx, 0) * 7deg)) rotateX(calc(var(--ty, 0) * -5deg)) scale(1.06); filter: drop-shadow(0 26px 18px rgba(61, 10, 19, .22)); }
 html.am .pastilles { top: .9rem; left: 50%; transform: translateX(-50%); justify-items: center; }
 html.am .pastilles i { border-radius: 999px; padding: .28rem .8rem; }
 /* le cœur « j'aime » : dans l'arche, en haut à droite, à côté des pastilles — jamais sur le bouton « Ajouter au panier » */
@@ -51,7 +51,7 @@ html.am .coeur { top: 4.1rem; bottom: auto; right: 1.5rem; width: 42px; height: 
 html.am .coeur:hover { background: #fff; }
 html.am .carte-bas { padding: 1.3rem .6rem 1.2rem; justify-items: center; text-align: center; }
 html.am .carte-ajout { position: static; transform: none; width: calc(100% - 1rem); margin: .2rem .5rem .8rem; min-height: 44px; background: transparent; color: var(--bordeaux); border: 1px solid rgba(110, 20, 35, .4); border-radius: 999px; transition: background .4s var(--ease), color .4s, border-color .4s; }
-html.am .carte:hover .carte-ajout, html.am .carte:focus-within .carte-ajout { transform: none; background: var(--bordeaux); color: #fff; border-color: var(--bordeaux); }
+html.am .carte-ajout:focus-visible { background: var(--bordeaux); color: #fff; border-color: var(--bordeaux); }   /* 11/12/2026 : le bouton ne change plus quand on survole la carte, seulement quand on le survole lui-même */
 html.am .carte-ajout:hover { background: var(--bordeaux-deep); color: var(--or); }
 
 /* ---------- cartes d'occasions : même arche à filet d'or ---------- */
@@ -95,7 +95,7 @@ html.am .accordeon summary { color: var(--bordeaux); letter-spacing: .22em; }
 
 /* photos retouchées sur fond ivoire (pas de détourage) : elles remplissent l'arche au lieu de flotter dans un cadre */
 html.am .scene img[src*="magalai-bijoux"], html.am .carte-visuel img[src*="magalai-bijoux"], html.am .scene img[src*="/ivoire/"], html.am .carte-visuel img[src*="/ivoire/"] { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; filter: none; animation: none; }
-html.am .carte:hover .carte-visuel img[src*="magalai-bijoux"], html.am .carte:hover .carte-visuel img[src*="/ivoire/"] { filter: none; }
+html.am .carte-visuel:hover img[src*="magalai-bijoux"], html.am .carte-visuel:hover img[src*="/ivoire/"] { filter: none; }
 
 /* ---------- apparition douce des blocs (existant .rev) ---------- */
 html.am .rev { transition-duration: 1s; }
@@ -295,7 +295,7 @@ html.am .pied { padding-bottom: 6.5rem; }
 /* 05/12/2026 — toute la boutique : même fond ivoire #EFE2D8 derrière chaque boucle, sans ombre portée (photos détourées comprises) */
 .carte-visuel, html.am .carte-visuel, .scene, html.am .scene, .scene .zoom, html.am .scene .zoom { background-color: #EFE2D8; background-image: none; }
 .carte-visuel img, html.am .carte-visuel img, .scene img, html.am .scene img,
-html.am .carte:hover .carte-visuel img.a, html.am .carte:hover .carte-visuel img.b { filter: none; }
+html.am .carte-visuel:hover img.a, html.am .carte-visuel:hover img.b { filter: none; }
 .mega .vitrine img, .ligne-panier .vignette img, .as-piece img { filter: none; }
 .ligne-panier .vignette, .as-piece img { background: #EFE2D8; }
 

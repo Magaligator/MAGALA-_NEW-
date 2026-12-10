@@ -296,3 +296,7 @@ body.st { overflow-y: auto; background: #F3EFE8; color: var(--encre); font-size:
 .vt-produit > .st-btn { margin-top: auto; }
 .vt-produit > .teintes { margin-top: .2rem; }
 .vt-produit > .vt-couleur { margin-top: 0; margin-bottom: .3rem; }
+/* 11/12/2026 — pastilles de couleur à droite du prénom */
+.vt-produit .vt-ligne { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-width: 0; }
+.vt-ligne > b { flex: 1 1 auto; min-width: 0; }
+.vt-ligne .teintes { flex: 0 0 auto; flex-wrap: nowrap; margin: 0; gap: .4rem; }

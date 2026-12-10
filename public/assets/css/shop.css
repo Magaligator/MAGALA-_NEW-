@@ -8,10 +8,10 @@
 .carte:hover { box-shadow: var(--ombre-carte); z-index: 2; }
 .carte-visuel { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; background: radial-gradient(120% 90% at 50% 38%, #fff 0%, #fff 55%, var(--creme) 100%); }
 .carte-visuel img { position: absolute; inset: 9% 8%; width: 84%; height: 82%; object-fit: contain; transition: transform 1s var(--ease), opacity .7s var(--ease); filter: drop-shadow(0 14px 14px rgba(61,10,19,.16)); }
-.carte:hover .carte-visuel img.a { transform: scale(1.12); }
+.carte-visuel:hover img.a { transform: scale(1.12); }
 .carte-visuel img.b { opacity: 0; transform: scale(1.02); }
-.carte:hover .carte-visuel img.b { opacity: 1; transform: scale(1.12); }
-.carte:hover .carte-visuel img.a.avec-b { opacity: 0; }
+.carte-visuel:hover img.b { opacity: 1; transform: scale(1.12); }
+.carte-visuel:hover img.a.avec-b { opacity: 0; }
 .carte.epuise .carte-visuel img { filter: grayscale(.85) opacity(.55) drop-shadow(0 10px 10px rgba(0,0,0,.08)); }
 .pastilles { position: absolute; top: .8rem; left: .8rem; display: grid; gap: .35rem; justify-items: start; z-index: 2; }
 .pastilles i { font-style: normal; font-size: .64rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; padding: .3rem .6rem; background: var(--bordeaux); color: var(--or); }

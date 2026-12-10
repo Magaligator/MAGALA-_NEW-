@@ -279,3 +279,7 @@ button.ev-lien-nav { background: none; border: 0; font: inherit; color: inherit;
 /* 10/12/2026 : sur une même rangée, « Ajouter à ma sélection » et le compteur −/+ commencent à la même hauteur */
 .ev-carte > .ev-action { min-height: 7rem; align-content: start; }
 @media (max-width: 640px) { .ev-action > .ev-btn { padding-inline: .5rem; letter-spacing: .1em; } }
+/* 11/12/2026 — pastilles de couleur à droite du prénom (les boutons restent alignés d'une carte à l'autre) */
+.ev-carte-bas .ev-ligne { display: flex; align-items: center; justify-content: space-between; gap: .6rem; justify-self: stretch; width: 100%; min-width: 0; }
+.ev-ligne h2 { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ev-ligne .teintes { flex: 0 0 auto; flex-wrap: nowrap; margin: 0; gap: .45rem; }

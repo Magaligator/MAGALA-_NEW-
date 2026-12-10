@@ -26,11 +26,11 @@ html.am .kicker { font-size: .68rem; letter-spacing: .32em; }
 /* 3. Cartes produit (style APM / ancien site) : un carreau ivoire net, la boucle en grand,
       sans arche ni filet doré ; collection au-dessus du prénom, prix discret, textes alignés à gauche */
 html.am .carte-visuel { margin: 0; border-radius: 0; outline: 0; box-shadow: none; }
-html.am .carte:hover .carte-visuel { box-shadow: none; outline: 0; }
+html.am .carte-visuel:hover { box-shadow: none; outline: 0; }
 html.am .carte-visuel img { inset: 0; width: 100%; height: 100%; object-fit: contain; }
 html.am .carte-visuel img.a, html.am .carte-visuel img.b,
-html.am .carte:hover .carte-visuel img.a, html.am .carte:hover .carte-visuel img.b { transform: none; }
-html.am .carte:hover .carte-visuel img.a:not(.avec-b) { transform: scale(1.04); }
+html.am .carte-visuel:hover img.a, html.am .carte-visuel:hover img.b { transform: none; }
+html.am .carte-visuel:hover img.a:not(.avec-b) { transform: scale(1.04); }
 html.am .carte-visuel img { transition: transform 1.1s var(--ease-out), opacity .7s var(--ease); }
 html.am .carte-bas { padding: 1rem .15rem .8rem; justify-items: start; text-align: left; gap: .25rem; }
 html.am .carte-bas .carte-meta { order: -1; font-size: .64rem; letter-spacing: .22em; color: var(--gris); }
@@ -88,3 +88,16 @@ html.am .section p, html.am .chapo, html.am .page-tete p { color: #5B4E51; }
 .carte > .carte-bas { flex: 1 1 auto; align-content: start; }
 .carte > .carte-ajout { margin-top: auto; }
 .carte > a.carte-ajout { flex: 0 0 auto; }
+
+/* 11/12/2026 — survol : seule la photo réagit (la carte et le bouton ne déclenchent plus le changement de photo).
+   Le cœur posé sur la photo garde la photo survolée. */
+html.am .carte:has(> .coeur:hover) .carte-visuel img.b:not([hidden]), .carte:has(> .coeur:hover) .carte-visuel img.b:not([hidden]) { opacity: 1; }
+html.am .carte:has(> .coeur:hover) .carte-visuel img.a.avec-b, .carte:has(> .coeur:hover) .carte-visuel img.a.avec-b { opacity: 0; }
+/* 11/12/2026 — pastilles de couleur sur la même ligne que le prénom (à droite) : toutes les cartes ont la même hauteur */
+.carte-bas .carte-ligne { display: flex; align-items: center; justify-content: space-between; gap: .6rem; justify-self: stretch; width: 100%; min-width: 0; }
+.carte-ligne .carte-titre { flex: 1 1 auto; min-width: 0; }
+.carte-ligne .teintes { flex: 0 0 auto; flex-wrap: nowrap; margin: 0; gap: .4rem; }
+@media (max-width: 560px) { .carte-ligne .teintes { gap: .3rem; } .carte-ligne .teinte { width: 13px; height: 13px; } }
+/* 11/12/2026 — textes gris des collections (accueil) plus foncés, plus lisibles */
+.col-carte small, html.am .col-carte small, html.am #collections .col-carte small { color: #4E3F43; }
+.col-carte p, html.am .col-carte p, html.am #collections .col-carte p { color: #3B2E32; }
