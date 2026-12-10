@@ -6,6 +6,7 @@
 import { getDb } from '../db.mjs';
 import { config } from '../config.mjs';
 import * as mail from '../mail.mjs';
+import * as sms from '../sms.mjs';
 import * as D from './domain.mjs';
 import { buildInvoice, chfC, METHOD_LABEL } from './invoice.mjs';
 
@@ -27,6 +28,17 @@ function wrap(titre, corps) {
 const lignesHtml = (its) => `<ul style="padding-left:18px;margin:0 0 12px;font:15px/1.6 Arial,sans-serif">${its.map((i) => `<li>${esc(i.name)} × ${i.qty} — ${chfC(i.unit_cents * i.qty)}</li>`).join('')}</ul>`;
 const lignesTxt = (its) => its.map((i) => `  - ${i.name} × ${i.qty} : ${chfC(i.unit_cents * i.qty)}`).join('\n');
 
+/** SMS (alphabet GSM : sans accents, voir sms.gsm) — un client sans téléphone valide est simplement ignoré */
+export const smsText = {
+  created: (r) => `MAGALAI : bonjour ${r.first_name}, votre commande ${r.ref} est en preparation. Pieces reservees jusqu'a ${hhmm(r.expires_at)}. Pass : ${passLink(r)}`,
+  ready: (r, reste) => `MAGALAI : ${r.first_name}, votre paquet est pret ! Il reste ${reste} min pour le retirer et le regler. Pass : ${passLink(r)}`,
+  reminder: (r) => `MAGALAI : rappel, votre commande ${r.ref} vous attend. Fin de la reservation a ${hhmm(r.expires_at)}. Pass : ${passLink(r)}`,
+  extended: (r) => `MAGALAI : votre reservation ${r.ref} est prolongee jusqu'a ${hhmm(r.expires_at)}. Pass : ${passLink(r)}`,
+  expired: (r) => `MAGALAI : votre reservation ${r.ref} a expire, les pieces peuvent etre remises en vente. Vous pouvez valider a nouveau votre panier tant qu'elles sont disponibles. Pass : ${passLink(r)}`,
+  paid: (r) => `MAGALAI : merci ${r.first_name}, paiement recu pour la commande ${r.ref}. Votre facture vous a ete envoyee par e-mail.`,
+};
+const sendSms = (r, type, text) => sms.send({ to: r.phone, text, type, ref: r.ref });
+
 /** Les règles, dites simplement (les mêmes mots que sur le site) */
 export const regles = (ev) => {
   const hold = ev?.hold_minutes ?? 45, pret = ev?.ready_minutes ?? 10, reste = hold - pret;
@@ -40,7 +52,8 @@ export const regles = (ev) => {
 
 /** À la validation du panier */
 export function reservationCreated(id) {
-  const r = rowOf(id); if (!r?.email) return null;
+  const r = rowOf(id); if (r) sendSms(r, 'vp-sms-reservation', smsText.created(r));
+  if (!r?.email) return null;
   const ev = evOf(r); const its = itemsOf(id); const total = its.reduce((s, i) => s + i.unit_cents * i.qty, 0); const reg = regles(ev);
   const subject = `Votre sélection MAGALAÏ est réservée jusqu’à ${hhmm(r.expires_at)}`;
   const text = `Bonjour ${r.first_name},\n\nvotre panier est validé. Vos pièces sont réservées jusqu’à ${hhmm(r.expires_at)} :\n${lignesTxt(its)}\nTotal : ${chfC(total)}\n\n${reg.map((x) => `• ${x}`).join('\n')}\n\nVotre pass (QR code) : ${passLink(r)}\n\nÀ tout à l’heure à l’espace MAGALAÏ.\n`;
@@ -53,6 +66,8 @@ export function reservationCreated(id) {
 /** 10 minutes après la validation : « votre paquet est prêt » */
 export function readyMail(r) {
   const ev = evOf(r); const reste = Math.max(0, Math.round((r.expires_at - D.nowMs()) / 60000));
+  sendSms(r, 'vp-sms-pret', smsText.ready(r, reste));
+  if (!r.email) return null;
   const subject = 'Votre paquet MAGALAÏ est prêt';
   const text = `Bonjour ${r.first_name},\n\nvotre paquet est prêt. Vous avez encore ${reste} minutes (jusqu’à ${hhmm(r.expires_at)}) pour venir le retirer et le régler à l’espace MAGALAÏ.\n\nPassé ce délai, vos pièces pourront être remises en vente et achetées par quelqu’un d’autre ; votre panier reste affiché sur votre pass.\n\nVotre pass : ${passLink(r)}\n`;
   const html = wrap('Votre paquet est prêt', P(`Bonjour ${esc(r.first_name)}, votre paquet est prêt. Vous avez encore <b>${reste} minutes</b> (jusqu’à <b>${hhmm(r.expires_at)}</b>) pour venir le retirer et le régler à l’espace MAGALAÏ.`)
@@ -70,6 +85,23 @@ export function tick() {
     const u = getDb().prepare('UPDATE reservations SET ready_notified_at = ? WHERE id = ? AND ready_notified_at IS NULL').run(t, r.id);
     if (!u.changes) continue; readyMail(r); n++;
     D.tx((d) => D.audit(d, { type: 'system', name: 'système' }, 'notify.ready', 'reservation', r.id, { ref: r.ref }, r.event_id));
+  }
+  try { smsTick(t); } catch (e) { console.error('[sms]', e.message); }
+  return n;
+}
+
+/** SMS déclenchés par l'horloge : rappel (reminder_minutes), prolongation accordée, réservation expirée. Chaque SMS part une seule fois (marqueurs en base). */
+export function smsTick(t = D.nowMs()) {
+  const db = getDb(); const phone = "COALESCE(r.phone, '') <> ''"; let n = 0;
+  for (const r of db.prepare(`SELECT r.* FROM reservations r JOIN events e ON e.id = r.event_id WHERE r.state = 'active' AND r.pay_state = 'unpaid' AND r.sms_reminder_at IS NULL AND ${phone}
+      AND r.created_at + COALESCE(e.reminder_minutes, 35) * 60000 <= ? AND r.expires_at > ?`).all(t, t)) {
+    if (db.prepare('UPDATE reservations SET sms_reminder_at = ? WHERE id = ? AND sms_reminder_at IS NULL').run(t, r.id).changes) { sendSms(r, 'vp-sms-rappel', smsText.reminder(r)); n++; }
+  }
+  for (const r of db.prepare(`SELECT r.* FROM reservations r WHERE r.state = 'active' AND r.extended_count > r.sms_ext_count AND ${phone}`).all()) {
+    if (db.prepare('UPDATE reservations SET sms_ext_count = ? WHERE id = ? AND sms_ext_count < ?').run(r.extended_count, r.id, r.extended_count).changes) { sendSms(r, 'vp-sms-prolongation', smsText.extended(r)); n++; }
+  }
+  for (const r of db.prepare(`SELECT r.* FROM reservations r WHERE r.state = 'expired' AND r.pay_state <> 'paid' AND r.sms_expired_at IS NULL AND ${phone} AND COALESCE(r.ended_at, 0) >= ?`).all(t - 6 * 3600000)) {
+    if (db.prepare('UPDATE reservations SET sms_expired_at = ? WHERE id = ? AND sms_expired_at IS NULL').run(t, r.id).changes) { sendSms(r, 'vp-sms-expiration', smsText.expired(r)); n++; }
   }
   return n;
 }
@@ -93,6 +125,7 @@ export function sendInvoice(id, actor, { resend = false } = {}) {
   getDb().prepare('UPDATE reservations SET invoice_no = ?, invoice_sent_at = ?, version = version + 1 WHERE id = ?').run(no, t, r.id);
   const refreshed = rowOf(r.id); const inv2 = buildInvoice({ r: refreshed, items: itemsOf(r.id), pay: getDb().prepare("SELECT method, amount_cents, confirmed_at, reference FROM payments WHERE reservation_id = ? AND status = 'paid'").get(r.id), ev: evOf(r) });
   mail.send({ to: r.email, subject: inv2.subject, text: inv2.text, html: inv2.html, type: 'vp-facture', ref: r.ref });
+  if (!resend) sendSms(r, 'vp-sms-paiement', smsText.paid(r));
   const resume = `Commande ${r.ref} confirmée — ${inv2.client.nom} — ${chfC(inv2.totalCents)} (${inv2.methode})`;
   for (const to of config.eventNotifyEmails) {
     mail.send({ to, subject: resume, type: 'vp-confirmation', ref: r.ref, text: `${resume}\nE-mail : ${inv2.client.email} · Tél. ${inv2.client.tel || '—'}\nFacture n° ${no} envoyée au client.\n\n${inv2.text}`,

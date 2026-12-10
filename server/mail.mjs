@@ -168,6 +168,23 @@ export function smtpSend(cfg, msg, { timeout = 15000 } = {}) {
   });
 }
 
+/** Transport injectable (tests) */
+export const transport = { fetch: (...a) => globalThis.fetch(...a) };
+
+/** Envoi via l'API HTTPS de Resend (https://resend.com/docs/api-reference/emails/send-email) */
+export async function resendSend(cfg, msg, { timeout = 15000 } = {}) {
+  const body = { from: cfg.from || config.mailFrom, to: [String(msg.destinataire || msg.to)], subject: msg.sujet || msg.subject || '', text: msg.texte ?? msg.text ?? '' };
+  const html = msg.html ?? ''; if (html) body.html = html;
+  const res = await transport.fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${cfg.apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': `magalai-email-${msg.id}` },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(timeout),
+  });
+  const txt = await res.text().catch(() => '');
+  if (!res.ok) throw new Error(`Resend ${res.status} ${txt.slice(0, 200)}`);
+  return txt;
+}
+
 let flushing = false;
 /** Envoie (ou range dans outbox/) tous les messages en attente. Retourne { envoyes, fichiers, erreurs } */
 export async function flush() {
@@ -177,7 +194,10 @@ export async function flush() {
   try {
     for (const m of emailsToSend()) {
       try {
-        if (config.mailMode === 'smtp' && config.smtp.host) {
+        if (config.mailMode === 'resend' && config.resend.apiKey) {
+          await resendSend({ ...config.resend, from: config.mailFrom }, m);
+          markEmail(m.id, 'envoye'); r.envoyes++;
+        } else if (config.mailMode === 'smtp' && config.smtp.host) {
           await smtpSend({ ...config.smtp, from: config.mailFrom }, m);
           markEmail(m.id, 'envoye'); r.envoyes++;
         } else {
