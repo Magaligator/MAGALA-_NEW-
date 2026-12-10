@@ -55,11 +55,22 @@ test('écrin cadeau : panier et commande', () => {
   assert.ok(!c.includes('packaging/ecrin.webp'), 'plus de découpe retouchée dans la commande');
 });
 
-test('galerie du bas de l’accueil : 4 photos (une sur deux change de visage) et « Pour offrir » rouge au milieu', async () => {
+test('accueil « Mes créations » (10/12) : 4 pièces portées par 4 mannequins (Éclatantes, Essentiels, Audacieuses, Précieuses) et « Pour offrir » au milieu', async () => {
   const h = rd('public/assets/js/pages/home.js');
-  const ordre = [...h.matchAll(/\{ id: '([a-z]+)'/g)].map((m) => m[1]).slice(0, 7);
-  assert.deepEqual(ordre, ['soirees', 'bureau', 'offrir', 'evenements', 'discret']);   // 4 photos, « Pour offrir » en rouge au milieu
-  for (const f of ['bureau', 'discret']) { const r = await fetch(`${B}/assets/img/photos/${f}.webp`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); }
+  const ordre = [...h.slice(h.indexOf('const CREATIONS')).matchAll(/\{ (?:slug: '([a-z]+)'|(offrir): true)/g)].map((m) => m[1] || m[2]).slice(0, 5);
+  assert.deepEqual(ordre, ['magali', 'claire', 'offrir', 'mande', 'nayla']);
+  const cat = JSON.parse(rd('public/assets/data/catalogue.json')); const cols = [];
+  for (const s of ['magali', 'claire', 'mande', 'nayla']) {
+    const p = cat.produits.find((x) => x.slug === s); cols.push(p.collection); const im = p.images.find((i) => i.id.startsWith('porte'));
+    assert.ok(im, `${s} a une photo portée`); const r = await fetch(`${B}/${im.src}`); assert.equal(r.status, 200);
+  }
+  assert.deepEqual(cols, ['eclatantes', 'essentielles', 'audacieuses', 'precieuses']);
+  const idx = rd('public/index.html'); assert.match(idx, /<h2 id="t-occ">Mes <em>créations<\/em><\/h2>/);
+});
+
+test('accueil : bouton « Vente privée » (même lien que l’en-tête)', () => {
+  const idx = rd('public/index.html'); assert.match(idx, /id="vp-accueil-lien"[^>]*>Accéder à la vente privée</);
+  assert.ok(rd('public/assets/js/pages/home.js').includes("$('#vp-accueil-lien')")); assert.ok(rd('public/assets/js/layout.js').includes('export const venteUrl'));
 });
 
 test('tarifs de livraison identiques partout : API, aperçu statique, repli du navigateur (Standard 3.90, Rapide 4.90, Express 15.00)', async () => {

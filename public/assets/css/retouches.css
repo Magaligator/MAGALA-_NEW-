@@ -63,3 +63,16 @@ html.am .carte .coeur { top: .6rem; right: .6rem; left: auto; }
 html.am .chip, html.am .chips-collections a, html.am .chips-collections button, html.am .attributs span, html.am .tri { border-radius: 0; }
 /* textes courants un peu plus foncés : meilleure lisibilité sur fond blanc */
 html.am .section p, html.am .chapo, html.am .page-tete p { color: #5B4E51; }
+
+/* 10/12/2026 — bouton « Vente privée » remis sur l'accueil (bandeau sous le slider) */
+.vp-accueil { background: var(--bordeaux); color: #fff; }
+.vp-accueil-in { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem 2rem; padding-block: 1.35rem; flex-wrap: wrap; }
+.vp-accueil-txt { display: grid; gap: .2rem; margin: 0; }
+.vp-accueil-txt .kicker { color: var(--or); }
+.vp-accueil-txt b { font-family: var(--f-titre); font-weight: 400; font-size: clamp(1.25rem, 2.2vw, 1.6rem); letter-spacing: .01em; }
+.vp-accueil-txt span:last-child { font-size: .9rem; opacity: .85; }
+.vp-accueil .vp-accueil-btn { background: #fff; color: var(--bordeaux); border-color: #fff; white-space: nowrap; }
+.vp-accueil .vp-accueil-btn:hover { background: transparent; color: #fff; }
+@media (max-width: 640px) { .vp-accueil-in { flex-direction: column; align-items: stretch; text-align: center; } .vp-accueil-txt { justify-items: center; } .vp-accueil-btn { justify-content: center; } }
+/* Mes créations : collection de la pièce au-dessus du titre */
+#occasions-home .occ-col { display: block; font-size: .66rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; opacity: .9; margin-bottom: .35rem; }

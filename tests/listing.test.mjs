@@ -127,13 +127,13 @@ test('public : aucune donnée interne du listing exposée (API, catalogue statiq
   assert.ok(cataloguePublic.every((p) => p.actif !== false && p.prix > 0), 'aucun produit sans prix ni inactif dans le public');
 });
 
-test('slider : 9 photos WebP servies, 3 modèles (Magali, Hermès, Daniela), un seul H1', async () => {
+test('slider : 9 photos WebP servies, 3 modèles (Magali, Hermesa, Daniela), un seul H1', async () => {
   const h = await (await fetch(B + '/')).text();
   assert.equal((h.match(/<h1[ >]/g) || []).length, 1);
   assert.match(h, /id="phares"/); assert.equal((h.match(/<img src="magalai-bijoux\/images\/BO-00[123]-[123]\.webp"/g) || []).length, 9);
   assert.equal((h.match(/class="ph-slide"/g) || []).length, 3);
   assert.match(h, /data-nom="Magali"[^>]*data-slug="magali"/);                  // multicolore = les boucles de Magali (confirmé par elle)
-  assert.match(h, /data-nom="Hermès"[^>]*data-slug="hermes"/); assert.match(h, /data-nom="Daniela"[^>]*data-slug="daniela"/);
+  assert.match(h, /data-nom="Hermesa"[^>]*data-slug="hermes"/); assert.match(h, /data-nom="Daniela"[^>]*data-slug="daniela"/);
   for (const n of [1, 2, 3]) for (const v of [1, 2, 3]) { const r = await fetch(`${B}/magalai-bijoux/images/BO-00${n}-${v}.webp`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); }
   assert.equal((await fetch(B + '/assets/css/phares.css')).status, 200); assert.equal((await fetch(B + '/assets/js/phares.js')).status, 200);
   assert.equal((await fetch(B + '/produit/hermes')).status, 200); assert.equal((await fetch(B + '/produit/daniela')).status, 200);

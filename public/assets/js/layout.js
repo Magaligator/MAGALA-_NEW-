@@ -18,7 +18,7 @@ function annonce() {
 }
 const EVENT_URL = '/event';
 // Le bouton « Vente privée » est TOUJOURS visible (avant, pendant et après la soirée) : avec le serveur → l'espace de la vente privée ; en aperçu statique (GitHub Pages, sans serveur) → page d'information propre, jamais de page cassée.
-const venteUrl = () => (mode() === 'serveur' ? EVENT_URL : urlPage('vente-privee'));
+export const venteUrl = () => (mode() === 'serveur' ? EVENT_URL : urlPage('vente-privee'));
 let evMemo = null;
 /** Vente privée annoncée sur le site : affichée seulement si le module existe et n'est pas terminé (aucun lien mort). */
 export function eventInfo() {

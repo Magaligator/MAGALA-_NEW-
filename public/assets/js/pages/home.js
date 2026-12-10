@@ -1,5 +1,5 @@
 // Accueil de La Maison de MAGALAÏ : slider « Pièces phares » (phares.js), collections, écrin (photo d'origine), nouveautés, histoire, occasions
-import { initLayout } from '../layout.js';
+import { initLayout, venteUrl } from '../layout.js';
 import * as S from '../store.js';
 import { asset } from '../api.js';
 import { icon } from '../icons.js';
@@ -30,22 +30,30 @@ $('#grille-collections').innerHTML = S.collections().map((c) => {
 const nouveautes = unique([...S.produits().filter((p) => p.nouveau), ...S.produits().filter((p) => p.vedette), ...S.produits()]).filter((p) => p.images?.length).slice(0, 10);
 $('#rangee-nouveautes').innerHTML = nouveautes.map((p) => carte(p)).join('');
 
-// ------------------------------------------------------------------ occasions
-const OCC = [
-  { id: 'soirees', t: 'Pour vos <em>soirées</em>', p: 'Des pièces qui prennent la lumière quand la nuit commence.', img: 'photos/soiree.webp', l: 'Voir la sélection', alt: 'Femme portant une boucle d’oreille dorée en forme de soleil' },
-  { id: 'bureau', t: 'Au <em>bureau</em>', p: 'Une élégance discrète pour les journées qui comptent.', img: 'photos/bureau.webp', l: 'Voir la sélection', alt: 'Femme en haut sombre, la main à l’oreille, portant une petite boucle d’oreille dorée', href: urlBoutique({ occasion: 'bureau' }) },
-  { id: 'offrir', rouge: true, t: 'Pour <em>offrir</em>', p: 'Écrin cadeau à 2.90 CHF et message personnel — livré le jour même, chez vous ou à votre bureau.', l: 'Idées cadeaux', href: urlBoutique({ occasion: 'cadeau' }) },
-  { id: 'evenements', t: 'Pour vos <em>événements</em>', p: 'Mariage, cocktail, grande date : l’élégance qui reste dans les photos.', img: 'photos/evenement.webp', l: 'Voir la sélection', alt: 'Femme portant de longues boucles d’oreilles dorées' },
-  { id: 'discret', t: 'Une touche <em>discrète</em>', p: 'Puces et petites créoles : l’élégance sans en faire trop.', img: 'photos/discret.webp', l: 'Voir les puces', alt: 'Femme les cheveux relevés en chignon, portant une petite créole dorée', href: urlBoutique({ type: 'puces' }) },
+// ------------------------------------------------------------------ mes créations (10/12/2026 : remplace « cadeaux, soirées, événements »)
+// Une pièce par collection, portée par une mannequin différente (photo « porte-1 ») ; la carte « Pour offrir » reste.
+const CREATIONS = [
+  { slug: 'magali', t: 'Pour vos <em>soirées</em>', p: 'Une paire Éclatante, qui prend la lumière quand la nuit commence.' },
+  { slug: 'claire', t: 'Au <em>bureau</em>', p: 'Un Essentiel : une élégance discrète pour les journées qui comptent.' },
+  { offrir: true, t: 'Pour <em>offrir</em>', p: 'Écrin cadeau à 2.90 CHF et message personnel — livré le jour même, chez vous ou à votre bureau.', l: 'Idées cadeaux', href: urlBoutique({ occasion: 'cadeau' }) },
+  { slug: 'mande', t: 'Pour vos <em>événements</em>', p: 'Une Audacieuse : mariage, cocktail, grande date, l’élégance qui reste dans les photos.' },
+  { slug: 'nayla', t: 'Une touche <em>discrète</em>', p: 'Une Précieuse : un éclat fin, sans en faire trop.' },
 ];
-$('#occ-track').innerHTML = OCC.map((o) => o.rouge ? `<a class="occ-carte occ-rouge" href="${o.href}"><div class="occ-ex">${icon('gift')}<span class="kicker">Idée cadeau</span><h3>${o.t}</h3><div class="ex-lieux"><span>${icon('home')}À la maison</span><span>${icon('office')}Au bureau</span></div><p>${esc(o.p)}</p><span class="lien">${esc(o.l)} ${icon('arrow')}</span></div></a>` : `<a class="occ-carte" href="${o.href || urlPage('occasions')}"><img src="${asset('assets/img/' + o.img)}" alt="${esc(o.alt)}" loading="lazy" width="1000" height="1250">
-  <div class="occ-txt"><h3>${o.t}</h3><p>${esc(o.p)}</p><span class="lien">${esc(o.l)} ${icon('arrow')}</span></div></a>`).join('');
+const porte = (p) => p.images?.find((im) => im.id.startsWith('porte'));
+$('#occ-track').innerHTML = CREATIONS.map((o) => {
+  if (o.offrir) return `<a class="occ-carte occ-rouge" href="${o.href}"><div class="occ-ex">${icon('gift')}<span class="kicker">Idée cadeau</span><h3>${o.t}</h3><div class="ex-lieux"><span>${icon('home')}À la maison</span><span>${icon('office')}Au bureau</span></div><p>${esc(o.p)}</p><span class="lien">${esc(o.l)} ${icon('arrow')}</span></div></a>`;
+  const p = S.bySlug(o.slug); const im = p && porte(p); if (!p || !im) return '';
+  const col = S.collection(p.collection)?.nom || '';
+  return `<a class="occ-carte" href="${urlProduit(p.slug)}"><img src="${asset(im.src)}" alt="${esc(`${p.nom}, ${col} — boucles d’oreilles portées`)}" loading="lazy" width="1000" height="1250">
+  <div class="occ-txt"><span class="occ-col">${esc(col)}</span><h3>${o.t}</h3><p>${esc(o.p)}</p><span class="lien">Découvrir ${esc(p.nom)} ${icon('arrow')}</span></div></a>`;
+}).join('');
+
+// ------------------------------------------------------------------ vente privée (10/12/2026 : bouton remis sur l'accueil, même lien que l'en-tête)
+const vp = $('#vp-accueil-lien'); if (vp) vp.href = venteUrl();
 
 const cars = new Map();
 
 // ------------------------------------------------------------------ sliders
 for (const root of $$('.car')) { root.insertAdjacentHTML('beforeend', FLECHES); cars.set(root.querySelector('.car-track'), carousel(root)); }
-
-// La vente privée n'a plus de bloc sur l'accueil (soirée privée) : le bouton « Vente privée » de l'en-tête suffit (layout.js).
 
 reveal();
