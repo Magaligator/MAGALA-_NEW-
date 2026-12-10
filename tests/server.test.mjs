@@ -26,6 +26,11 @@ test('redirections 301 et 404 corrects', async () => {
   for (const [from, to] of [['/index.html', '/'], ['/boutique.html', '/boutique'], ['/boutique/', '/boutique']]) { const r = await fetch(B + from, { redirect: 'manual' }); assert.equal(r.status, 301); assert.equal(r.headers.get('location'), to); }
   assert.equal((await fetch(B + '/produit/inconnu')).status, 404); assert.equal((await fetch(B + '/nimportequoi')).status, 404);
 });
+test('défi Let\u2019s Encrypt : redirigé vers le serveur de validation Infomaniak (certificat sur site Node.js)', async () => {
+  const r = await fetch(B + '/.well-known/acme-challenge/abc_DEF-123', { redirect: 'manual' });
+  assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'https://ssl-challenges.infomaniak.com/acme-challenge/abc_DEF-123');
+  assert.equal((await fetch(B + '/.well-known/acme-challenge/../x', { redirect: 'manual' })).status === 302, false);
+});
 test('sitemap.xml et robots.txt', async () => { assert.match(await (await fetch(B + '/sitemap.xml')).text(), /produit\/camila/); assert.match(await (await fetch(B + '/robots.txt')).text(), /Disallow: \/admin/); });
 
 test('commande complète : stock décrémenté, e-mails boutique + cliente + alerte rupture dans outbox/', async () => {

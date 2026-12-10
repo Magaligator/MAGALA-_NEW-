@@ -59,6 +59,13 @@ export function createServer() {
     try {
       const url = new URL(req.url, 'http://localhost');
       let p = url.pathname;
+      // Validation du certificat Let's Encrypt d'Infomaniak : sur un site Node.js, toutes les requêtes arrivent
+      // ici ; on renvoie le défi vers leur serveur de validation (comme le fait leur Apache sur l'hébergement classique).
+      let ac;
+      if ((ac = /^\/\.well-known\/acme-challenge\/([A-Za-z0-9_-]{1,128})$/.exec(p))) {
+        res.writeHead(302, { Location: 'https://ssl-challenges.infomaniak.com/acme-challenge/' + ac[1], 'Cache-Control': 'no-store' });
+        return res.end();
+      }
       if (p.startsWith('/api/')) { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); return await handleApi(req, res, url); }
       if (p === '/event' || p.startsWith('/event/')) {
         if (!eventEnabled()) return notFound(req, res);
