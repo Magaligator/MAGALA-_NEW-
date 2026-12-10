@@ -44,6 +44,8 @@ test('préparation : « Commande prête » grise tant que la commande n’a pas 
 
 test('photos lots 3 et 5 : bonnes pièces, anciennes photos retirées', () => {
   const ids = (s) => get(s).images.map((i) => i.id);
+  assert.deepEqual(ids('catherine'), ['ensemble', 'vue-1', 'porte-1']);   // Kathy5 (créole dorée tressée) = Catherine
+  assert.equal(get('kathy').collection, 'essentielles'); assert.ok(get('kathy').couleurs.includes('bleu')); assert.match(get('kathy').description, /marbrée/);   // Kathy = boucle marbrée bleue
   assert.deepEqual(ids('magali'), ['ensemble', 'vue-1', 'porte-1']); assert.deepEqual(ids('gihene'), ['ensemble', 'vue-1', 'vue-2', 'porte-1', 'porte-2']);
   assert.deepEqual(ids('daniela'), ['ensemble', 'argentee-1', 'argentee-2', 'porte-1']); assert.deepEqual(ids('lucette'), ['ensemble', 'vue-1', 'porte-1']);
   for (const s of ['agnie', 'fabiola', 'reyhan', 'triana']) {

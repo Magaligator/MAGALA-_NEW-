@@ -2,7 +2,7 @@
 Recadrage 4:5 (1000×1250, mini 480×600), WebP. Ensuite : npm run build ; node tools/sync-1012-soir.mjs (base locale).
   · Blenda : nouvelle vue d'ensemble (« Blenda (Modifier avec IA) ») ; Gihene : + mannequin (filigrane du bas coupé)
   · Magali : 2 nouvelles photos, anciennes retirées (la photo portée reste) ; Daniela dorée : nouvelle photo, anciennes dorées retirées
-  · Lucette : + la vue du lot 1 ; Kathy → Les Essentiels, sa photo + la photo portée (mannequin, celle de Catherine : même paire)
+  · Lucette : + la vue du lot 1 ; Kathy → Les Essentiels (photos : tools/kathy-catherine-1012.py)
   · Fifi → Christiane (photos et texte de Fifi, prix/stock/collection de Christiane) ; Fifi et Ornella retirées du site
   · Agnie (« Annie »), Fabiola, Reyhan (remise en ligne), Triana : photos studio, anciennes photos supprimées
   · Phrases de personnalité (les guillemets vides) : Elisabeth, Lilianne, Nayla, Rochelle
@@ -76,11 +76,8 @@ for slug, (garder, nouvelles) in PLAN.items():
     P[slug]['images'] = images(slug, {**garder, **{n[0]: n[2] for n in nouvelles}})
     print(slug, ':', ', '.join(i['id'] for i in P[slug]['images']))
 
-# 2. Kathy → Les Essentiels, + la photo portée (mannequin de la même paire, photographiée pour Catherine)
-k = os.path.join(IV, 'kathy')
-shutil.copyfile(os.path.join(IV, 'catherine', 'porte-1.webp'), os.path.join(k, 'porte-1.webp'))
+# 2. Kathy → Les Essentiels : voir tools/kathy-catherine-1012.py (précision du 10/12 : Kathy = marbrée bleue, Catherine = créole dorée tressée)
 P['kathy']['collection'] = 'essentielles'
-P['kathy']['images'] = images('kathy', {'ensemble': "Vue d'ensemble", 'porte-1': 'Portée'})
 
 # 3. Fifi → Christiane (photos + texte de Fifi ; prix, stock, collection et référence de Christiane gardés), Fifi et Ornella retirées
 fifi, chr_ = P['fifi'], P['christiane']

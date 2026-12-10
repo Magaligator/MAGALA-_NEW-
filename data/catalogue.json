@@ -1408,13 +1408,14 @@
       "matiere": "Laiton doré",
       "pierre": null,
       "couleurs": [
+        "bleu",
         "or"
       ],
       "occasions": [
         "soiree",
         "evenement"
       ],
-      "description": "Des ailes de feuilles ajourées, travaillées en filigrane, qui laissent filtrer la lumière. Le laiton, en finition dorée, dessine une silhouette légère et très graphique. Une pièce qui donne du mouvement à une coiffure relevée et se remarque sans bruit.",
+      "description": "Un anneau doré ouvert retient une plaque marbrée aux nuances de bleu profond, comme un reflet de mer. Le contraste entre la ligne dorée et le motif marbré donne du relief à la silhouette. Une pièce facile à porter, qui réveille une tenue simple, du bureau au dîner.",
       "personnalite": "Pour celle qui ose.",
       "dimensions": null,
       "poids": null,
@@ -1434,10 +1435,9 @@
       "refListing": "BO-L029",
       "aValider": [
         "prix",
-        "caractéristiques",
-        "description",
         "relecture"
-      ]
+      ],
+      "details": "Anneau doré, plaque marbrée bleue"
     },
     {
       "ref": "MG-026",
@@ -1472,6 +1472,11 @@
           "id": "ensemble",
           "label": "Vue d'ensemble",
           "src": "assets/img/ivoire/catherine/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/catherine/vue-1.webp"
         },
         {
           "id": "porte-1",
