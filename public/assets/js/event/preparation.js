@@ -31,12 +31,14 @@ function actions(r, { compact = false } = {}) {
   const retour = r.prepState === 'return_required';
   if (retour) {
     const enCaisse = r.payState === 'in_progress'; const paye = r.payState === 'paid';
-    const pourquoi = r.unpackAt ? `Délai de retrait passé : la cliente a été prévenue (10 minutes pour venir régler). Les pièces restent <b>réservées</b> tant que vous n’avez pas déballé le paquet.`
+    const pourquoi = r.state === 'expired' ? 'Le pass est expiré. Déballez le paquet et remettez les pièces en stock.'
+      : r.unpackAt ? 'Délai de retrait passé. La cliente dispose de 10 minutes supplémentaires pour venir régler.'
       : r.state === 'cancelled' ? 'La commande a été annulée.' : r.payState === 'refunded' ? 'La commande a été remboursée.' : 'La réservation est terminée.';
     return `<div class="st-bandeau rouge">${pourquoi}</div>
       ${enCaisse ? '<div class="st-bandeau or">Paiement en cours à la caisse : ne pas déballer.</div>' : ''}
-      <button type="button" class="st-btn danger plein" data-act="return" data-id="${r.id}" ${dis(r)} ${enCaisse || paye ? 'disabled' : ''}>Remettre en stock</button>
-      <small class="pr-aide">À toucher seulement une fois le paquet déballé et les pièces rangées : elles redeviennent alors disponibles.</small>`;
+      <button type="button" class="st-btn danger plein" data-act="return" data-id="${r.id}" ${dis(r)} ${enCaisse || paye || r.pickupGrace ? 'disabled' : ''}>Remettre en stock</button>
+      <small class="pr-aide">${r.pickupGrace ? 'Attendez la fin du délai supplémentaire avant de déballer.' : 'Déballez et rangez les pièces avant de confirmer leur remise en stock.'}</small>
+      ${r.unpackAt ? notifHtml(r) : ''}`;
   }
   if (r.prepState === 'pending') return `<button type="button" class="st-btn plein" data-act="claim" data-id="${r.id}" ${dis(r)}>Préparer la commande</button>`;
   if (r.prepState === 'preparing') {
@@ -45,8 +47,7 @@ function actions(r, { compact = false } = {}) {
       ${!compact && ME && (r.claimedBy === ME.id || ME.roles.includes('administration')) ? `<button type="button" class="st-btn contour petit" data-act="release" data-id="${r.id}" ${dis(r)}>Rendre la commande (un collègue la reprendra)</button>` : ''}`;
   }
   if (r.prepState === 'ready') {
-    return `${r.payState === 'unpaid' ? '<small class="pr-aide">La cliente a été prévenue automatiquement : « Bonne nouvelle ! Votre sélection MAGALAÏ est prête… »</small>' : ''}
-      ${notifHtml(r)}
+    return `${notifHtml(r)}
       ${r.handoverState === 'handed_over' || compact ? '' : `<button type="button" class="st-btn contour petit" data-act="unready" data-id="${r.id}">Annuler « prête »</button>`}`;
   }
   return '';
@@ -71,7 +72,7 @@ function ligne(r) {
   const noms = r.items.map((i) => `${esc(i.name)}${i.qty > 1 ? ` ×${i.qty}` : ''}`).join(', ');
   const bouton = r.prepState === 'pending' ? `<button type="button" class="st-btn plein" data-act="claim" data-id="${r.id}" ${dis(r)}>Préparer la commande</button>`
     : r.prepState === 'preparing' ? (pretBloque(r) ? `<button type="button" class="st-btn contour plein pr-a-ouvrir" data-ouvrir="${r.id}" title="${AIDE_CONSULTER}">Ouvrir la commande<small>puis « Commande prête »</small></button>` : `<button type="button" class="st-btn ok plein" data-act="ready" data-id="${r.id}" ${dis(r)}>Commande prête</button>`)
-    : r.prepState === 'return_required' ? `<button type="button" class="st-btn danger plein" data-act="return" data-id="${r.id}" ${dis(r)} ${['in_progress', 'paid'].includes(r.payState) ? 'disabled' : ''}>Remettre en stock</button>` : '';
+    : r.prepState === 'return_required' ? `<button type="button" class="st-btn danger plein" data-act="return" data-id="${r.id}" ${dis(r)} ${r.pickupGrace || ['in_progress', 'paid'].includes(r.payState) ? 'disabled' : ''}>Remettre en stock</button>` : '';
   const temps = r.prepState === 'return_required' && r.unpackAt && r.state === 'active' ? `<span class="pr-temps" data-expire-l="${r.expiresAt}">${mmss(r.expiresAt - serverNow())}</span>`
     : r.prepState === 'ready' && r.expiresAt && r.state === 'active' ? `<span class="pr-temps" data-expire-l="${r.expiresAt}">${mmss(r.expiresAt - serverNow())}</span>`
     : `<span class="pr-temps doux" data-depuis-l="${r.createdAt}">${mmss(serverNow() - r.createdAt)}</span>`;
@@ -116,7 +117,7 @@ async function act(kind, id) {
     if (NOTIF_ACTS.includes(kind)) info = await notifAction(kind, id);
     else if (kind === 'release') { await api('staff/release', { method: 'POST', body: { id }, staff: true }); ouvert = null; tab = 'a-preparer'; info = 'Commande rendue : elle attend à nouveau dans « À préparer ».'; }
     else if (kind === 'claim') { await api('staff/claim', { method: 'POST', body: { id }, staff: true }); ouvert = null; tab = 'en-preparation'; info = 'Commande passée « En préparation ».'; }
-    else if (kind === 'ready') { await api('staff/ready', { method: 'POST', body: { id }, staff: true }); ouvert = null; tab = 'prets'; info = 'Commande prête : la cliente est prévenue automatiquement.'; }
+    else if (kind === 'ready') { await api('staff/ready', { method: 'POST', body: { id }, staff: true }); ouvert = null; tab = 'prets'; info = 'Commande prête. Consultez le statut des notifications dans le détail.'; }
     else if (kind === 'unready') await api('staff/unready', { method: 'POST', body: { id }, staff: true });
     else if (kind === 'return') { await api('staff/return', { method: 'POST', body: { id }, staff: true }); ouvert = null; info = 'Remis en stock : les pièces sont de nouveau disponibles.'; }
   } catch (e) { if (handle401(e)) return; message = e.message; }

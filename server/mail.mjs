@@ -1,11 +1,13 @@
 // E-mails : modèles, file d'attente (table emails), envoi SMTP ou rangement dans outbox/
+import { randomUUID } from 'node:crypto';
 import net from 'node:net';
 import tls from 'node:tls';
 import os from 'node:os';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { config, SHOP } from './config.mjs';
-import { insertEmail, emailsToSend, markEmail, getEmail } from './db.mjs';
+import { notificationConfig } from './notification-config.mjs';
+import { insertEmail, emailsToSend, markEmail, getEmail, getDb } from './db.mjs';
 
 // ------------------------------------------------------------------ outils
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -189,6 +191,39 @@ export function smtpSend(cfg, msg, { timeout = 15000 } = {}) {
   });
 }
 
+async function resendSend(message) {
+  if (!notificationConfig.resendKey) throw new Error('Resend : clé API manquante');
+  const db = getDb();
+  db.prepare('UPDATE emails SET resend_key = ?, resend_started_at = ? WHERE id = ? AND resend_key IS NULL')
+    .run('magalai-email/' + randomUUID(), Date.now(), message.id);
+  const { resend_key: key, resend_started_at: started } = getEmail(message.id);
+  // Les nouvelles tentatives automatiques utilisent la même clé pendant la fenêtre de déduplication Resend.
+  if (Date.now() - started >= 23 * 3600000) {
+    throw new Error('Resend : délai de nouvelle tentative dépassé, vérifier la livraison avant de renvoyer');
+  }
+  const attachments = JSON.parse(message.pj || '[]').map((file) => ({
+    filename: file.name, content: file.b64,
+  }));
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + notificationConfig.resendKey,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': key,
+    },
+    body: JSON.stringify({
+      from: config.mailFrom, to: [message.destinataire], subject: message.sujet,
+      text: message.texte, ...(message.html && { html: message.html }),
+      ...(attachments.length && { attachments }),
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error(`Resend : envoi refusé (HTTP ${response.status})`);
+  const { id } = await response.json();
+  if (typeof id !== 'string' || !id) throw new Error('Resend : identifiant d’envoi manquant');
+  db.prepare('UPDATE emails SET provider_id = ? WHERE id = ?').run(id, message.id);
+}
+
 let flushing = false;
 /** Envoie (ou range dans outbox/) tous les messages en attente. Retourne { envoyes, fichiers, erreurs } */
 export async function flush() {
@@ -198,7 +233,10 @@ export async function flush() {
   try {
     for (const m of emailsToSend()) {
       try {
-        if (config.mailMode === 'smtp' && config.smtp.host) {
+        if (config.mailMode === 'resend') {
+          await resendSend(m);
+          markEmail(m.id, 'envoye'); r.envoyes++;
+        } else if (config.mailMode === 'smtp' && config.smtp.host) {
           await smtpSend({ ...config.smtp, from: config.mailFrom }, m);
           markEmail(m.id, 'envoye'); r.envoyes++;
         } else {
@@ -226,6 +264,10 @@ export function send(msg) {
 export async function resend(id) {
   const m = getEmail(id);
   if (!m) throw new Error('Message introuvable');
+  // Pour un échec, réutiliser la clé tant que la réponse précédente peut être incertaine.
+  if (m.statut === 'envoye' || (m.resend_started_at && Date.now() - m.resend_started_at >= 23 * 3600000)) {
+    getDb().prepare('UPDATE emails SET resend_key = NULL, resend_started_at = NULL, provider_id = NULL WHERE id = ?').run(id);
+  }
   markEmail(id, 'en_attente');
   return flush();
 }

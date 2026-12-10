@@ -64,7 +64,7 @@ function commandes() {
 function notifLigne(o) {
   const n = o.notifications || {}; const out = [];
   if (n.email) out.push(`E-mail ${n.email.status === 'sent' ? (n.email.error ? 'simulé (non reçu)' : 'envoyé') : n.email.status === 'failed' ? 'en échec' : n.email.status === 'queued' ? 'en file' : esc(n.email.status)}`);
-  if (o.notifyPref === 'whatsapp') out.push(`WhatsApp ${!n.whatsapp ? 'à venir' : { queued: 'à envoyer', opened: 'ouvert, envoi à confirmer', sent: 'envoyé', failed: 'impossible', skipped: 'annulé' }[n.whatsapp.status] || esc(n.whatsapp.status)}`);
+  if (o.notifyPref === 'whatsapp') out.push(`WhatsApp ${!n.whatsapp ? 'à venir' : { queued: n.whatsapp.automatic ? 'en cours d’envoi' : 'à envoyer', opened: 'ouvert, envoi à confirmer', sent: n.whatsapp.deliveredAt ? 'livré' : n.whatsapp.by === 'WhatsApp Cloud' ? 'accepté par WhatsApp' : 'envoyé', failed: 'impossible', skipped: 'annulé' }[n.whatsapp.status] || esc(n.whatsapp.status)}`);
   return out.join(' · ');
 }
 function commande(o) {
