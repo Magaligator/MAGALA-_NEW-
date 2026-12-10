@@ -82,3 +82,9 @@ html.am .section p, html.am .chapo, html.am .page-tete p { color: #5B4E51; }
 .teintes-fiche .teintes { gap: .7rem; margin-top: .6rem; }
 /* une couleur sans photo portée : pas de photo d'une autre couleur au survol */
 .carte-visuel img.b[hidden] { display: none !important; }
+.ligne-panier .ligne-couleur { display: block; margin-top: .15rem; } .ligne-panier .ligne-couleur b { color: var(--bordeaux); font-weight: 600; }
+/* 10/12/2026 : dans une rangée de cartes, les boutons « Ajouter au panier » sont tous à la même hauteur
+   (le bas de carte prend la place libre, quelle que soit la longueur du prénom ou la présence des pastilles de couleur) */
+.carte > .carte-bas { flex: 1 1 auto; align-content: start; }
+.carte > .carte-ajout { margin-top: auto; }
+.carte > a.carte-ajout { flex: 0 0 auto; }

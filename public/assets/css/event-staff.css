@@ -283,3 +283,16 @@ body.st { overflow-y: auto; background: #F3EFE8; color: var(--encre); font-size:
 .pr-defile-aide { margin: -.3rem 0 0; font-size: .8rem; color: var(--gris); }
 /* 10/12/2026 : « Commande prête » en gris tant que la commande n'a pas été ouverte (un clic l'ouvre) */
 .st-btn.gris { background: #B9B4AE; border-color: #B9B4AE; color: #fff; } .st-btn.gris:hover { background: #A29C95; border-color: #A29C95; }
+
+/* couleur choisie (10/12/2026) : pastilles sur les cartes, couleur bien visible sur chaque ligne */
+.teintes { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .5rem; }
+.teinte { width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--t); border: 1px solid rgba(40, 20, 20, .25); cursor: pointer; transition: box-shadow .2s; }
+.teinte.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bordeaux, #6b1f2a); }
+.teinte:focus-visible { outline: 2px solid var(--bordeaux, #6b1f2a); outline-offset: 4px; }
+.ev-couleur, .st-couleur, .vt-couleur { display: block; font-size: .8rem; margin-top: .25rem; color: inherit; }
+.ev-couleur b, .st-couleur b, .vt-couleur b { color: var(--bordeaux, #6b1f2a); }
+/* 10/12/2026 : catalogue des vendeuses — « Ajouter au panier » à la même hauteur sur toute la rangée */
+.vt-produit { display: flex; flex-direction: column; gap: .25rem; }
+.vt-produit > .st-btn { margin-top: auto; }
+.vt-produit > .teintes { margin-top: .2rem; }
+.vt-produit > .vt-couleur { margin-top: 0; margin-bottom: .3rem; }

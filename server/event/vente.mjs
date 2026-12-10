@@ -34,7 +34,7 @@ export function clientView(id) {
     const s = sessionOf(d, id); const ev = D.eventRow(d, s.event_id);
     const cart = G.getCart(s);
     const rs = d.prepare('SELECT * FROM reservations WHERE session_id = ? ORDER BY id DESC').all(s.id);
-    const items = new Map(); for (const r of rs) items.set(r.id, d.prepare('SELECT sku, name, collection, unit_cents AS unitCents, qty, image FROM reservation_items WHERE reservation_id = ? ORDER BY id').all(r.id));
+    const items = new Map(); for (const r of rs) items.set(r.id, d.prepare('SELECT sku, name, collection, unit_cents AS unitCents, qty, image, couleur FROM reservation_items WHERE reservation_id = ? ORDER BY id').all(r.id));
     return { client: { id: s.id, ref: s.ref, firstName: s.first_name, lastName: s.last_name, email: s.email, sellerId: s.seller_id ?? null, sellerName: s.seller_name || null, createdBy: s.created_by || 'guest', identifiedAt: s.identified_at, lastActivityAt: s.last_activity_at },
       cart, orders: rs.map((r) => D.staffView(r, items.get(r.id), ev, t)), qrText: s.ref ? G.clientQrText(s.ref) : null, serverNow: t };
   });
@@ -74,11 +74,11 @@ export function byCode(code) {
 }
 
 /** Panier partagé : quantité absolue d'une création. Ajout direct par la vendeuse (journalisé). */
-export function setCartItem({ id, sku, qty, consent }, u) {
+export function setCartItem({ id, sku, qty, consent, couleur }, u) {
   const d = getDb(); const s = sessionOf(d, id);
   // 10/12/2026 : plus de case « accord de la cliente » — la vendeuse ajoute directement (chaque ajout reste journalisé)
-  G.setItem(s, sku, qty);
-  tx((dd) => { associer(dd, dd.prepare('SELECT * FROM event_sessions WHERE id = ?').get(s.id), u); D.audit(dd, asStaff(u), 'vente.cart', 'session', s.id, { ref: s.ref, sku: String(sku), qty: Number(qty), consent: consent === true }, s.event_id); });
+  G.setItem(s, sku, qty, couleur || '');
+  tx((dd) => { associer(dd, dd.prepare('SELECT * FROM event_sessions WHERE id = ?').get(s.id), u); D.audit(dd, asStaff(u), 'vente.cart', 'session', s.id, { ref: s.ref, sku: String(sku), couleur: couleur ? String(couleur).slice(0, 40) : undefined, qty: Number(qty), consent: consent === true }, s.event_id); });
   return clientView(s.id);
 }
 
@@ -98,6 +98,6 @@ export function mine(u) {
   return tx((d) => {
     const t = D.nowMs(); D.expireInTx(d, t); const ev = D.currentEvent(d); if (!ev) return [];
     return d.prepare('SELECT * FROM reservations WHERE event_id = ? AND seller_id = ? ORDER BY id DESC LIMIT 100').all(ev.id, u.id)
-      .map((r) => D.staffView(r, d.prepare('SELECT sku, name, collection, unit_cents AS unitCents, qty, image FROM reservation_items WHERE reservation_id = ? ORDER BY id').all(r.id), ev, t));
+      .map((r) => D.staffView(r, d.prepare('SELECT sku, name, collection, unit_cents AS unitCents, qty, image, couleur FROM reservation_items WHERE reservation_id = ? ORDER BY id').all(r.id), ev, t));
   });
 }

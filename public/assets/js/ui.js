@@ -49,27 +49,8 @@ export function altPhoto(p, label) {
 
 // ---- teintes (10/12/2026) : pièces en plusieurs couleurs, déduites des libellés des photos (« Blanc », « Portée — noire », « Finition dorée »…)
 //  Pastilles de couleur sur les cartes et la fiche : un clic montre la boucle d'oreilles de cette couleur.
-const TEINTES = [
-  ['or-rose', 'Or rose', '#E2AD96', /or rose/],
-  ['argent', 'Argent', '#C9CCD3', /argent/],
-  ['or', 'Doré', '#D2AE4F', /\bdor[ée]|^or\b/],
-  ['blanc', 'Blanc', '#F7F3EA', /\bblanc|\bblanche/],
-  ['noir', 'Noir', '#1E1B1B', /\bnoire?\b/],
-  ['bleu', 'Bleu', '#3E6DB5', /\bbleue?\b/],
-  ['rouge', 'Rouge', '#A3202E', /\brouge/],
-  ['vert', 'Vert', '#2E6A4F', /\bverte?\b/],
-  ['multi', 'Multicolore', 'conic-gradient(#d9534f, #f0ad4e, #5cb85c, #5bc0de, #7a5cc0, #d9534f)', /multicolore/],
-];
-export function teintes(p) {
-  const groupes = new Map();
-  (p.images || []).forEach((im) => {
-    const l = String(im.label || '').toLowerCase(); const t = TEINTES.find((x) => x[3].test(l)); if (!t) return;
-    let g = groupes.get(t[0]); if (!g) { g = { cle: t[0], nom: t[1], fond: t[2], vues: [], porte: null }; groupes.set(t[0], g); }
-    if (/^porte/.test(im.id || '')) g.porte ||= im; else g.vues.push(im);
-  });
-  const L = [...groupes.values()].filter((g) => g.vues.length || g.porte);
-  return L.length > 1 ? L : [];
-}
+export { teintes, couleurDe } from './teintes.js';
+import { teintes } from './teintes.js';
 const pastilles = (T, attrs) => `<div class="teintes" role="group" aria-label="Couleurs disponibles">${T.map((t, k) => `<button type="button" class="teinte${k === 0 ? ' on' : ''}" ${attrs(t, k)} style="--t:${t.fond}" aria-label="Couleur : ${esc(t.nom)}" aria-pressed="${k === 0}" title="${esc(t.nom)}"></button>`).join('')}</div>`;
 export const pastillesFiche = (T) => pastilles(T, (t, k) => `data-teinte-f="${k}"`);
 if (typeof document !== 'undefined') document.addEventListener('click', (e) => {

@@ -268,3 +268,14 @@ button.ev-lien-nav { background: none; border: 0; font: inherit; color: inherit;
   .ev-resa:not(.compact) .ev-resa-txt { padding-top: .2rem; }
 }
 .ev-choix[aria-invalid="true"] { outline: 1px solid #A3121F; outline-offset: 6px; }
+
+/* couleur choisie (10/12/2026) : pastilles sur les cartes, couleur bien visible sur chaque ligne */
+.teintes { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .5rem; }
+.teinte { width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--t); border: 1px solid rgba(40, 20, 20, .25); cursor: pointer; transition: box-shadow .2s; }
+.teinte.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bordeaux, #6b1f2a); }
+.teinte:focus-visible { outline: 2px solid var(--bordeaux, #6b1f2a); outline-offset: 4px; }
+.ev-couleur, .st-couleur, .vt-couleur { display: block; font-size: .8rem; margin-top: .25rem; color: inherit; }
+.ev-couleur b, .st-couleur b, .vt-couleur b { color: var(--bordeaux, #6b1f2a); }
+/* 10/12/2026 : sur une même rangée, « Ajouter à ma sélection » et le compteur −/+ commencent à la même hauteur */
+.ev-carte > .ev-action { min-height: 7rem; align-content: start; }
+@media (max-width: 640px) { .ev-action > .ev-btn { padding-inline: .5rem; letter-spacing: .1em; } }

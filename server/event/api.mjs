@@ -58,7 +58,7 @@ function guard(req, roles, { write = false } = {}) {
   return u;
 }
 /** Ajoute le dessin Brown Sugar du prénom de chaque création (affichage du pass) — omis si la page le possède déjà (interrogations répétées) */
-const withSvg = (pass, svg = true) => (svg ? { ...pass, items: pass.items.map((i) => ({ ...i, nomSvg: nomSvg(i.name) })) } : pass);
+const withSvg = (pass, svg = true) => (svg ? { ...pass, items: pass.items.map((i) => ({ ...i, nomSvg: nomSvg(i.base || i.name) })) } : pass);
 const showProvisional = () => D.showProvisionalImages(D.currentEvent());
 /** Réponse JSON compressée (gzip) quand elle est volumineuse et que le client l'accepte : indispensable sur un Wi-Fi partagé */
 function jsonZ(req, res, status, body) {
@@ -129,7 +129,7 @@ export async function handleEventApi(req, res, url) {
     if ((gm = /^(PUT|DELETE) guest\/cart\/items\/([^/]{1,80})$/.exec(route))) {
       const s = guest(req, { write: true }); if (limited(req, 'cart', 240, 60_000, `s${s.id}`)) throw new EventError('rate_limited', 'Trop de requêtes.', { status: 429 });
       const sku = decodeURIComponent(gm[2]); const b = gm[1] === 'PUT' ? await readJson(req, 2_000) : { qty: 0 };
-      return json(res, 200, { cart: G.setItem(s, sku, b.qty) });
+      return json(res, 200, { cart: G.setItem(s, sku, b.qty, b.couleur || '') });
     }
     // catalogue et disponibilités : réservés aux invitées identifiées (aucune API privée avant la porte d'entrée)
     if (route === 'GET availability') { const s = guest(req); G.touch(s); return json(res, 200, D.availability()); }

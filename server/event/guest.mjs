@@ -7,6 +7,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { getDb } from '../db.mjs';
 import { config } from '../config.mjs';
 import * as D from './domain.mjs';
+import { couleurDe } from '../../public/assets/js/teintes.js';
 
 const { EventError, nowMs, tx, norm, NAME_RE, EMAIL_RE, cleanTxt } = D;
 export const COOKIE = 'mgguest';
@@ -99,7 +100,7 @@ export const guestPublic = (s) => ({ firstName: s.first_name, lastName: s.last_n
 const activeCart = (d, s) => d.prepare("SELECT * FROM event_carts WHERE session_id = ? AND status = 'active'").get(s.id);
 function cartView(d, s) {
   const c = activeCart(d, s); if (!c) return { items: [], version: 0, updatedAt: null };
-  return { items: d.prepare('SELECT sku, qty FROM event_cart_items WHERE cart_id = ? ORDER BY added_at, sku').all(c.id), version: c.version, updatedAt: c.updated_at };
+  return { items: d.prepare('SELECT sku, couleur, qty FROM event_cart_items WHERE cart_id = ? ORDER BY added_at, sku, couleur').all(c.id), version: c.version, updatedAt: c.updated_at };
 }
 export const getCart = (s) => cartView(getDb(), s);
 
@@ -124,18 +125,21 @@ const bump = (d, s, c, t) => { d.prepare('UPDATE event_carts SET version = versi
 const qtyOf = (v) => { const q = Math.floor(Number(v)); if (!Number.isFinite(q) || q < 0 || q > MAX_QTY) throw new EventError('invalid_quantity', `Quantité : de 0 à ${MAX_QTY} paires par création`, { status: 422 }); return q; };
 
 /** Quantité ABSOLUE d'une création (0 = retirer). On ne peut pas dépasser la disponibilité du moment ; on peut toujours réduire. */
-export function setItem(s, sku, qty) {
+/** Couleur choisie (10/12/2026) : seulement une couleur de la pièce (« Bleu »), sinon '' */
+export const couleurOf = (d, sku, couleur) => { if (!couleur) return ''; const p = d.prepare('SELECT images FROM produits WHERE ref = ?').get(String(sku)); return p ? couleurDe(p, couleur) : ''; };
+export function setItem(s, sku, qty, couleur = '') {
   const q = qtyOf(qty);
   return tx((d) => {
     const t = nowMs(); const ev = writable(d, s); D.expireInTx(d, t);
-    const c = ensureCart(d, s, t);
-    const cur = d.prepare('SELECT qty FROM event_cart_items WHERE cart_id = ? AND sku = ?').get(c.id, String(sku));
-    if (q === 0) { if (cur) { d.prepare('DELETE FROM event_cart_items WHERE cart_id = ? AND sku = ?').run(c.id, String(sku)); bump(d, s, c, t); } return cartView(d, s); }
+    const c = ensureCart(d, s, t); const k = couleurOf(d, sku, couleur);
+    const cur = d.prepare('SELECT qty FROM event_cart_items WHERE cart_id = ? AND sku = ? AND couleur = ?').get(c.id, String(sku), k);
+    if (q === 0) { if (cur) { d.prepare('DELETE FROM event_cart_items WHERE cart_id = ? AND sku = ? AND couleur = ?').run(c.id, String(sku), k); bump(d, s, c, t); } return cartView(d, s); }
     const a = inCatalogue(d, ev, sku);
-    if (q > (cur?.qty || 0) && q > a.available) throw new EventError('unavailable', 'Toutes les paires disponibles sont déjà dans votre sélection', { status: 409, details: { sku: String(sku), available: a.available } });
+    const autres = d.prepare('SELECT COALESCE(SUM(qty), 0) AS n FROM event_cart_items WHERE cart_id = ? AND sku = ? AND couleur != ?').get(c.id, String(sku), k).n;   // les autres couleurs de la même création
+    if (q > (cur?.qty || 0) && q + autres > a.available) throw new EventError('unavailable', 'Toutes les paires disponibles sont déjà dans votre sélection', { status: 409, details: { sku: String(sku), available: a.available } });
     if (!cur && d.prepare('SELECT COUNT(*) AS n FROM event_cart_items WHERE cart_id = ?').get(c.id).n >= MAX_LINES) throw new EventError('cart_full', `Au plus ${MAX_LINES} créations différentes par sélection`, { status: 422 });
-    if (cur) d.prepare('UPDATE event_cart_items SET qty = ?, updated_at = ? WHERE cart_id = ? AND sku = ?').run(q, t, c.id, String(sku));
-    else d.prepare('INSERT INTO event_cart_items (cart_id, sku, qty, added_at, updated_at) VALUES (?,?,?,?,?)').run(c.id, String(sku), q, t, t);
+    if (cur) d.prepare('UPDATE event_cart_items SET qty = ?, updated_at = ? WHERE cart_id = ? AND sku = ? AND couleur = ?').run(q, t, c.id, String(sku), k);
+    else d.prepare('INSERT INTO event_cart_items (cart_id, sku, couleur, qty, added_at, updated_at) VALUES (?,?,?,?,?,?)').run(c.id, String(sku), k, q, t, t);
     if (!cur || cur.qty !== q) bump(d, s, c, t);
     return cartView(d, s);
   });
@@ -146,13 +150,15 @@ export function replaceCart(s, items) {
   return tx((d) => {
     const t = nowMs(); const ev = writable(d, s); D.expireInTx(d, t);
     const c = ensureCart(d, s, t); const merged = new Map(); const skipped = [];
-    for (const it of list.slice(0, 50)) { const q = qtyOf(it?.qty); if (!it?.sku || !q) continue; merged.set(String(it.sku), Math.min(MAX_QTY, (merged.get(String(it.sku)) || 0) + q)); }
+    for (const it of list.slice(0, 50)) { const q = qtyOf(it?.qty); if (!it?.sku || !q) continue; const key = JSON.stringify([String(it.sku), couleurOf(d, it.sku, it.couleur)]); merged.set(key, Math.min(MAX_QTY, (merged.get(key) || 0) + q)); }
     if (merged.size > MAX_LINES) throw new EventError('cart_full', `Au plus ${MAX_LINES} créations différentes par sélection`, { status: 422 });
     d.prepare('DELETE FROM event_cart_items WHERE cart_id = ?').run(c.id);
-    for (const [sku, q] of merged) {
-      let a; try { a = inCatalogue(d, ev, sku); } catch { skipped.push({ sku, available: 0 }); continue; }
-      const keep = Math.min(q, a.available); if (keep < q) skipped.push({ sku, available: a.available });
-      if (keep > 0) d.prepare('INSERT INTO event_cart_items (cart_id, sku, qty, added_at, updated_at) VALUES (?,?,?,?,?)').run(c.id, sku, keep, t, t);
+    const pris = new Map();   // déjà gardé pour cette création (toutes couleurs)
+    for (const [key, q] of merged) {
+      const [sku, couleur] = JSON.parse(key);
+      let a; try { a = inCatalogue(d, ev, sku); } catch { skipped.push({ sku, couleur, available: 0 }); continue; }
+      const deja = pris.get(sku) || 0; const keep = Math.max(0, Math.min(q, a.available - deja)); if (keep < q) skipped.push({ sku, couleur, available: Math.max(0, a.available - deja) });
+      if (keep > 0) { d.prepare('INSERT INTO event_cart_items (cart_id, sku, couleur, qty, added_at, updated_at) VALUES (?,?,?,?,?,?)').run(c.id, sku, couleur, keep, t, t); pris.set(sku, deja + keep); }
     }
     bump(d, s, c, t);
     return { ...cartView(d, s), skipped };

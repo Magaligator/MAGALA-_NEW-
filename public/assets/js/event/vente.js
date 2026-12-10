@@ -58,6 +58,11 @@ function nouvelleHtml() {
 }
 
 const prodBySku = () => new Map(CAT.products.map((p) => [p.sku, p]));
+// couleur choisie dans le catalogue (10/12/2026) : c'est elle qui part dans le panier, puis en préparation et à la caisse
+const choixV = new Map();
+const teinteV = (p) => (p.teintes || [])[choixV.get(p.sku) || 0] || null;
+const imgCouleur = (p, nom) => (nom && p.teintes?.find((t) => t.nom === nom)?.image) || p.image;
+const qteSku = (sku) => (C?.cart.items || []).filter((i) => i.sku === sku).reduce((n, i) => n + i.qty, 0);
 function ficheHtml() {
   const c = C.client; const P = prodBySku(); const lignes = C.cart.items.map((i) => ({ ...i, p: P.get(i.sku) })).filter((l) => l.p);
   const total = lignes.reduce((s, l) => s + l.qty * l.p.priceCents, 0);
@@ -71,8 +76,8 @@ function ficheHtml() {
       <img class="st-qr" src="/event/api/vente/client-qr.svg?id=${c.id}" width="96" height="96" alt="QR de la cliente ${esc(c.ref || '')}"></div>
     ${actives.length ? `<div class="vt-cmds"><h4>Commandes en cours</h4>${actives.map(ligneCommande).join('')}</div>` : ''}
     <section class="vt-panier" id="vt-panier" aria-label="Panier de la cliente"><h4>Panier de ${esc(c.firstName)} (${lignes.reduce((n, l) => n + l.qty, 0)})</h4>
-      ${lignes.length ? `<ul class="vt-lignes">${lignes.map((l) => `<li><span class="vt-vig">${l.p.image ? `<img src="${asset(l.p.image)}" alt="" loading="lazy">` : ''}</span><span><b>${esc(l.p.nom)}${l.p.finition ? ` (${esc(l.p.finition)})` : ''}</b><small>${esc(l.sku)} · ${chf(l.p.priceCents)} · ${l.p.available} dispo.</small></span>
-        <span class="vt-pas"><button type="button" data-qte="${esc(l.sku)}" data-v="${l.qty - 1}" aria-label="Retirer une paire">−</button><output>${l.qty}</output><button type="button" data-qte="${esc(l.sku)}" data-v="${l.qty + 1}" aria-label="Ajouter une paire" ${l.qty >= Math.min(10, l.qty + l.p.available) ? 'disabled' : ''}>+</button></span></li>`).join('')}</ul>
+      ${lignes.length ? `<ul class="vt-lignes">${lignes.map((l) => { const im = imgCouleur(l.p, l.couleur); const k = esc(l.couleur || ''); return `<li><span class="vt-vig">${im ? `<img src="${asset(im)}" alt="" loading="lazy">` : ''}</span><span><b>${esc(l.p.nom)}${l.p.finition ? ` (${esc(l.p.finition)})` : ''}</b>${l.couleur ? `<span class="vt-couleur">Couleur : <b>${esc(l.couleur)}</b></span>` : ''}<small>${esc(l.sku)} · ${chf(l.p.priceCents)} · ${l.p.available} dispo.</small></span>
+        <span class="vt-pas"><button type="button" data-qte="${esc(l.sku)}" data-couleur="${k}" data-v="${l.qty - 1}" aria-label="Retirer une paire">−</button><output>${l.qty}</output><button type="button" data-qte="${esc(l.sku)}" data-couleur="${k}" data-v="${l.qty + 1}" aria-label="Ajouter une paire" ${qteSku(l.sku) >= l.p.available || l.qty >= 10 ? 'disabled' : ''}>+</button></span></li>`; }).join('')}</ul>
         <div class="st-total"><span>Total</span><b>${chf(total)}</b></div>` : '<p class="st-vide" style="padding:.7rem">Panier vide. Ajoutez des pièces depuis le catalogue ci-dessous.</p>'}
     </section>
     ${lignes.length ? validerHtml() : ''}
@@ -84,13 +89,15 @@ function ficheHtml() {
     ${lignes.length ? `<div class="vt-barre-panier" role="region" aria-label="Panier en cours"><span><b>${lignes.reduce((n, l) => n + l.qty, 0)} pièce(s)</b> · ${chf(total)}<small>Continuez d’ajouter, puis validez</small></span><button type="button" class="st-btn ok" data-act="aller-valider">Valider la commande</button></div>` : ''}`;
 }
 function grilleHtml() {
-  const n = norm(filtre); const inCart = new Map((C?.cart.items || []).map((i) => [i.sku, i.qty]));
+  const n = norm(filtre);
   const list = CAT.products.filter((p) => (!collection || p.collection === collection) && (!n || norm(p.nom).includes(n) || norm(p.sku).includes(n)));
   if (!list.length) return '<p class="st-vide">Aucune création ne correspond.</p>';
-  return list.map((p) => { const q = inCart.get(p.sku) || 0; const off = p.available <= q;
-    return `<div class="vt-produit${p.available <= 0 ? ' epuise' : ''}"><span class="vt-photo">${p.image ? `<img src="${asset(p.image)}" alt="" loading="lazy" decoding="async">` : '<span>Photo à venir</span>'}</span>
-      <b>${esc(p.nom)}${p.finition ? ` <small>(${esc(p.finition)})</small>` : ''}</b><small>${chf(p.priceCents)} · ${p.available <= 0 ? 'indisponible' : p.available === 1 ? 'dernière paire' : `${p.available} disponibles`}${q ? ` · ${q} dans la sélection` : ''}</small>
-      <button type="button" class="st-btn petit${q ? ' contour' : ''}" data-ajouter="${esc(p.sku)}" ${off ? 'disabled' : ''}>${q ? 'Une paire de plus' : 'Ajouter au panier'}</button></div>`; }).join('');
+  return list.map((p) => { const q = qteSku(p.sku); const off = p.available <= q; const t = teinteV(p); const im = t?.image || p.image;
+    const qc = t ? (C?.cart.items || []).find((i) => i.sku === p.sku && (i.couleur || '') === t.nom)?.qty || 0 : q;
+    const dots = (p.teintes || []).length > 1 ? `<div class="teintes" role="group" aria-label="Couleurs disponibles">${p.teintes.map((x, k) => `<button type="button" class="teinte${x === t ? ' on' : ''}" data-teinte-v="${esc(p.sku)}" data-k="${k}" style="--t:${x.fond}" aria-label="Couleur : ${esc(x.nom)}" aria-pressed="${x === t}" title="${esc(x.nom)}"></button>`).join('')}</div><span class="vt-couleur">Couleur : <b>${esc(t.nom)}</b></span>` : '';
+    return `<div class="vt-produit${p.available <= 0 ? ' epuise' : ''}" data-sku="${esc(p.sku)}"><span class="vt-photo">${im ? `<img src="${asset(im)}" alt="" loading="lazy" decoding="async">` : '<span>Photo à venir</span>'}</span>
+      <b>${esc(p.nom)}${p.finition ? ` <small>(${esc(p.finition)})</small>` : ''}</b><small>${chf(p.priceCents)} · ${p.available <= 0 ? 'indisponible' : p.available === 1 ? 'dernière paire' : `${p.available} disponibles`}${q ? ` · ${q} dans la sélection` : ''}</small>${dots}
+      <button type="button" class="st-btn petit${qc ? ' contour' : ''}" data-ajouter="${esc(p.sku)}" data-couleur="${esc(t?.nom || '')}" ${off ? 'disabled' : ''}>${qc ? 'Une paire de plus' : 'Ajouter au panier'}</button></div>`; }).join('');
 }
 function validerHtml() {
   return `<form id="form-valider" class="vt-valider" novalidate><h4>Valider et transmettre à la préparation</h4>
@@ -132,9 +139,9 @@ async function run(fn, ok = '') {
   if (working) return null; working = true; message = ''; succes = ''; render();
   try { const r = await fn(); succes = ok; return r; } catch (e) { if (handle401(e)) return null; message = e instanceof ApiError && e.code === 'network' ? 'Réseau indisponible : vérifiez l’état avant de recommencer.' : e.message; await recharger(); return null; } finally { working = false; render(); }
 }
-async function setQte(sku, qty, ajout = false) {
-  const r = await run(() => api('vente/cart', { method: 'PUT', staff: true, body: { id: C.client.id, sku, qty } }));
-  if (r) { C = r; await dispo(); if (ajout) { const p = CAT.products.find((x) => x.sku === sku); succes = `${p?.nom || sku} ajoutée au panier de ${C.client.firstName}. Ajoutez d’autres pièces ou validez la commande.`; } render(); }
+async function setQte(sku, qty, ajout = false, couleur = '') {
+  const r = await run(() => api('vente/cart', { method: 'PUT', staff: true, body: { id: C.client.id, sku, qty, couleur } }));
+  if (r) { C = r; await dispo(); if (ajout) { const p = CAT.products.find((x) => x.sku === sku); succes = `${p?.nom || sku}${couleur ? ` (${couleur.toLowerCase()})` : ''} ajoutée au panier de ${C.client.firstName}. Ajoutez d’autres pièces ou validez la commande.`; } render(); }
 }
 async function onCode(text) {
   scanner.stop(); scanOn = false; message = ''; scanMsg = '';
@@ -149,8 +156,9 @@ root.addEventListener('click', async (e) => {
   if (b.dataset.vu) { alertes = alertes.filter((a) => String(a.id) !== b.dataset.vu); render(); return; }
   if (b.dataset.client) return ouvrir(Number(b.dataset.client));
   if (b.dataset.clientCmd) { try { const r = await api(`vente/clients?q=${encodeURIComponent(b.dataset.clientCmd)}`); if (r.results[0]) return ouvrir(r.results[0].id); } catch (err) { if (handle401(err)) return; message = err.message; render(); } return; }
-  if (b.dataset.qte) return setQte(b.dataset.qte, Number(b.dataset.v));
-  if (b.dataset.ajouter) { const cur = C.cart.items.find((i) => i.sku === b.dataset.ajouter)?.qty || 0; return setQte(b.dataset.ajouter, cur + 1, true); }
+  if (b.dataset.teinteV) { choixV.set(b.dataset.teinteV, Number(b.dataset.k) || 0); const g = $('#vt-grille'); if (g) { g.innerHTML = grilleHtml(); g.querySelector(`[data-teinte-v="${CSS.escape(b.dataset.teinteV)}"][data-k="${b.dataset.k}"]`)?.focus({ preventScroll: true }); } return; }
+  if (b.dataset.qte) return setQte(b.dataset.qte, Number(b.dataset.v), false, b.dataset.couleur || '');
+  if (b.dataset.ajouter) { const couleur = b.dataset.couleur || ''; const cur = C.cart.items.find((i) => i.sku === b.dataset.ajouter && (i.couleur || '') === couleur)?.qty || 0; return setQte(b.dataset.ajouter, cur + 1, true, couleur); }
   const a = b.dataset.act;
   if (a === 'scan') { scanOn = true; scanMsg = ''; message = ''; render(); }
   else if (a === 'stopscan') { scanner.stop(); scanOn = false; render(); }

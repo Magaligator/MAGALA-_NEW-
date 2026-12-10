@@ -8,6 +8,7 @@ import { EventEmitter } from 'node:events';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { getDb } from '../db.mjs';
 import { config } from '../config.mjs';
+import { teintes, couleurDe } from '../../public/assets/js/teintes.js';
 
 export const bus = new EventEmitter(); bus.setMaxListeners(200);
 let clock = () => Date.now();
@@ -152,6 +153,10 @@ export function finitionDistincte(d, p) {
 }
 /** Nom d'une pièce sur les commandes, l'écran de préparation, la caisse et la facture : « Daniela (dorée) » */
 export const nomComplet = (d, p) => { const f = finitionDistincte(d, p); return f ? `${p.nom} (${f})` : p.nom; };
+/** Photo d'une couleur (version 480 px des photos studio) — null si la pièce n'a qu'une couleur */
+const imgCouleur = (p, nom) => { if (!nom) return null; try { const t = teintes(p).find((x) => x.nom === nom); const im = t && (t.vues[0] || t.porte); return im ? im.src.replace(/(\/img\/ivoire\/.+)\.webp$/, '$1-480.webp') : null; } catch { return null; } };
+/** Couleurs proposées à la soirée : { nom, fond, image } (rien si la pièce n'a qu'une couleur) */
+const teintesSoiree = (p, hide) => { try { return teintes(p).map((t) => ({ nom: t.nom, fond: t.fond, image: hide ? null : imgCouleur(p, t.nom) })); } catch { return []; } };
 const imgOf = (p) => { try { const im = JSON.parse(p.images || '[]')[0]; return im ? im.src.replace('ensemble.webp', 'mini.webp') : null; } catch { return null; } };
 const cents = (prix) => Math.round(Number(prix) * 100);
 
@@ -260,7 +265,7 @@ export function eventCatalogue(showProvisional) {
     const a = av.get(p.ref); if (!a || a.allocated === 0) continue;
     const hide = p.provisoire && !showProvisional;
     products.push({ sku: p.ref, slug: p.slug, nom: p.nom, finition: finitionDistincte(d, p), collection: p.collection, type: p.type, priceCents: cents(p.prix), matiere: p.matiere, pierre: p.pierre, description: p.description,
-      image: hide ? null : imgOf(p), available: a.available });
+      image: hide ? null : imgOf(p), teintes: teintesSoiree(p, hide), available: a.available });
   }
   return { products, event: publicEvent(ev), rev: revOf(ev, products.map((p) => [p.sku, p.priceCents, p.image ? 1 : 0])) };
 }
@@ -357,16 +362,17 @@ export function createReservation(input) {
       cart = d.prepare("SELECT * FROM event_carts WHERE session_id = ? AND status = 'active'").get(s.id);
       if (!cart) throw new EventError('empty_selection', 'Sélection vide', { status: 422 });
       if (input.cartVersion != null && Number(input.cartVersion) !== cart.version) throw new EventError('cart_changed', 'Votre sélection a changé : vérifiez-la avant de confirmer', { status: 409 });
-      source = d.prepare('SELECT sku, qty FROM event_cart_items WHERE cart_id = ? ORDER BY added_at, sku').all(cart.id);
+      source = d.prepare('SELECT sku, couleur, qty FROM event_cart_items WHERE cart_id = ? ORDER BY added_at, sku, couleur').all(cart.id);
     }
-    const merged = new Map();
+    const merged = new Map(); const parCouleur = new Map();   // disponibilité vérifiée par création ; une ligne par couleur choisie (10/12/2026)
     for (const it of Array.isArray(source) ? source : []) {
       const q = Math.floor(Number(it.qty)); if (!it.sku || !(q >= 1)) continue;
       if (q > 10) throw new EventError('invalid_quantity', 'Quantité maximale : 10 paires par création', { status: 422 });   // jamais de troncature silencieuse
       merged.set(it.sku, (merged.get(it.sku) || 0) + q);
+      const k = String(it.couleur || '').slice(0, 40); const m = parCouleur.get(it.sku) || new Map(); m.set(k, (m.get(k) || 0) + q); parCouleur.set(it.sku, m);
     }
     if (!merged.size || merged.size > 20) throw new EventError('empty_selection', 'Sélection vide', { status: 422 });
-    const fingerprint = sha(JSON.stringify([s ? `s${s.id}` : '', norm(firstName), norm(lastName), email, phone.replace(/\D/g, ''), timing, method, notifyPref, whatsapp, [...merged.entries()].sort()]));
+    const fingerprint = sha(JSON.stringify([s ? `s${s.id}` : '', norm(firstName), norm(lastName), email, phone.replace(/\D/g, ''), timing, method, notifyPref, whatsapp, [...merged.entries()].sort(), [...parCouleur.entries()].map(([k, m]) => [k, [...m.entries()].sort()]).sort()]));
     if (!s) {
       const same = d.prepare('SELECT * FROM reservations WHERE idem_key = ?').get(input.idemKey);
       if (same) {
@@ -379,7 +385,8 @@ export function createReservation(input) {
       const p = productBySku(d, sku); const a = av.get(sku);
       if (!p || !p.actif || !a) { unavailable.push({ sku, name: p?.nom || sku, requested: qty, available: 0 }); continue; }
       if (a.available < qty) { unavailable.push({ sku, name: p.nom, requested: qty, available: a.available }); continue; }
-      lines.push({ sku, name: p.nomComplet, collection: p.collection, unit: cents(p.prix), qty, image: p.provisoire && !showProvisionalImages(ev) ? null : imgOf(p) });
+      const parC = new Map(); for (const [c, q] of parCouleur.get(sku) || [['', qty]]) { const k = couleurDe(p, c); parC.set(k, (parC.get(k) || 0) + q); }
+      for (const [c, q] of parC) lines.push({ sku, couleur: c || null, name: c ? `${p.nomComplet} — ${c}` : p.nomComplet, collection: p.collection, unit: cents(p.prix), qty: q, image: p.provisoire && !showProvisionalImages(ev) ? null : imgCouleur(p, c) || imgOf(p) });
     }
     if (unavailable.length) throw new EventError('unavailable', 'La disponibilité de certaines créations a changé', { status: 409, details: { unavailable } });   // aucune réservation partielle
     const total = lines.reduce((s, l) => s + l.unit * l.qty, 0);
@@ -390,7 +397,7 @@ export function createReservation(input) {
     const res = d.prepare(`INSERT INTO reservations (event_id, seq, ref, first_name, first_name_norm, timing, payment_method_planned, help_requested, total_cents, created_at, expires_at, token_hash, token_salt, idem_key, idem_fingerprint)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ev.id, seq, ref, firstName, norm(firstName), timing, method, timing === 'help' ? 1 : 0, total, t, noDeadline(ev, t), tokenHash(token), salt, input.idemKey, fingerprint);
     const id = Number(res.lastInsertRowid);
-    for (const l of lines) d.prepare('INSERT INTO reservation_items (reservation_id, sku, name, collection, unit_cents, qty, image) VALUES (?,?,?,?,?,?,?)').run(id, l.sku, l.name, l.collection, l.unit, l.qty, l.image);
+    for (const l of lines) d.prepare('INSERT INTO reservation_items (reservation_id, sku, name, collection, unit_cents, qty, image, couleur) VALUES (?,?,?,?,?,?,?,?)').run(id, l.sku, l.name, l.collection, l.unit, l.qty, l.image, l.couleur);
     const seller = input.seller ? { id: input.seller.id, name: input.seller.display_name } : s?.seller_id ? { id: s.seller_id, name: s.seller_name } : null;   // vendeuse associée (vente assistée)
     d.prepare('UPDATE reservations SET last_name = ?, last_name_norm = ?, email = ?, phone = ?, session_id = ?, cart_id = ?, notify_pref = ?, whatsapp = ?, seller_id = ?, seller_name = ? WHERE id = ?')
       .run(lastName || null, lastName ? norm(lastName) : null, email || null, phone || null, s?.id ?? null, cart?.id ?? null, notifyPref, whatsapp || null, seller?.id ?? null, seller?.name ?? null, id);
@@ -409,12 +416,14 @@ export function createReservation(input) {
 // ------------------------------------------------------------------ vues
 function itemsOf(d, ids) {
   const m = new Map(); if (!ids.length) return m;
-  for (const i of d.prepare(`SELECT reservation_id, sku, name, collection, unit_cents, qty, image FROM reservation_items WHERE reservation_id IN (${ids.map(() => '?').join(',')}) ORDER BY id`).all(...ids)) {
+  for (const i of d.prepare(`SELECT reservation_id, sku, name, collection, unit_cents, qty, image, couleur FROM reservation_items WHERE reservation_id IN (${ids.map(() => '?').join(',')}) ORDER BY id`).all(...ids)) {
     if (!m.has(i.reservation_id)) m.set(i.reservation_id, []);
-    m.get(i.reservation_id).push({ sku: i.sku, name: i.name, collection: i.collection, unitCents: i.unit_cents, qty: i.qty, image: i.image });
+    m.get(i.reservation_id).push({ sku: i.sku, name: i.name, collection: i.collection, unitCents: i.unit_cents, qty: i.qty, image: i.image, couleur: i.couleur || null });
   }
   return m;
 }
+/** Nom de la création sans la couleur (« Anissa — Bleu » → « Anissa ») */
+export const sansCouleur = (i) => (i.couleur && String(i.name).endsWith(' — ' + i.couleur) ? String(i.name).slice(0, -(' — ' + i.couleur).length) : i.name);
 /** Échéance réelle : seulement après le clic « prête » (avant, la commande n'expire pas) */
 export const deadlineOf = (r) => (r.ready_at && r.state === 'active' ? r.expires_at : null);
 /** Dernier état des notifications d'une commande, par canal (e-mail automatique, WhatsApp assisté) */
@@ -451,7 +460,7 @@ export function customerView(d, r, ev, t = nowMs()) {
   else if (r.unpack_at) display = 'unpack';   // délai de retrait passé : réservée encore, à régler au plus vite
   else display = r.prep_state === 'ready' ? 'ready' : r.prep_state === 'preparing' ? 'preparing' : 'reserved';
   const pay = payOf(d, r.id); const st = settingsOf(ev); const deadline = deadlineOf(r);
-  return { ref: r.ref, firstName: r.first_name, display, items: items.map((i) => ({ sku: i.sku, name: i.name, qty: i.qty, unitCents: i.unitCents, image: i.image })), totalCents: r.total_cents, plannedMethod: r.payment_method_planned, timing: r.timing,
+  return { ref: r.ref, firstName: r.first_name, display, items: items.map((i) => ({ sku: i.sku, name: i.name, base: sansCouleur(i), couleur: i.couleur, qty: i.qty, unitCents: i.unitCents, image: i.image })), totalCents: r.total_cents, plannedMethod: r.payment_method_planned, timing: r.timing,
     createdAt: r.created_at, readyAt: r.ready_at || null, unpackAt: r.unpack_at || null, unpackMinutes: UNPACK_MINUTES, prepMinutes: st.prepMinutes, pickupMinutes: st.pickupMinutes, expiresAt: deadline, reminderAt: deadline ? deadline - st.expiryWarnMinutes * 60000 : null, endedAt: r.ended_at || null,
     state: r.state, prepState: ['preparing', 'ready'].includes(r.prep_state) ? r.prep_state : r.unpack_at ? 'ready' : 'pending', payState: r.pay_state, handoverState: r.handover_state, notifyPref: r.notify_pref || 'email',
     paid: pay ? { amountCents: pay.amount_cents, method: pay.method, at: pay.confirmed_at } : null, serverNow: t, event: publicEvent(ev, t) };

@@ -48,9 +48,15 @@ function renderPuces() {
   const cols = DATA.collections.filter((c) => DATA.products.some((p) => p.collection === c.id));
   $('#puces').innerHTML = cols.length > 1 ? `<button type="button" class="puce${colId ? '' : ' actif'}" data-col="" aria-pressed="${!colId}">${T.toutes}</button>${cols.map((c) => `<button type="button" class="puce${colId === c.id ? ' actif' : ''}" data-col="${esc(c.id)}" aria-pressed="${colId === c.id}">${esc(c.nom)}</button>`).join('')}` : '';
 }
+// couleur choisie sur chaque carte (10/12/2026) : la photo change et c'est cette couleur qui part dans la sélection
+const choix = new Map();
+const teinteDe = (p) => (p.teintes || [])[choix.get(p.sku) || 0] || null;
 function cardHtml(p) {
-  const q = sel.qty(p.sku); const dispo = p.available; const off = dispo <= 0; const full = q >= dispo && dispo > 0;
-  const ph = p.image ? `<img src="${asset(p.image)}" alt="Boucles d’oreilles ${esc(p.nom)}" loading="lazy" decoding="async" width="520" height="520">` : `<span class="sans-photo">${T.photoAVenir.replace(' ', '<br>')}</span>`;
+  const T2 = p.teintes || []; const t = teinteDe(p); const couleur = t?.nom || '';
+  const q = sel.qty(p.sku, couleur); const tot = sel.qty(p.sku); const dispo = p.available; const off = dispo <= 0; const full = tot >= dispo && dispo > 0;
+  const src = t?.image || p.image;
+  const ph = src ? `<img src="${asset(src)}" alt="Boucles d’oreilles ${esc(p.nom)}${couleur ? ' — ' + esc(couleur) : ''}" loading="lazy" decoding="async" width="520" height="520">` : `<span class="sans-photo">${T.photoAVenir.replace(' ', '<br>')}</span>`;
+  const dots = T2.length > 1 ? `<div class="teintes ev-teintes" role="group" aria-label="Couleurs disponibles">${T2.map((x, k) => `<button type="button" class="teinte${x === t ? ' on' : ''}" data-teinte="${esc(p.sku)}" data-k="${k}" style="--t:${x.fond}" aria-label="${T.couleur} : ${esc(x.nom)}" aria-pressed="${x === t}" title="${esc(x.nom)}"></button>`).join('')}</div><span class="ev-meta ev-couleur">${T.couleur} : <b>${esc(couleur)}</b>${tot > q ? ` · ${tot - q} autre(s) couleur(s) déjà choisie(s)` : ''}</span>` : '';
   const dispoTxt = off ? T.indisponible : dispo === 1 ? T.derniere : T.disponibles(dispo);
   let action;
   if (!canSelect()) action = '';
@@ -60,7 +66,7 @@ function cardHtml(p) {
       ${full ? `<span class="ev-aide" style="margin:0">${T.toutesDansSelection}</span>` : ''}<button type="button" class="ev-retirer" data-del="${esc(p.sku)}">${T.retirer}</button>`;
   return `<article class="ev-carte${off ? ' epuise' : ''}" data-sku="${esc(p.sku)}">
     <div class="ev-visuel">${ph}${off ? '' : dispo === 1 ? `<span class="ev-pastille">${T.derniere}</span>` : ''}</div>
-    <div class="ev-carte-bas"><h2 style="font-size:1rem">${nomHtml(p, '1.45rem')}</h2>${p.finition ? `<span class="ev-meta">Finition ${esc(p.finition)}</span>` : ''}<span class="ev-meta">${esc(colNom(p.collection))}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span><span class="ev-prix">${chf(p.priceCents)}</span>
+    <div class="ev-carte-bas"><h2 style="font-size:1rem">${nomHtml(p, '1.45rem')}</h2>${p.finition ? `<span class="ev-meta">Finition ${esc(p.finition)}</span>` : ''}<span class="ev-meta">${esc(colNom(p.collection))}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span><span class="ev-prix">${chf(p.priceCents)}</span>${dots}
       <span class="ev-dispo${dispo === 1 ? ' derniere' : off ? ' non' : ''}">${dispoTxt}</span><span class="ev-sku">${esc(p.sku)}</span></div>
     ${action ? `<div class="ev-action">${action}</div>` : ''}</article>`;
 }
@@ -89,14 +95,15 @@ function updateCard(sku) {
 }
 grille.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.teinte) { const p = DATA.products.find((x) => x.sku === b.dataset.teinte); if (p) { choix.set(p.sku, Number(b.dataset.k) || 0); updateCard(p.sku); grille.querySelector(`[data-sku="${CSS.escape(p.sku)}"] [data-k="${b.dataset.k}"]`)?.focus({ preventScroll: true }); } return; }
   const sku = b.dataset.add || b.dataset.plus || b.dataset.moins || b.dataset.del; if (!sku) return;
   const p = DATA.products.find((x) => x.sku === sku); if (!p) return;
-  const q = sel.qty(sku);
+  const couleur = teinteDe(p)?.nom || ''; const q = sel.qty(sku, couleur); const tot = sel.qty(sku);
   const onError = (err) => toast(err?.code === 'unavailable' ? T.toutesDansSelection : T.erreurReseau);   // le serveur a refusé : l'écran se réaligne sur la sélection enregistrée
-  if (b.dataset.add) { if (p.available <= 0) return; sel.set(sku, 1, { onError }); toast(T.ajoutee, { lien: { href: '/event/selection', texte: T.voirSelection } }); }
-  else if (b.dataset.plus) { if (q >= p.available) { toast(T.toutesDansSelection); return; } sel.set(sku, q + 1, { onError }); }
-  else if (b.dataset.moins) sel.set(sku, q - 1, { onError });
-  else if (b.dataset.del) sel.set(sku, 0, { onError });
+  if (b.dataset.add) { if (tot >= p.available) { toast(T.toutesDansSelection); return; } sel.set(sku, 1, { onError, couleur }); toast(T.ajoutee, { lien: { href: '/event/selection', texte: T.voirSelection } }); }
+  else if (b.dataset.plus) { if (tot >= p.available) { toast(T.toutesDansSelection); return; } sel.set(sku, q + 1, { onError, couleur }); }
+  else if (b.dataset.moins) sel.set(sku, q - 1, { onError, couleur });
+  else if (b.dataset.del) sel.set(sku, 0, { onError, couleur });
   updateCard(sku);
 });
 $('#suggest').addEventListener('click', (e) => { const b = e.target.closest('[data-suggest]'); if (b) { $('#q').value = query = b.dataset.suggest; renderList(); } });
@@ -105,7 +112,7 @@ $('#q').addEventListener('input', (e) => { query = e.target.value; renderList();
 $('#q-effacer').addEventListener('click', () => { $('#q').value = query = ''; renderList(); $('#q').focus(); });
 $('#q-label').textContent = T.rechercheLabel; $('#q').placeholder = T.recherchePlaceholder;
 
-onChange(() => { renderBar(); const keep = grille.querySelectorAll('.ev-carte'); if (keep.length) for (const el of keep) { const p = DATA.products.find((x) => x.sku === el.dataset.sku); if (p && el.querySelector('output')?.textContent !== String(sel.qty(p.sku)) && !el.contains(document.activeElement)) el.outerHTML = cardHtml(p); } });
+onChange(() => { renderBar(); const keep = grille.querySelectorAll('.ev-carte'); if (keep.length) for (const el of keep) { const p = DATA.products.find((x) => x.sku === el.dataset.sku); if (p && el.querySelector('output')?.textContent !== String(sel.qty(p.sku, teinteDe(p)?.nom || '')) && !el.contains(document.activeElement)) el.outerHTML = cardHtml(p); } });
 
 // disponibilité actualisée : au retour sur la page et toutes les 15 s tant qu'elle est visible
 setInterval(() => { if (!document.hidden) load(); }, 15000);

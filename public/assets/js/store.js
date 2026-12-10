@@ -1,5 +1,6 @@
 // État de la boutique : catalogue, panier, favoris, pièces vues, préférences (tout en localStorage)
 import { loadCatalogue, asset } from './api.js';
+import { teintes, couleurDe } from './teintes.js';
 
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -20,7 +21,7 @@ export async function init() {
   state.ecrins = Math.max(0, Math.floor(Number(LS.get('mg.ecrins', 0))) || 0);
   state.ecrins = Math.max(0, Math.floor(Number(LS.get('mg.ecrins', 0))) || 0);
   // reprise du stock côté panier : on rabote les quantités au stock réel
-  for (const l of state.cart) { const p = bySlug(l.slug); l.qty = Math.max(0, Math.min(l.qty, p.stock)); }
+  const vus = new Map(); for (const l of state.cart) { const p = bySlug(l.slug); const deja = vus.get(l.slug) || 0; l.qty = Math.max(0, Math.min(l.qty, p.stock - deja)); vus.set(l.slug, deja + l.qty); }
   state.cart = state.cart.filter((l) => l.qty > 0);
   return state;
 }
@@ -37,26 +38,41 @@ export const img = (p, i = 0, kind) => {
   return asset(kind === 'mini' && im.id === 'ensemble' ? im.src.replace('ensemble.webp', 'mini.webp') : im.src);
 };
 
-// ---- panier
-export const inCart = (slug) => state.cart.find((l) => l.slug === slug)?.qty || 0;
+/** Photo d'une ligne du panier : celle de la couleur choisie (version 480 px), sinon la vignette habituelle */
+export function imgLigne(l) {
+  const t = l.couleur && teintes(l.p).find((x) => x.nom === l.couleur); const im = t && (t.vues[0] || t.porte);
+  return im ? asset(im.src).replace(/(\/img\/ivoire\/.+)\.webp$/, '$1-480.webp') : img(l.p, 0, 'mini');
+}
+export { couleurDe }; export const teintesDe = (p) => teintes(p);
+
+// ---- panier : une ligne = une création ET une couleur (10/12/2026 : « Anissa — Bleu » et « Anissa — Noir » sont deux lignes ;
+//  le stock reste commun à la création, donc inCart(slug) additionne toutes ses couleurs)
+const meme = (l, slug, couleur) => l.slug === slug && (l.couleur || '') === (couleur || '');
+export const inCart = (slug) => state.cart.filter((l) => l.slug === slug).reduce((n, l) => n + l.qty, 0);
+export const qtyLigne = (slug, couleur = '') => state.cart.find((l) => meme(l, slug, couleur))?.qty || 0;
 export const resteDispo = (slug) => Math.max(0, (bySlug(slug)?.stock || 0) - inCart(slug));
-export function addToCart(slug, qty = 1) {
+export function addToCart(slug, qty = 1, couleur = '') {
   const p = bySlug(slug); if (!p) return { ok: false, raison: 'inconnu' };
   const dispo = p.stock - inCart(slug);
   if (dispo <= 0) return { ok: false, raison: p.stock === 0 ? 'epuise' : 'max' };
   const n = Math.min(qty, dispo);
-  const l = state.cart.find((x) => x.slug === slug);
-  if (l) l.qty += n; else state.cart.push({ slug, qty: n });
+  const l = state.cart.find((x) => meme(x, slug, couleur));
+  if (l) l.qty += n; else state.cart.push(couleur ? { slug, couleur, qty: n } : { slug, qty: n });
   persistCart(); emit('cart', { slug, ajout: n });
   return { ok: true, n, limite: n < qty };
 }
-export function setQty(slug, qty) {
-  const p = bySlug(slug); const l = state.cart.find((x) => x.slug === slug); if (!l || !p) return;
-  l.qty = Math.max(0, Math.min(qty, p.stock));
-  if (l.qty === 0) state.cart = state.cart.filter((x) => x.slug !== slug);
+export function setQty(slug, qty, couleur = '') {
+  const p = bySlug(slug); const l = state.cart.find((x) => meme(x, slug, couleur)); if (!l || !p) return;
+  l.qty = Math.max(0, Math.min(qty, p.stock - (inCart(slug) - l.qty)));   // les autres couleurs de la même création comptent dans le stock
+  if (l.qty === 0) state.cart = state.cart.filter((x) => x !== l);
   persistCart(); emit('cart', { slug });
 }
-export const removeFromCart = (slug) => setQty(slug, 0);
+/** Stock réduit (commande refusée) : on rabote les lignes de cette création, toutes couleurs confondues */
+export function rabote(slug, dispo) {
+  let reste = Math.max(0, dispo); for (const l of state.cart.filter((x) => x.slug === slug)) { l.qty = Math.min(l.qty, reste); reste -= l.qty; }
+  state.cart = state.cart.filter((l) => l.qty > 0); persistCart(); emit('cart', { slug });
+}
+export const removeFromCart = (slug, couleur = '') => setQty(slug, 0, couleur);
 export function clearCart() { state.cart = []; state.ecrins = 0; LS.set('mg.ecrins', 0); persistCart(); emit('cart', {}); }
 function persistCart() { LS.set('mg.cart', state.cart); }
 export const cartLines = () => state.cart.map((l) => ({ ...l, p: bySlug(l.slug) })).filter((l) => l.p);

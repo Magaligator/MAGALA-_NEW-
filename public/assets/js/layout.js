@@ -120,12 +120,12 @@ function renderCart() {
     foot.innerHTML = ''; foot.hidden = true; return;
   }
   foot.hidden = false;
-  body.innerHTML = lines.map(({ p, qty }) => `<div class="ligne-panier" data-slug="${p.slug}">
-    <a class="vignette" href="${urlProduit(p.slug)}"><img src="${S.img(p, 0, 'mini')}" alt="${esc(p.nom)}"></a>
-    <div><a href="${urlProduit(p.slug)}">${nom(p, '1.3rem')}</a><small>${esc(S.collection(p.collection)?.nom || '')}</small>
-      <div class="qte"><button data-qty="-1" aria-label="Moins">${icon('minus', 'ic')}</button><span aria-live="polite">${qty}</span><button data-qty="1" aria-label="Plus" ${qty >= p.stock ? 'disabled style="opacity:.35"' : ''}>${icon('plus', 'ic')}</button></div>
+  body.innerHTML = lines.map((l) => { const { p, qty } = l; return `<div class="ligne-panier" data-slug="${p.slug}" data-couleur="${esc(l.couleur || '')}">
+    <a class="vignette" href="${urlProduit(p.slug)}${l.couleur ? '#couleur=' + (S.teintesDe(p).find((t) => t.nom === l.couleur)?.cle || '') : ''}"><img src="${S.imgLigne(l)}" alt="${esc(p.nom)}${l.couleur ? ' — ' + esc(l.couleur) : ''}"></a>
+    <div><a href="${urlProduit(p.slug)}">${nom(p, '1.3rem')}</a><small>${esc(S.collection(p.collection)?.nom || '')}</small>${l.couleur ? `<small class="ligne-couleur">Couleur : <b>${esc(l.couleur)}</b></small>` : ''}
+      <div class="qte"><button data-qty="-1" aria-label="Moins">${icon('minus', 'ic')}</button><span aria-live="polite">${qty}</span><button data-qty="1" aria-label="Plus" ${S.inCart(p.slug) >= p.stock ? 'disabled style="opacity:.35"' : ''}>${icon('plus', 'ic')}</button></div>
       <div><button class="retirer" data-remove>Retirer</button></div></div>
-    <div class="prix">${money(p.prix * qty)}</div></div>`).join('');
+    <div class="prix">${money(p.prix * qty)}</div></div>`; }).join('');
   const sub = S.cartSubtotal(); const seuil = S.seuilGratuit();
   const reste = seuil != null ? Math.max(0, seuil - sub) : 0;
   foot.innerHTML = `${seuil != null ? `<div class="progress-liv"><span>${reste > 0 ? `Plus que <b>${moneyExact(reste)}</b> pour la livraison Standard offerte` : '<b>Livraison Standard offerte</b> ✓'}</span><div class="barre"><i style="width:${Math.min(100, (sub / seuil) * 100)}%"></i></div></div>` : ''}
@@ -209,7 +209,9 @@ export async function initLayout({ active = '' } = {}) {
     if (t.closest('[data-close],[data-close-menu],[data-close-search]')) { closeLayers(); return; }
     const add = t.closest('[data-add]');
     if (add) {
-      const slug = add.dataset.add; const r = S.addToCart(slug, 1); const p = S.bySlug(slug);
+      const slug = add.dataset.add; const p = S.bySlug(slug);
+      const choisie = add.closest('.carte')?.querySelector('.teinte.on')?.dataset.teinteC || '';   // couleur choisie sur la carte (pastilles)
+      const couleur = p ? S.couleurDe(p, choisie) || S.couleurDe(p, S.teintesDe(p)[0]?.nom) : ''; const r = S.addToCart(slug, 1, couleur);
       if (r.ok) { toast(`<span>${esc(p.nom)} a rejoint votre panier</span><a href="#" data-open-cart>Voir</a>`); } else toast(r.raison === 'max' ? `Il ne reste que ${p.stock} exemplaire(s) de ${esc(p.nom)} — déjà dans votre panier.` : `${esc(p.nom)} est épuisée.`);
       return;
     }
@@ -218,8 +220,8 @@ export async function initLayout({ active = '' } = {}) {
     if (fav) { e.preventDefault(); const on = S.toggleFav(fav.dataset.fav); $$(`[data-fav="${fav.dataset.fav}"]`).forEach((b) => b.setAttribute('aria-pressed', on)); toast(on ? 'Ajoutée à vos favoris' : 'Retirée de vos favoris', 1800); return; }
     const row = t.closest('.ligne-panier[data-slug]');
     if (row && t.closest('#tiroir')) {
-      const slug = row.dataset.slug; const q = t.closest('[data-qty]');
-      if (q) { S.setQty(slug, (S.inCart(slug) || 0) + Number(q.dataset.qty)); } else if (t.closest('[data-remove]')) S.removeFromCart(slug);
+      const slug = row.dataset.slug; const couleur = row.dataset.couleur || ''; const q = t.closest('[data-qty]');
+      if (q) { S.setQty(slug, S.qtyLigne(slug, couleur) + Number(q.dataset.qty), couleur); } else if (t.closest('[data-remove]')) S.removeFromCart(slug, couleur);
     }
   });
   S.on('cart', () => { refreshBadges(); if ($('#tiroir').classList.contains('on')) renderCart(); });

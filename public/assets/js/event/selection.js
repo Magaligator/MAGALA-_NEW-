@@ -24,18 +24,20 @@ async function load({ force = false } = {}) {
 }
 
 // ------------------------------------------------------------------ rendu
-function vignette(p) {
-  return `<div class="ev-vignette">${p?.image ? `<img src="${asset(p.image)}" alt="" width="120" height="120" loading="lazy">` : `<span class="sans-photo">${T.photoAVenir}</span>`}</div>`;
+function vignette(p, couleur) {
+  const im = (couleur && p?.teintes?.find((t) => t.nom === couleur)?.image) || p?.image;   // photo de la couleur choisie
+  return `<div class="ev-vignette">${im ? `<img src="${asset(im)}" alt="" width="120" height="120" loading="lazy">` : `<span class="sans-photo">${T.photoAVenir}</span>`}</div>`;
 }
+const totalSku = (sku) => sel.qty(sku);   // toutes couleurs confondues : le stock est commun à la création
 function ligneHtml(l) {
   const p = l.p; const c = conflicts.get(l.sku);
   if (!p) return `<li class="ev-ligne"><div class="ev-vignette"><span class="sans-photo">${T.photoAVenir}</span></div><div><span class="ev-sku">${esc(l.sku)}</span><div class="ev-alerte-ligne">${T.indisponible}</div><div class="ev-ligne-bas"><button type="button" class="ev-retirer" data-del="${esc(l.sku)}">${T.retirer}</button></div></div></li>`;
-  const dispo = c ? c.available : p.available; const trop = l.qty > dispo; const off = dispo <= 0;
-  return `<li class="ev-ligne" data-sku="${esc(l.sku)}">${vignette(p)}<div>
-    <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:start"><div>${nomHtml(p, '1.35rem')}<small>${p.finition ? `Finition ${esc(p.finition)} · ` : ''}${esc(colNom(p.collection))} · <span class="ev-nw">${esc(p.sku)}</span></small></div><b class="prix">${chf(p.priceCents * l.qty)}</b></div>
+  const dispo = c ? c.available : p.available; const tot = totalSku(l.sku); const trop = tot > dispo; const off = dispo <= 0; const k = esc(l.couleur || '');
+  return `<li class="ev-ligne" data-sku="${esc(l.sku)}" data-couleur="${k}">${vignette(p, l.couleur)}<div>
+    <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:start"><div>${nomHtml(p, '1.35rem')}<small>${p.finition ? `Finition ${esc(p.finition)} · ` : ''}${esc(colNom(p.collection))} · <span class="ev-nw">${esc(p.sku)}</span></small>${l.couleur ? `<small class="ev-couleur">${T.couleur} : <b>${esc(l.couleur)}</b></small>` : ''}</div><b class="prix">${chf(p.priceCents * l.qty)}</b></div>
     ${trop || off ? `<div class="ev-alerte-ligne" role="alert">${off ? T.indisponible : T.dispoChange}${!off ? ` (${T.disponibles(dispo)})` : ''}</div>` : ''}
     ${p.available === 1 && !off ? `<small style="color:var(--bordeaux);font-weight:700">${T.derniere}</small>` : ''}
-    <div class="ev-ligne-bas"><div class="ev-pas" role="group" aria-label="${T.quantite} — ${esc(p.nom)}"><button type="button" data-moins="${esc(l.sku)}" aria-label="${T.moins}">−</button><output aria-live="polite">${l.qty}</output><button type="button" data-plus="${esc(l.sku)}" aria-label="${T.plus}" ${l.qty >= dispo ? 'disabled' : ''}>+</button></div>
+    <div class="ev-ligne-bas"><div class="ev-pas" role="group" aria-label="${T.quantite} — ${esc(p.nom)}"><button type="button" data-moins="${esc(l.sku)}" aria-label="${T.moins}">−</button><output aria-live="polite">${l.qty}</output><button type="button" data-plus="${esc(l.sku)}" aria-label="${T.plus}" ${tot >= dispo ? 'disabled' : ''}>+</button></div>
       <button type="button" class="ev-retirer" data-del="${esc(l.sku)}">${T.retirer}</button></div></div></li>`;
 }
 function phaseMessage() {
@@ -54,7 +56,7 @@ function recapAside() {
     <button type="button" class="ev-btn" id="reserver" ${phase() !== 'open' || conflictList().length ? 'disabled' : ''}>${T.reserver}</button>
     <p style="text-align:center;margin-top:1rem"><a class="ev-lien-texte" href="/event/boutique">${T.poursuivre}</a></p></div>`;
 }
-const conflictList = () => lines().filter((l) => { const c = conflicts.get(l.sku); const p = l.p; return !p || (c ? l.qty > c.available : l.qty > p.available); });
+const conflictList = () => lines().filter((l, i, L) => { const c = conflicts.get(l.sku); const p = l.p; if (L.findIndex((x) => x.sku === l.sku) !== i) return false; const tot = totalSku(l.sku); return !p || (c ? tot > c.available : tot > p.available); });
 function conflictBlock() {
   return `<div class="ev-alerte" role="alert"><b>${T.dispoChange}</b><ul>${conflictList().map((l) => { const c = conflicts.get(l.sku); const a = c ? c.available : (l.p?.available ?? 0); return `<li>${esc(l.p?.nom || c?.name || l.sku)} — ${a <= 0 ? T.indisponible : T.disponibles(a)}</li>`; }).join('')}</ul>
     <button type="button" class="ev-btn contour petit" id="ajuster">${T.ajusterSelection}</button></div>`;
@@ -119,8 +121,9 @@ root.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const sku = b.dataset.plus || b.dataset.moins || b.dataset.del;
   if (sku) {
-    const l = lines().find((x) => x.sku === sku); const c = conflicts.get(sku); const max = c ? c.available : (l?.p?.available ?? 0); const q = sel.qty(sku);
-    if (b.dataset.plus && q < max) sel.set(sku, q + 1, { onError }); else if (b.dataset.moins) sel.set(sku, q - 1, { onError }); else if (b.dataset.del) { sel.set(sku, 0, { onError }); conflicts.delete(sku); }
+    const couleur = b.closest('[data-couleur]')?.dataset.couleur || '';
+    const l = lines().find((x) => x.sku === sku); const c = conflicts.get(sku); const max = c ? c.available : (l?.p?.available ?? 0); const q = sel.qty(sku, couleur);
+    if (b.dataset.plus && totalSku(sku) < max) sel.set(sku, q + 1, { onError, couleur }); else if (b.dataset.moins) sel.set(sku, q - 1, { onError, couleur }); else if (b.dataset.del) { sel.set(sku, 0, { onError, couleur }); if (!sel.qty(sku)) conflicts.delete(sku); }
     info = ''; render(); return;
   }
   if (b.id === 'reserver') { step = 'form'; info = ''; erreur = ''; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('#tel')?.focus(); }
@@ -146,7 +149,8 @@ function saveDraft() { const f = $('#form'); if (!f) return; sel.patch({ ...(f.t
 
 /** Ajuste la sélection aux disponibilités réelles — la cliente doit ensuite confirmer de nouveau (jamais de réservation partielle sans son accord) */
 async function ajuster() {
-  const next = lines().map((l) => { const c = conflicts.get(l.sku); const max = c ? c.available : (l.p?.available ?? 0); return { sku: l.sku, qty: Math.min(l.qty, max) }; }).filter((i) => i.qty > 0);
+  const pris = new Map();   // le serveur rabote aussi, toutes couleurs confondues
+  const next = lines().map((l) => { const c = conflicts.get(l.sku); const max = (c ? c.available : (l.p?.available ?? 0)) - (pris.get(l.sku) || 0); const q = Math.max(0, Math.min(l.qty, max)); pris.set(l.sku, (pris.get(l.sku) || 0) + q); return { sku: l.sku, couleur: l.couleur || '', qty: q }; }).filter((i) => i.qty > 0);
   try { await sel.replace(next); conflicts = new Map(); erreur = ''; info = T.ajusteeInfo; step = 'recap'; } catch { erreur = T.erreurReseau; }
   render();
 }

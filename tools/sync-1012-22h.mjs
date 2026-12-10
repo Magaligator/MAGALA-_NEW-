@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = process.env.DB_FILE || path.join(ROOT, 'data', 'magalai.db');
 const cat = JSON.parse(readFileSync(path.join(ROOT, 'data', 'catalogue.json'), 'utf8'));
-const SLUGS = ['anissa', 'natalia', 'gihene', 'anais', 'catherine', 'nayla', 'hinda', 'aliah', 'nadine', 'solange', 'tecla', 'mystere', 'cleopatre-et-nefertiti', 'kimia', 'malaika', 'rose'];
+const SLUGS = ['fabiola', 'anissa', 'natalia', 'gihene', 'anais', 'catherine', 'nayla', 'hinda', 'aliah', 'nadine', 'solange', 'tecla', 'mystere', 'cleopatre-et-nefertiti', 'kimia', 'malaika', 'rose'];
 const d = new DatabaseSync(FILE);
 const stamp = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Zurich' }).replace(' ', '_').replace(':', 'h').replace(':', 'm');
 const backup = path.join(path.dirname(FILE), `magalai.avant-1012-22h-${stamp}.db`);

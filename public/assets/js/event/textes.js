@@ -4,6 +4,7 @@
 export const T = {
   marque: 'MAGALAÏ',
   slogan: 'Every earring tells her story',
+  couleur: 'Couleur',
   evenement: 'Vente privée',
 
   // navigation

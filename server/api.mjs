@@ -235,7 +235,7 @@ async function handleAdmin(req, res, url, route) {
   if (route === 'POST /api/admin/commande-statut') {
     const b = await readJson(req);
     const r = db.setOrderStatus(Number(b.id), String(b.statut));
-    for (const slug of r.restock) { const p = db.getProduct(slug); afterStockChange(slug, p.stock - r.commande.lignes.find((l) => l.slug === slug).qty, p.stock); }
+    for (const slug of new Set(r.restock)) { const p = db.getProduct(slug); const q = r.commande.lignes.filter((l) => l.slug === slug).reduce((n, l) => n + l.qty, 0); afterStockChange(slug, p.stock - q, p.stock); }   // une création peut avoir plusieurs lignes (couleurs)
     return json(res, 200, { commande: r.commande });
   }
   if (route === 'POST /api/admin/image') {

@@ -1010,7 +1010,7 @@
       "nom": "Fabiola",
       "nomSource": "Fabio - Fabiola",
       "collection": "nomades",
-      "type": "creoles",
+      "type": "pendantes",
       "prix": 71,
       "stock": 1,
       "nouveau": false,
@@ -1020,14 +1020,13 @@
       "matiere": null,
       "pierre": null,
       "couleurs": [
-        "or",
-        "multicolore"
+        "or"
       ],
       "occasions": [
         "quotidien",
         "soiree"
       ],
-      "description": "Des fleurs rondes en finition dorée, ponctuées de petites pierres multicolores qui accrochent le regard. Leur silhouette pendante suit le mouvement du visage et laisse jouer les reflets. Un esprit bohème et estival, à porter avec une robe fluide ou une chemise en lin.",
+      "description": "Une goutte dorée retient une boule lumineuse, posée sur un disque ajouré d’où s’échappe une cascade de fines chaînettes. Les franges suivent chaque mouvement et accrochent la lumière près du visage. Une silhouette souple et affirmée, qui éclaire une robe du soir comme une tenue toute simple.",
       "personnalite": "Elle n’attend pas la permission d’entrer.",
       "dimensions": null,
       "poids": null,
@@ -1054,7 +1053,7 @@
         "prix"
       ],
       "finition": "Doré",
-      "details": "Pendantes fantaisie, fleurs rondes dorées, petites pierres multicolores"
+      "details": "Pendantes dorées, boule, disque ajouré et franges de chaînettes"
     },
     {
       "ref": "MG-018",

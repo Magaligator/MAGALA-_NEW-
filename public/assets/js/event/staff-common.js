@@ -87,7 +87,9 @@ document.addEventListener('pointerdown', () => son.reprendre(), { once: true });
 
 // ------------------------------------------------------------------ rendus partagés
 export const vignette = (i) => `<div class="vig">${i.image ? `<img src="${asset(i.image)}" alt="" loading="lazy" decoding="async">` : '<span>Photo<br>à venir</span>'}</div>`;
-export const articlesHtml = (items) => `<div class="st-articles">${items.map((i) => `<div class="st-article">${vignette(i)}<div><b>${esc(i.name)}</b><small>${esc(i.sku)} · ${chf(i.unitCents)}</small></div><span class="st-qte">× ${i.qty}</span></div>`).join('')}</div>`;
+/** « Anissa — Bleu » → « Anissa » (la couleur s'affiche à part, bien visible pour la préparation) */
+export const nomSans = (i) => (i.couleur && String(i.name).endsWith(' — ' + i.couleur) ? String(i.name).slice(0, -(' — ' + i.couleur).length) : i.name);
+export const articlesHtml = (items) => `<div class="st-articles">${items.map((i) => `<div class="st-article">${vignette(i)}<div><b>${esc(nomSans(i))}</b>${i.couleur ? `<span class="st-couleur">Couleur : <b>${esc(i.couleur)}</b></span>` : ''}<small>${esc(i.sku)} · ${chf(i.unitCents)}</small></div><span class="st-qte">× ${i.qty}</span></div>`).join('')}</div>`;
 /** Étapes d'une commande (10/12/2026) : coche ✓ sur les étapes passées ; encaissement en cours en orange, « Non remise » en vert */
 export function etapesCmdHtml(r, { compact = false } = {}) {
   const annulee = r.state === 'expired' || r.state === 'cancelled';

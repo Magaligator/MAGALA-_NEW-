@@ -29,7 +29,7 @@ function dessine() {
   grille.innerHTML = courant.map((it, k) => {
     const nom = it.titre || 'Boucles d’oreilles MAGALAÏ portées'; const neuf = !premier && !vus.has(it.id); const port = it.w && it.h && it.h / it.w > 1.1;
     return `<figure class="gal-item${port ? ' portrait' : ''}${neuf ? ' neuf' : ''}" data-k="${k}">
-      <button type="button" class="gal-btn" aria-label="Agrandir la photo : ${esc(nom)}"><img src="${asset(it.src)}" alt="${esc(nom + (it.legende ? ' — ' + it.legende : ''))}" loading="${k < 4 ? 'eager' : 'lazy'}" decoding="async"${it.w && it.h ? ` width="${it.w}" height="${it.h}"` : ''}></button>
+      <button type="button" class="gal-btn" aria-label="Agrandir la photo : ${esc(nom)}"><img src="${asset(it.src)}"${/^assets\/img\/photos\/[a-z0-9-]+\.webp$/.test(it.src) && it.w ? ` srcset="${asset(it.src.replace(/\.webp$/, '-600.webp'))} 600w, ${asset(it.src)} ${it.w}w" sizes="(max-width: 700px) 50vw, 25vw"` : ''} alt="${esc(nom + (it.legende ? ' — ' + it.legende : ''))}" loading="${k < 4 ? 'eager' : 'lazy'}" decoding="async"${it.w && it.h ? ` width="${it.w}" height="${it.h}"` : ''}></button>
       <figcaption>${it.evenement ? `<span class="gal-ev">${esc(it.evenement)}</span>` : ''}<b>${esc(it.titre)}</b>${it.date ? `<small>${esc(jour(it.date))}</small>` : ''}</figcaption></figure>`;
   }).join('');
   items.forEach((i) => vus.add(i.id)); premier = false;

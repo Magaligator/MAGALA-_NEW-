@@ -20,7 +20,7 @@ function vide() {
 function recap() {
   const lines = S.cartLines(); const sub = S.cartSubtotal(); const sh = S.shipping(livraison, sub); const nEc = S.ecrins(); const tEc = S.ecrinsTotal();
   $('#recap').innerHTML = `<h2>Récapitulatif</h2>
-    ${lines.map(({ p, qty }) => `<div class="ligne-panier"><a class="vignette" href="${urlProduit(p.slug)}"><img src="${S.img(p, 0, 'mini')}" alt=""></a><div>${nom(p, '1.15rem')}<small>× ${qty}</small></div><div class="prix">${money(p.prix * qty)}</div></div>`).join('')}
+    ${lines.map((l) => { const { p, qty } = l; return `<div class="ligne-panier"><a class="vignette" href="${urlProduit(p.slug)}"><img src="${S.imgLigne(l)}" alt=""></a><div>${nom(p, '1.15rem')}<small>${l.couleur ? `Couleur : <b>${esc(l.couleur)}</b> · ` : ''}× ${qty}</small></div><div class="prix">${money(p.prix * qty)}</div></div>`; }).join('')}
     <div class="tot"><span>Sous-total</span><span>${moneyExact(sub)}</span></div>
     ${nEc ? `<div class="tot"><span>Écrin cadeau × ${nEc}</span><span>${moneyExact(tEc)}</span></div>` : ''}
     <div class="tot"><span>Livraison ${esc(sh?.nom || '')}</span><span>${sh ? (sh.frais ? moneyExact(sh.frais) : 'offerte') : '—'}</span></div>
@@ -102,7 +102,7 @@ async function submit(e) {
     client: { prenom: v('prenom'), nom: v('nom'), email: v('email'), tel: v('tel') },
     adresse: { rue: v('rue'), complement: v('complement'), npa: v('npa'), ville: v('ville'), pays: $('#pays').value },
     livraison, paiement: $('input[name="paiement"]:checked')?.value || '',   // vide : le serveur applique le mode configuré (TWINT hors démo)
-    ecrins: S.ecrins(), cadeau: { actif: g.actif, message: g.message, de: g.de }, lignes: S.state.cart.map((l) => ({ slug: l.slug, qty: l.qty })),
+    ecrins: S.ecrins(), cadeau: { actif: g.actif, message: g.message, de: g.de }, lignes: S.state.cart.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.couleur ? { couleur: l.couleur } : {}) })),
   };
   try {
     const r = await envoyerCommande(payload);
@@ -112,7 +112,7 @@ async function submit(e) {
     btn.disabled = false; recap();
     const d = er.data || {};
     if (d.champs?.manque) {
-      for (const m of d.champs.manque) { S.majStock(m.slug, m.disponible ?? 0); S.setQty(m.slug, Math.min(S.inCart(m.slug), m.disponible ?? 0)); }
+      for (const m of d.champs.manque) { S.majStock(m.slug, m.disponible ?? 0); S.rabote(m.slug, m.disponible ?? 0); }
       $('#err-global').textContent = `Certaines pièces ne sont plus disponibles en quantité suffisante : ${d.champs.manque.map((m) => `${m.nom || m.slug} (${m.disponible ?? 0} restant)`).join(', ')}. Votre panier a été mis à jour.`;
       render();
     } else if (d.champs) { erreurs(d.champs); $('#err-global').textContent = er.message; } else $('#err-global').textContent = er.message || 'Une erreur est survenue, réessayez.';

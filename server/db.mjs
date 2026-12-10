@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { config, ROOT, SHOP } from './config.mjs';
 import { slugify } from './catalogue.mjs';
 import { applyMigrations } from './migrations.mjs';
+import { couleurDe } from '../public/assets/js/teintes.js';   // couleurs d'une pièce : même règle que le site
 
 let db;
 export const now = () => new Date().toISOString();
@@ -252,11 +253,12 @@ export function createOrder(input) {
 
   d.exec('BEGIN IMMEDIATE');
   try {
-    const merged = new Map();
+    const merged = new Map(); const parCouleur = new Map();   // stock vérifié par création ; une ligne de commande par couleur choisie (10/12/2026)
     for (const l of lignes) {
       const q = Math.max(1, Math.min(20, Math.floor(Number(l.qty) || 0)));
       if (!l.slug) continue;
       merged.set(l.slug, (merged.get(l.slug) || 0) + q);
+      const k = String(l.couleur || '').slice(0, 40); const m = parCouleur.get(l.slug) || new Map(); m.set(k, (m.get(k) || 0) + q); parCouleur.set(l.slug, m);
     }
     const items = []; const manque = []; const held = heldMap(d);   // pièces retenues par la vente privée : indisponibles en ligne
     for (const [slug, qty] of merged) {
@@ -287,7 +289,10 @@ export function createOrder(input) {
     const epuises = [], bas = [];
     for (const { p, qty } of items) {
       const fin = p.finition && d.prepare('SELECT COUNT(*) AS n FROM produits WHERE lower(nom) = lower(?) AND actif = 1').get(p.nom).n > 1 ? String(p.finition).toLowerCase().replace(/^doré$/, 'dorée').replace(/^argenté$/, 'argentée') : '';
-      d.prepare('INSERT INTO commande_lignes (commande_id, slug, nom, prix, qty) VALUES (?,?,?,?,?)').run(id, p.slug, fin ? `${p.nom} (${fin})` : p.nom, p.prix, qty);   // « Daniela (dorée) » : la finition figure sur la commande
+      // « Daniela (dorée) » : la finition figure sur la commande ; « Anissa — Bleu » : la couleur choisie aussi (couleur inconnue = ignorée)
+      const base = fin ? `${p.nom} (${fin})` : p.nom; const lignesCouleur = new Map();
+      for (const [c, q] of parCouleur.get(p.slug) || [['', qty]]) { const k = couleurDe(p, c); lignesCouleur.set(k, (lignesCouleur.get(k) || 0) + q); }
+      for (const [c, q] of lignesCouleur) d.prepare('INSERT INTO commande_lignes (commande_id, slug, nom, prix, qty) VALUES (?,?,?,?,?)').run(id, p.slug, c ? `${base} — ${c}` : base, p.prix, q);
       const { apres } = adjustStock(p.slug, -qty, 'commande', numero);
       if (apres === 0) epuises.push(rowToProduct(d.prepare('SELECT * FROM produits WHERE slug = ?').get(p.slug)));
       else if (config.lowStockAlert > 0 && apres <= config.lowStockAlert) bas.push(rowToProduct(d.prepare('SELECT * FROM produits WHERE slug = ?').get(p.slug)));

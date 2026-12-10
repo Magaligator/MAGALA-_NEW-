@@ -19,9 +19,9 @@ async function refresh() {
   if (!token || busy) return;
   busy = true;
   try {
-    const r = await api('pass', { method: 'POST', body: { token, svg: !pass || pass.items.some((i) => !svgCache.has(i.name)) } });
+    const r = await api('pass', { method: 'POST', body: { token, svg: !pass || pass.items.some((i) => !svgCache.has(i.base || i.name)) } });
     pass = r.pass; syncClock(pass.serverNow); erreur = '';
-    for (const i of pass.items) { if (i.nomSvg) svgCache.set(i.name, i.nomSvg); else i.nomSvg = svgCache.get(i.name) || null; }
+    for (const i of pass.items) { if (i.nomSvg) svgCache.set(i.base || i.name, i.nomSvg); else i.nomSvg = svgCache.get(i.base || i.name) || null; }
     if (pass.firstName && !passes.list().find((p) => p.token === token)?.firstName) passes.add(token, pass.firstName);
     const sig = JSON.stringify({ ...pass, serverNow: 0 });   // rien n'a changé : on ne redessine pas (la lecture n'est jamais interrompue)
     if (sig !== sigPass) { sigPass = sig; draw(); }
@@ -87,7 +87,7 @@ function dessiner() {
       ${['expired', 'cancelled'].includes(p.display) ? '' : etapes(p)}
       ${impaye ? `<p style="text-align:center;margin:0">${T.presenter}</p>` : ''}
       ${['paid', 'paid_ready', 'handed_over'].includes(p.display) && p.paid ? `<div class="ev-regler" style="background:#EEF5F0;border-color:#26503A"><b style="color:#26503A">${T.montantRegle} : ${chf(p.paid.amountCents)}</b><span>${T.moyens[p.paid.method] || ''} · ${heure(p.paid.at)}</span></div>` : ''}
-      <section class="ev-detail" aria-label="${T.detailCreations}"><h2>${T.detailCreations}</h2><ul>${p.items.map((i) => `<li><span>${nom({ nom: i.name, nomSvg: i.nomSvg }, '1.25rem')}<small>${i.qty} × ${chf(i.unitCents)}</small></span><b>${chf(i.unitCents * i.qty)}</b></li>`).join('')}</ul>
+      <section class="ev-detail" aria-label="${T.detailCreations}"><h2>${T.detailCreations}</h2><ul>${p.items.map((i) => `<li><span>${nom({ nom: i.base || i.name, nomSvg: i.nomSvg }, '1.25rem')}<small>${i.couleur ? `${esc(T.couleur)} : <b>${esc(i.couleur)}</b> · ` : ''}${i.qty} × ${chf(i.unitCents)}</small></span><b>${chf(i.unitCents * i.qty)}</b></li>`).join('')}</ul>
         <div class="ev-total"><span>${T.total}</span><b>${chf(p.totalCents)}</b></div>
         ${p.paid ? `<p class="ev-aide" style="margin:0">${T.moyenTitre} : ${T.moyens[p.paid.method] || ''}</p>` : ''}</section>
       ${impaye ? etapesHtml({ prep: p.prepMinutes || 10, retrait: p.pickupMinutes || 30, compact: true }) : ''}

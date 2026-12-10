@@ -18,7 +18,7 @@ test('accueil : plus de bandeau bordeaux, seulement le bouton « Vente privée �
 test('pastilles de couleur : déduites des libellés des photos, sur les cartes et la fiche', async () => {
   globalThis.document = undefined;   // ui.js n'installe l'écouteur de clic que dans un navigateur
   const { teintes } = await import('../public/assets/js/ui.js').catch(() => ({}));
-  const src = rd('public/assets/js/ui.js'); assert.match(src, /export function teintes/); assert.match(src, /data-teinte-c=/);
+  const src = rd('public/assets/js/ui.js'); assert.match(rd('public/assets/js/teintes.js'), /export function teintes/); assert.match(src, /export \{ teintes, couleurDe \} from '\.\/teintes\.js'/); assert.match(src, /data-teinte-c=/);
   assert.match(rd('public/assets/js/pages/produit.js'), /pastillesFiche\(T\)/); assert.match(rd('public/assets/js/pages/produit.js'), /couleur=\(\[a-z-\]\+\)/);
   if (teintes) {
     assert.deepEqual(teintes(get('anissa')).map((t) => t.cle), ['blanc', 'bleu', 'multi', 'noir']);

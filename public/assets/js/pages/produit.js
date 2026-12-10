@@ -117,7 +117,9 @@ function choisir(i) {
   $$('.fg-vue').forEach((f, k) => f.classList.toggle('actif', k === cur));
   $$('.fg-vignette').forEach((b, k) => b.setAttribute('aria-selected', String(k === cur)));
 }
+let teinteK = 0;   // couleur choisie (envoyée au panier)
 function choisirTeinte(k) {
+  teinteK = k;
   const t = T[k]; if (!t) return; const i = vueDe(t); choisir(i);
   const piste = $('#fg-piste'); if (piste && getComputedStyle(piste).overflowX !== 'visible') piste.scrollTo({ left: i * piste.clientWidth, behavior: 'smooth' });
   $('#teinte-nom') && ($('#teinte-nom').textContent = t.nom);
@@ -139,7 +141,7 @@ function bindBuy() {
   let qty = 1; const dispo = S.resteDispo(p.slug);
   $('#qte')?.addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (!b) return; qty = Math.max(1, Math.min(Math.max(1, dispo), qty + Number(b.dataset.d))); $('#qte-val').textContent = qty; });
   const add = () => {
-    const r = S.addToCart(p.slug, qty);
+    const r = S.addToCart(p.slug, qty, T[teinteK]?.nom || '');
     if (r.ok) { setTimeout(() => openCart(), 150); $('#aide-stock') && ($('#aide-stock').textContent = `${S.inCart(p.slug)} dans votre panier.`); }
     else toast(r.raison === 'max' ? `Il ne reste que ${p.stock} exemplaire(s) — déjà dans votre panier.` : 'Cette pièce est épuisée.');
   };

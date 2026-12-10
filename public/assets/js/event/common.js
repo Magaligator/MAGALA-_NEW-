@@ -70,7 +70,8 @@ export const onChange = (fn) => { bus.addEventListener('sel', fn); };
 export const guest = { data: null };
 const cart = { items: [], version: 0 };
 let pending = 0; let chain = Promise.resolve();
-const applyCart = (c) => { if (!c) return; cart.items = (c.items || []).filter((i) => i?.sku && i.qty > 0).map((i) => ({ sku: i.sku, qty: i.qty })); cart.version = c.version || 0; };
+const applyCart = (c) => { if (!c) return; cart.items = (c.items || []).filter((i) => i?.sku && i.qty > 0).map((i) => ({ sku: i.sku, couleur: i.couleur || '', qty: i.qty })); cart.version = c.version || 0; };
+const memeLigne = (i, sku, couleur) => i.sku === sku && (i.couleur || '') === (couleur || '');
 /** Charge l'invitée et sa sélection ; sans identification, retour à la porte d'entrée */
 export async function loadGuest() {
   const r = await api('guest/me');
@@ -90,13 +91,16 @@ function enqueue(fn, { onError } = {}) {
 const FORM_KEY = 'mg.event.form';
 export const sel = {
   read() { const f = LS.get(FORM_KEY, {}); return { items: cart.items.map((i) => ({ ...i })), version: cart.version, firstName: guest.data?.firstName || '', lastName: guest.data?.lastName || '', email: guest.data?.email || '', phone: f.phone || '', whatsapp: f.whatsapp || '', sameNumber: f.sameNumber === true, mailNotif: f.mailNotif ?? null, notifyPref: f.notifyPref || '', attempt: f.attempt || null }; },
-  qty(sku) { return cart.items.find((i) => i.sku === sku)?.qty || 0; },
+  /** quantité d'une ligne (création + couleur) ; sans couleur : toutes les couleurs de la création (le stock est commun) */
+  qty(sku, couleur) { return couleur === undefined ? cart.items.filter((i) => i.sku === sku).reduce((n, i) => n + i.qty, 0) : cart.items.find((i) => memeLigne(i, sku, couleur))?.qty || 0; },
   count() { return cart.items.reduce((n, i) => n + i.qty, 0); },
   pending() { return pending > 0; },
   settled() { return chain; },
-  set(sku, qty, { onError } = {}) {
-    cart.items = cart.items.filter((i) => i.sku !== sku); if (qty > 0) cart.items.push({ sku, qty }); emit();
-    return enqueue(async () => (qty > 0 ? await api(`guest/cart/items/${encodeURIComponent(sku)}`, { method: 'PUT', body: { qty } }) : await api(`guest/cart/items/${encodeURIComponent(sku)}`, { method: 'DELETE' })).cart, { onError }).catch(() => null);
+  set(sku, qty, { onError, couleur = '' } = {}) {
+    const k = cart.items.findIndex((i) => memeLigne(i, sku, couleur));
+    if (qty > 0) { if (k >= 0) cart.items[k].qty = qty; else cart.items.push({ sku, couleur, qty }); } else if (k >= 0) cart.items.splice(k, 1);
+    emit();
+    return enqueue(async () => (await api(`guest/cart/items/${encodeURIComponent(sku)}`, { method: 'PUT', body: { qty: Math.max(0, qty), couleur } })).cart, { onError }).catch(() => null);
   },
   async replace(items) { const r = await enqueue(async () => (await api('guest/cart', { method: 'PUT', body: { items } })).cart); return r; },
   async reload() { if (pending) return; try { applyCart((await api('guest/cart')).cart); emit(); } catch { /* hors ligne */ } },

@@ -25,7 +25,7 @@ try {
     ${attente && c.paiement === 'twint' ? `<div class="bandeau-demo" style="text-align:left"><b>Pour finaliser : TWINT</b> au <b>${esc(paiement?.twint || '')}</b> avec le numéro <b>${esc(c.numero)}</b> en message. La préparation démarre dès réception.</div>` : ''}
     ${c.paiement === 'demo' ? `<div class="bandeau-demo" style="text-align:left"><b>Démonstration</b> — aucun paiement réel n’a été effectué ; un e-mail de confirmation a été rangé dans <code>outbox/</code> (la boîte info@magalai.ch n’est pas encore active).</div>` : ''}
     ${c.livraison === 'express' ? `<p class="italique" style="color:var(--bordeaux)">Votre coursier Express vous appellera avant de se présenter.</p>` : ''}
-    <img class="photo-fill" src="${asset('assets/img/packaging/ecrin-photo-originale-s.jpg')}" alt="Sac cadeau, écrin texturé et pochette en velours bordeaux MAGALAÏ, estampés or" style="width:min(100%,360px);aspect-ratio:4/3;border-radius:4px;margin:1.5rem auto 0" loading="lazy">
+    <img class="photo-fill" src="${asset('assets/img/packaging/ecrin-photo-700.webp')}" alt="Sac cadeau, écrin texturé et pochette en velours bordeaux MAGALAÏ, estampés or" style="width:min(100%,360px);aspect-ratio:4/3;border-radius:4px;margin:1.5rem auto 0" loading="lazy">
     <p style="margin-top:2rem"><a class="btn" href="${urlPage('boutique')}">Continuer ma visite</a></p></div>`;
 } catch {
   wrap.innerHTML = `<div class="aucun"><span class="italique">Commande introuvable</span><p>Le lien est peut-être incomplet.</p><a class="btn" href="${urlPage('boutique')}">Retour à la boutique</a></div>`;
