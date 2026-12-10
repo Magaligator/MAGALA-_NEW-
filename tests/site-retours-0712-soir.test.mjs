@@ -25,23 +25,23 @@ test('collections : une seule phrase chacune (texte demandé)', () => {
 });
 
 test('Reyhan → Fifi : Fifi reçoit les 3 photos ; Reyhan est masquée sans photo, stock conservé, fichiers d’origine gardés', () => {
-  const f = get('fifi'); assert.equal(f.images.length, 10); assert.ok(f.images.slice(1).every((im) => im.src.startsWith('assets/img/ivoire/fifi/')));   // 10/12 : photos studio + les 4 photos du 07/12
+  const f = get('fifi'); assert.equal(f.images.length, 4); assert.ok(f.images.every((im) => im.src.startsWith('assets/img/ivoire/fifi/')));   // 10/12 : photos studio seulement
   const r = get('reyhan'); assert.equal(r.images.length, 0); assert.equal(r.actif, false); assert.equal(r.stock, 1); assert.ok(r.aValider.includes('photo'));
   for (const v of ['ensemble', 'vue-1', 'vue-2']) assert.ok(existsSync(path.join(ROOT, `public/assets/img/produits/reyhan/${v}.webp`)));
 });
 
 test('Eva : vues 3, 4, 5 retirées de la galerie mais fichiers conservés', () => {
-  assert.deepEqual(get('eva').images.map((i) => i.id), ['ensemble', 'vue-1', 'autre-1', 'autre-2', 'autre-3', 'porte-1', 'porte-2', 'porte-3']);   // 10/12 : studio + 3 photos du 07/12 + portées
+  assert.deepEqual(get('eva').images.map((i) => i.id), ['ensemble', 'vue-1', 'porte-1', 'porte-2', 'porte-3']);   // 10/12 : photos studio seulement (bijou + portées)
   for (const v of [3, 4, 5]) assert.ok(existsSync(path.join(ROOT, `public/assets/img/ivoire/eva/reserve/vue-${v}.webp`)));
 });
 
-test('Daniela : deux finitions sélectionnables (stock et photos propres), la finition figure dans la vente privée', async () => {
+test('Daniela : une seule fiche (dorée et argentée), le stock de l’argentée lui est reporté ; la vente privée affiche « Daniela »', async () => {
   const D = await import('../server/event/domain.mjs'); const { getDb } = await import('../server/db.mjs');
   const d = getDb(); const dor = d.prepare("SELECT * FROM produits WHERE slug = 'daniela'").get(); const arg = d.prepare("SELECT * FROM produits WHERE slug = 'daniela-argentee'").get();
-  assert.notEqual(dor.ref, arg.ref); assert.equal(dor.stock, 1); assert.equal(arg.stock, 1);
-  assert.equal(D.nomComplet(d, dor), 'Daniela (dorée)'); assert.equal(D.nomComplet(d, arg), 'Daniela (argentée)');
+  assert.notEqual(dor.ref, arg.ref); assert.equal(dor.stock, 2); assert.equal(arg.stock, 0); assert.equal(arg.actif, 0);
+  assert.equal(D.nomComplet(d, dor), 'Daniela');
   assert.equal(D.nomComplet(d, d.prepare("SELECT * FROM produits WHERE slug = 'eva'").get()), 'Eva');
-  const h = await (await fetch(`${B}/produit/daniela-argentee`)).text(); assert.match(h, /<title>Daniela/);
+  const h = await (await fetch(`${B}/produit/daniela`)).text(); assert.match(h, /<title>Daniela/);
 });
 
 test('fiche produit : livraison à titre informatif, pas de « TVA incluse », galerie 4:5 et photos portées prévues', () => {

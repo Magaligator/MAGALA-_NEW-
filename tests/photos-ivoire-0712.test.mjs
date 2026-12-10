@@ -23,7 +23,8 @@ function webpSize(file) {
 
 // 07/12 au soir : Camila et Seli = 2 photos choisies ; Eva sans les vues 3-5 ; Daniela séparée en deux finitions ; Fifi reçoit les photos « Reyhan »
 // 10/12 : photos studio (bijou + portée) en tête ; les photos ivoire du 07/12 restent dans la galerie (autre-1, autre-2…)
-const attendu = { kimia: 6, mete: 8, camila: 5, daniela: 5, 'daniela-argentee': 3, eva: 8, jessica: 4, seli: 7, soraia: 10, fifi: 10 };
+// 10/12 (2) : seulement les photos studio (anciennes photos et doublons retirés) ; Daniela = une fiche, dorée + argentée
+const attendu = { kimia: 3, mete: 3, camila: 3, daniela: 5, 'daniela-argentee': 3, eva: 5, jessica: 3, seli: 5, soraia: 8, fifi: 4 };
 for (const [slug, n] of Object.entries(attendu)) {
   test(`${slug} : ${n} photos ivoire 4:5, légères, avec texte alternatif et miniature`, () => {
     const p = source.produits.find((x) => x.slug === slug);
@@ -53,10 +54,11 @@ test('aucune photo orpheline dans les dossiers ivoire des pièces mises à jour'
   }
 });
 
-test('Daniela : deux finitions, chacune ses photos ; le slider « Pièces phares » garde ses photos', () => {
+test('Daniela : une seule fiche, dorée et argentée dans la galerie ; le slider « Pièces phares » garde ses photos', () => {
   const d = source.produits.find((x) => x.slug === 'daniela'); const a = source.produits.find((x) => x.slug === 'daniela-argentee');
-  assert.ok(d.images.every((im) => /dorée/.test(im.label))); assert.ok(a.images.every((im) => /argentée/.test(im.label)));
-  assert.equal(d.nom, a.nom); assert.equal(d.finition, 'Doré'); assert.equal(a.finition, 'Argenté');
+  // 10/12 : une seule fiche, les deux finitions dans la galerie ; l'ancienne fiche argentée est masquée
+  assert.ok(d.images.some((im) => /dorée/.test(im.label))); assert.ok(d.images.some((im) => /argentée/.test(im.label)));
+  assert.equal(d.finition, null); assert.deepEqual(d.couleurs, ['or', 'argent']); assert.equal(a.actif, false); assert.equal(a.stock, 0);
   const home = readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
   assert.match(home, /magalai-bijoux\/images\/BO-003-1\.webp/);
 });

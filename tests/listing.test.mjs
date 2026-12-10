@@ -41,7 +41,7 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   assert.equal(new Set(liees.map((p) => p.refListing)).size, 57);
   assert.equal(new Set(cat.produits.map((p) => p.slug)).size, cat.produits.length);
   assert.equal(new Set(cat.produits.map((p) => p.ref)).size, cat.produits.length);
-  // Daniela (BO-L018) existe en deux finitions depuis le 07/12/2026 : la finition argentée est une 2ᵉ pièce de la même ligne du listing
+  // Daniela (BO-L018) : deux finitions depuis le 07/12/2026, réunies sur une seule fiche le 10/12 (stock de l'argentée reporté sur Daniela)
   const argentee = cat.produits.find((p) => p.slug === 'daniela-argentee'); assert.equal(argentee.refListing, null);
   assert.equal(liees.reduce((s, p) => s + p.stock, 0) + argentee.stock, 194);
   const alana = cat.produits.find((p) => p.slug === 'alana'); assert.equal(alana.ref, 'MG-001'); assert.equal(alana.stock, 6); assert.equal(alana.refListing, 'BO-L002');
@@ -54,7 +54,8 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   for (const nom of ['nadine', 'solange', 'tecla']) { const p = cat.produits.find((x) => x.slug === nom); assert.equal(p.stock, 0); assert.equal(p.actif, false); assert.ok(p.aValider.includes('stock')); }
   // pièces déjà en vente : active et prix d'origine inchangés
   // 05/12/2026 : Claire (CHF 40, stock 2) mise en vente avec ses vraies photos ivoire → 47 (+ Elisabeth, Nayla à prix provisoire)
-  assert.equal(cat.produits.filter((p) => p.actif).length, 49);
+  // 10/12/2026 : Daniela dorée + argentée réunies en une seule fiche (Daniela argentée masquée, stock reporté) → 48
+  assert.equal(cat.produits.filter((p) => p.actif).length, 48);
 });
 
 test('collections : cinq collections, noms et accroches demandés', () => {
