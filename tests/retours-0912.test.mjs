@@ -77,7 +77,7 @@ test('parcours de vente : identifiées → sélection → panier validé → en 
 test('écrans : œil sur les mots de passe, « prête » après consultation, infographie, formulaire complet, pas de saut de page', () => {
   const oeil = rd('public/assets/js/oeil.js'); assert.match(oeil, /Afficher le mot de passe/); assert.match(oeil, /MutationObserver/);
   for (const f of ['public/assets/js/admin.js', 'public/assets/js/event/staff-login.js', 'public/assets/js/event/admin.js']) assert.match(rd(f), /oeil\.js/, f);
-  const prep = rd('public/assets/js/event/preparation.js'); assert.match(prep, /marquerConsultee/); assert.match(prep, /pretBloque\(r\)/); assert.match(prep, /kind === 'ready' && !consultees\.has\(id\)/);
+  const prep = rd('public/assets/js/event/preparation.js'); assert.match(prep, /marquerConsultee/); assert.match(prep, /pretBloque\(r\)/); assert.match(prep, /kind === 'ready' && !estConsultee\(id\)/);
   const tx = rd('public/assets/js/event/textes.js');
   for (const s of ['Comment réserver vos bijoux ?', 'Choisissez vos pièces', 'Validez votre panier', 'On prépare votre commande', 'Vos bijoux sont prêts !', 'Un dernier rappel', 'Après le rappel, il vous reste 10 min avant que vos bijoux soient remis en vente.']) assert.ok(tx.includes(s), s);
   assert.match(rd('public/assets/js/event/shop.js'), /etapesHtml\(/); assert.doesNotMatch(rd('public/assets/js/event/shop.js'), /T\.introTexte/);

@@ -18,7 +18,8 @@ test('chaque description : 2 à 4 phrases, 35 à 70 mots', () => {
 });
 
 test('aucune description identique, aucun superlatif creux, aucune allégation non vérifiable', () => {
-  assert.equal(new Set(cat.produits.map((p) => p.description)).size, cat.produits.length, 'descriptions en double');
+  const enVente = cat.produits.filter((p) => p.actif !== false);   // 10/12 : Fifi (retirée) a donné son texte à Christiane
+  assert.equal(new Set(enVente.map((p) => p.description)).size, enVente.length, 'descriptions en double');
   for (const p of cat.produits) {
     assert.doesNotMatch(p.description, /luxe|luxueu|haut de gamme|exceptionnel|intemporel/i, `${p.slug} : mot réservé`);
     assert.doesNotMatch(p.description, /hypoallerg|résistant à l.eau|waterproof|indestructible|garanti/i, `${p.slug} : allégation non vérifiée`);

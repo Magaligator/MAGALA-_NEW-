@@ -55,7 +55,8 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   // pièces déjà en vente : active et prix d'origine inchangés
   // 05/12/2026 : Claire (CHF 40, stock 2) mise en vente avec ses vraies photos ivoire → 47 (+ Elisabeth, Nayla à prix provisoire)
   // 10/12/2026 : Daniela dorée + argentée réunies en une seule fiche (Daniela argentée masquée, stock reporté) → 48
-  assert.equal(cat.produits.filter((p) => p.actif).length, 48);
+  // 10/12/2026 au soir : Fifi (= Christiane) et Ornella retirées, Reyhan mise en ligne avec ses photos → 47
+  assert.equal(cat.produits.filter((p) => p.actif).length, 47);
 });
 
 test('collections : cinq collections, noms et accroches demandés', () => {

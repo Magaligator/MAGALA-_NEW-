@@ -67,7 +67,7 @@ export function productLd(p, cat, ogImage) {
   const until = new Date(); until.setFullYear(until.getFullYear() + 1);
   return {
     '@context': 'https://schema.org', '@type': 'Product', '@id': url + '#product', name: `${p.nom} — boucles d’oreilles`, url, sku: p.ref, mpn: p.ref,
-    description: `${p.description} ${p.personnalite}`.trim(), image: images, category: 'Boucles d’oreilles', brand: { '@type': 'Brand', name: 'MAGALAÏ' },
+    description: `${p.description} ${p.personnalite || ''}`.trim(), image: images, category: 'Boucles d’oreilles', brand: { '@type': 'Brand', name: 'MAGALAÏ' },
     ...(p.matiere ? { material: p.matiere } : {}), ...(p.couleurs?.length ? { color: p.couleurs.join(', ') } : {}),
     isPartOf: { '@type': 'CollectionPage', name: colName(cat, p.collection), url: abs(`/boutique/${p.collection}`) },
     offers: {
@@ -122,7 +122,7 @@ export function metaFor(route, ctx) {
       let title = `${p.nom} : boucles d’oreilles${mat ? ' ' + mat : ''} | MAGALAÏ`;
       if (title.length > 68) title = `${p.nom} : boucles d’oreilles | MAGALAÏ`;   // matière trop longue (ex. argent plaqué or 14 k ou or rose 14 k) : on l’omet plutôt que de tronquer
       const suffix = ` ${money(p.prix)} · ${colName(cat, p.collection)}. Livraison Express.`;
-      const desc = trunc(`${p.description} ${p.personnalite}`, 158 - suffix.length) + suffix;
+      const desc = trunc(`${p.description} ${p.personnalite || ''}`.trim(), 158 - suffix.length) + suffix;
       const og = ogImageFor('produit', p.slug);
       return { ...base, path: `/produit/${p.slug}`, ogType: 'product', title, description: desc, ogImage: og,
         ld: [productLd(p, cat, og), crumbs(['Boutique', '/boutique'], [colName(cat, p.collection), `/boutique/${p.collection}`], [p.nom, null])],
@@ -238,7 +238,7 @@ export function ssrProduit(p, cat) {
 <div class="fiche"><div class="fg"><div class="fg-piste">${im ? `<figure class="fg-vue premiere${/\/ivoire\/|magalai-bijoux/.test(im.src) ? ' plein' : ''}"><img src="/${im.src}" alt="Boucles d’oreilles ${esc(p.nom)}${mat ? ' ' + esc(mat) : ''} — ${esc(im.label || 'vue d’ensemble')}" width="1000" height="1250" fetchpriority="high"></figure>` : '<div class="fg-vide">Photo à venir</div>'}</div></div>
 <div class="infos"><a class="kicker" href="/boutique/${p.collection}">${esc(col?.nom || '')}</a>
 <h1 class="nom-xl">${nomHtml({ ...p, nomSvg: p.nomSvg || nomSvg(p.nom) }, 'clamp(3rem,6.4vw,5.2rem)').replace('<span class="sr-only">' + esc(p.nom) + '</span>', `<span class="sr-only">${esc(p.nom)} — boucles d’oreilles${mat ? ' ' + esc(mat) : ''}</span>`)}</h1>
-<p class="prix-xl">${money(p.prix)}</p><p class="desc">${esc(p.description)}</p><p class="personnalite">« ${esc(p.personnalite)} »</p>
+<p class="prix-xl">${money(p.prix)}</p><p class="desc">${esc(p.description)}</p>${p.personnalite ? `<p class="personnalite">« ${esc(p.personnalite)} »</p>` : ''}
 <ul class="attributs">${p.matiere ? `<li>${esc(p.matiere)}</li>` : ''}${p.pierre ? `<li>${esc(p.pierre)}</li>` : ''}<li>${esc(col?.accroche || '')}</li></ul>
 <p class="stock-ligne ${p.stock === 0 ? 'epuise' : p.stock <= 3 ? 'bas' : ''}"><i></i>${p.stock === 0 ? 'Épuisée pour le moment' : p.stock <= 3 ? `Plus que ${p.stock} exemplaire${p.stock > 1 ? 's' : ''}` : 'En stock — prête à partir'}</p></div></div>`;
 }

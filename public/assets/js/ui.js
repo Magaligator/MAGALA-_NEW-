@@ -38,9 +38,42 @@ export function colNom(c, size) {
   return `<span class="nom-repli"${st}>${esc(c.nom)}</span>`;
 }
 
+// ---- teintes (10/12/2026) : pièces en plusieurs couleurs, déduites des libellés des photos (« Blanc », « Portée — noire », « Finition dorée »…)
+//  Pastilles de couleur sur les cartes et la fiche : un clic montre la boucle d'oreilles de cette couleur.
+const TEINTES = [
+  ['or-rose', 'Or rose', '#E2AD96', /or rose/],
+  ['argent', 'Argent', '#C9CCD3', /argent/],
+  ['or', 'Doré', '#D2AE4F', /\bdor[ée]|^or\b/],
+  ['blanc', 'Blanc', '#F7F3EA', /\bblanc|\bblanche/],
+  ['noir', 'Noir', '#1E1B1B', /\bnoire?\b/],
+  ['bleu', 'Bleu', '#3E6DB5', /\bbleue?\b/],
+  ['rouge', 'Rouge', '#A3202E', /\brouge/],
+  ['multi', 'Multicolore', 'conic-gradient(#d9534f, #f0ad4e, #5cb85c, #5bc0de, #7a5cc0, #d9534f)', /multicolore/],
+];
+export function teintes(p) {
+  const groupes = new Map();
+  (p.images || []).forEach((im) => {
+    const l = String(im.label || '').toLowerCase(); const t = TEINTES.find((x) => x[3].test(l)); if (!t) return;
+    let g = groupes.get(t[0]); if (!g) { g = { cle: t[0], nom: t[1], fond: t[2], vues: [], porte: null }; groupes.set(t[0], g); }
+    if (/^porte/.test(im.id || '')) g.porte ||= im; else g.vues.push(im);
+  });
+  const L = [...groupes.values()].filter((g) => g.vues.length || g.porte);
+  return L.length > 1 ? L : [];
+}
+const pastilles = (T, attrs) => `<div class="teintes" role="group" aria-label="Couleurs disponibles">${T.map((t, k) => `<button type="button" class="teinte${k === 0 ? ' on' : ''}" ${attrs(t, k)} style="--t:${t.fond}" aria-label="Couleur : ${esc(t.nom)}" aria-pressed="${k === 0}" title="${esc(t.nom)}"></button>`).join('')}</div>`;
+export const pastillesFiche = (T) => pastilles(T, (t, k) => `data-teinte-f="${k}"`);
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-teinte-c]'); const c = b?.closest('.carte'); if (!c) return;
+  e.preventDefault(); const a = c.querySelector('img.a'); const bb = c.querySelector('img.b');
+  if (a) { a.src = b.dataset.a; a.classList.toggle('avec-b', !!b.dataset.b); }
+  if (bb) { if (b.dataset.b) bb.src = b.dataset.b; bb.hidden = !b.dataset.b; }
+  const lien = c.querySelector('.carte-visuel'); if (lien) lien.href = lien.href.replace(/#.*$/, '') + '#couleur=' + b.dataset.teinteC;
+  c.querySelectorAll('.teinte').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+});
+
 // ---- carte produit
 export function carte(p, { ajout = true } = {}) {
-  const bas = p.stock > 0 && p.stock <= 3;
+  const bas = p.stock > 0 && p.stock <= 3; const T = teintes(p);
   const b = p.images?.find((im) => /^porte/.test(im.id || '')) || p.images?.[1]; const src = img(p, 0, 'mini');   // survol : une photo portée si elle existe, sinon la 2ᵉ vue
   return `<article class="carte${p.stock === 0 ? ' epuise' : ''}" data-slug="${p.slug}">
   <a class="carte-visuel" href="${urlProduit(p.slug)}" aria-label="${esc(p.nom)}">
@@ -53,6 +86,7 @@ export function carte(p, { ajout = true } = {}) {
     <h3 class="carte-titre"><a href="${urlProduit(p.slug)}">${nom(p, '1.55rem')}</a></h3>
     <span class="carte-meta">${esc(collection(p.collection)?.nom || '')}${p.pierre ? ' · ' + esc(p.pierre) : ''}</span>
     <span class="carte-prix">${money(p.prix)}</span>
+    ${T.length ? pastilles(T, (t) => `data-teinte-c="${t.cle}" data-a="${asset((t.vues[0] || t.porte).src)}" data-b="${t.porte && t.vues.length ? asset(t.porte.src) : ''}"`) : ''}
   </div>
   ${ajout ? (p.stock > 0 ? `<button class="carte-ajout" data-add="${p.slug}">Ajouter au panier</button>` : `<a class="carte-ajout" href="${urlProduit(p.slug)}#prevenir" style="display:grid;place-items:center">Me prévenir</a>`) : ''}
 </article>`;

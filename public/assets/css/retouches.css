@@ -64,15 +64,19 @@ html.am .chip, html.am .chips-collections a, html.am .chips-collections button, 
 /* textes courants un peu plus foncés : meilleure lisibilité sur fond blanc */
 html.am .section p, html.am .chapo, html.am .page-tete p { color: #5B4E51; }
 
-/* 10/12/2026 — bouton « Vente privée » remis sur l'accueil (bandeau sous le slider) */
-.vp-accueil { background: var(--bordeaux); color: #fff; }
-.vp-accueil-in { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem 2rem; padding-block: 1.35rem; flex-wrap: wrap; }
-.vp-accueil-txt { display: grid; gap: .2rem; margin: 0; }
-.vp-accueil-txt .kicker { color: var(--or); }
-.vp-accueil-txt b { font-family: var(--f-titre); font-weight: 400; font-size: clamp(1.25rem, 2.2vw, 1.6rem); letter-spacing: .01em; }
-.vp-accueil-txt span:last-child { font-size: .9rem; opacity: .85; }
-.vp-accueil .vp-accueil-btn { background: #fff; color: var(--bordeaux); border-color: #fff; white-space: nowrap; }
-.vp-accueil .vp-accueil-btn:hover { background: transparent; color: #fff; }
-@media (max-width: 640px) { .vp-accueil-in { flex-direction: column; align-items: stretch; text-align: center; } .vp-accueil-txt { justify-items: center; } .vp-accueil-btn { justify-content: center; } }
+/* 10/12/2026 — bouton « Vente privée » seul, en bas de l'accueil (plus de bandeau) */
+.vp-accueil { display: flex; justify-content: center; padding: clamp(2rem, 5vw, 3.2rem) 1rem 0; }
+.vp-accueil .vp-accueil-btn { margin: 0; padding: .95rem 1.8rem; font-size: .74rem; }
 /* Mes créations : collection de la pièce au-dessus du titre */
 #occasions-home .occ-col { display: block; font-size: .66rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; opacity: .9; margin-bottom: .35rem; }
+
+/* 10/12/2026 — pastilles de couleur (cartes + fiche) : un clic montre la boucle de cette couleur */
+.teintes { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .55rem; }
+.teinte { width: 15px; height: 15px; padding: 0; border-radius: 50%; background: var(--t); border: 1px solid rgba(40, 20, 20, .22); cursor: pointer; transition: box-shadow .2s, transform .2s; }
+.teinte:hover { transform: scale(1.12); }
+.teinte.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--bordeaux); }
+.teinte:focus-visible { outline: 2px solid var(--bordeaux); outline-offset: 3px; }
+.teintes-fiche { margin: .2rem 0 1.2rem; }
+.teintes-fiche .teintes-t { font-size: .74rem; letter-spacing: .18em; text-transform: uppercase; color: var(--encre, #3a2a2a); }
+.teintes-fiche .teinte { width: 22px; height: 22px; }
+.teintes-fiche .teintes { gap: .7rem; margin-top: .6rem; }

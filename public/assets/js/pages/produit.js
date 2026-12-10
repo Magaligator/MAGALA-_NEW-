@@ -3,7 +3,7 @@ import { initLayout, openCart } from '../layout.js';
 import * as S from '../store.js';
 import { asset, demanderRetour } from '../api.js';
 import { icon } from '../icons.js';
-import { esc, $, $$, nom, money, urlPage, urlProduit, urlCollection, urlBoutique, toast, reveal, carte } from '../ui.js';
+import { esc, $, $$, nom, money, urlPage, urlProduit, urlCollection, urlBoutique, toast, reveal, carte, teintes, pastillesFiche } from '../ui.js';
 import { img } from '../store.js';
 import { similaires, recemmentVues } from '../reco.js';
 import { LABELS } from '../search.js';
@@ -21,7 +21,7 @@ S.pushSeen(p.slug);
 const col = S.collection(p.collection);
 const pierreDistincte = p.pierre && !String(p.matiere || '').toLowerCase().includes(String(p.pierre).toLowerCase());   // « Zircon » ne s'affiche pas deux fois (matière + pierre)
 document.title = `${p.nom} — boucles d’oreilles ${p.matiere ? '· ' + p.matiere : ''} | MAGALAÏ`;
-document.querySelector('meta[name="description"]')?.setAttribute('content', `${p.description} ${p.personnalite}`);
+document.querySelector('meta[name="description"]')?.setAttribute('content', `${p.description} ${p.personnalite || ''}`.trim());
 
 // ---- galerie : les vues de la pièce, puis les photos portées (mannequin) quand elles existent
 //  · photos sur fond ivoire et photos portées : pleine image ; photos détourées : posées sur le même fond ivoire
@@ -29,6 +29,9 @@ const estPortee = (im) => /^porte/.test(im.id || '');
 const vues = [...(p.images || []).filter((im) => !estPortee(im)), ...(p.images || []).filter(estPortee)]
   .map((im) => ({ src: asset(im.src), label: estPortee(im) ? (im.label || 'Portée') : im.label, portee: estPortee(im), plein: estPortee(im) || /\/ivoire\/|magalai-bijoux/.test(im.src) }));
 let cur = 0;
+// ---- couleurs (10/12/2026) : pastilles ; un clic montre la boucle d'oreilles de cette couleur (lien des cartes : #couleur=<clé>)
+const T = teintes(p);
+const vueDe = (t) => Math.max(0, vues.findIndex((v) => v.src === asset((t.vues[0] || t.porte).src)));
 // ---- finitions : les pièces du même prénom (ex. Daniela dorée / argentée) — chacune garde ses photos et son stock
 const finitions = S.produits().filter((x) => x.nom.toLowerCase() === p.nom.toLowerCase() && x.finition).sort((a, b) => a.ordre - b.ordre || a.ref.localeCompare(b.ref));
 const libFinition = (x) => String(x.finition || '').replace(/^Doré$/i, 'Dorée').replace(/^Argenté$/i, 'Argentée');
@@ -62,9 +65,10 @@ function renderFiche() {
       <a class="kicker" href="${urlCollection(p.collection)}">${esc(col?.nom || '')}</a>
       <h1 class="nom-xl">${nom(p, 'clamp(3rem,6.4vw,5.2rem)')}<span class="sr-only"> — boucles d’oreilles${p.matiere ? ' ' + esc(String(p.matiere).split(',')[0].toLowerCase()) : ''}</span></h1>
       <p class="prix-xl">${money(p.prix)}</p>
+      ${T.length ? `<div class="teintes-fiche"><span class="teintes-t">Couleur : <b id="teinte-nom">${esc(T[0].nom)}</b></span>${pastillesFiche(T)}</div>` : ''}
       ${finitions.length > 1 ? `<div class="finitions" role="group" aria-label="Finition"><span class="finitions-t">Finition : <b>${esc(libFinition(p))}</b></span><div class="finitions-l">${finitions.map((x) => `<a class="finition${x.slug === p.slug ? ' on' : ''}" href="${urlProduit(x.slug)}" ${x.slug === p.slug ? 'aria-current="true"' : ''}><img src="${img(x, 0, 'mini')}" alt="" width="48" height="60"><span>${esc(libFinition(x))}</span>${x.stock === 0 ? '<small>épuisée</small>' : ''}</a>`).join('')}</div></div>` : ''}
       <p class="desc">${esc(p.description)}</p>
-      <p class="personnalite">« ${esc(p.personnalite)} »</p>
+      ${p.personnalite ? `<p class="personnalite">« ${esc(p.personnalite)} »</p>` : ''}
       <div class="attributs">${p.matiere ? `<span>${esc(p.matiere)}</span>` : ''}${pierreDistincte ? `<span>${esc(p.pierre)}</span>` : ''}<span>${esc(S.collection(p.collection)?.accroche || '')}</span></div>
       <div class="stock-ligne ${epuise ? 'epuise' : bas ? 'bas' : ''}"><i></i>${epuise ? 'Épuisée pour le moment' : bas ? `Plus que ${p.stock} exemplaire${p.stock > 1 ? 's' : ''}` : 'En stock — prête à partir'}</div>
       ${epuise ? `<div class="prevenir" id="prevenir"><h3>Prévenez-moi de son retour</h3><p>Laissez votre e-mail : nous vous écrivons dès que ${esc(p.nom)} est de nouveau disponible.</p>
@@ -113,7 +117,15 @@ function choisir(i) {
   $$('.fg-vue').forEach((f, k) => f.classList.toggle('actif', k === cur));
   $$('.fg-vignette').forEach((b, k) => b.setAttribute('aria-selected', String(k === cur)));
 }
+function choisirTeinte(k) {
+  const t = T[k]; if (!t) return; const i = vueDe(t); choisir(i);
+  const piste = $('#fg-piste'); if (piste && getComputedStyle(piste).overflowX !== 'visible') piste.scrollTo({ left: i * piste.clientWidth, behavior: 'smooth' });
+  $('#teinte-nom') && ($('#teinte-nom').textContent = t.nom);
+  $$('[data-teinte-f]').forEach((x) => { const on = Number(x.dataset.teinteF) === k; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+}
 function bindGallery() {
+  $$('[data-teinte-f]').forEach((b) => b.addEventListener('click', () => choisirTeinte(Number(b.dataset.teinteF))));
+  const voulue = (location.hash.match(/couleur=([a-z-]+)/) || [])[1]; if (voulue) { const k = T.findIndex((t) => t.cle === voulue); if (k > 0) requestAnimationFrame(() => choisirTeinte(k)); }
   $$('.fg-agrandir').forEach((b) => b.addEventListener('click', () => lightbox(Number(b.dataset.v))));
   $$('.fg-vignette').forEach((b) => { b.addEventListener('click', () => choisir(Number(b.dataset.v))); b.addEventListener('mouseenter', () => choisir(Number(b.dataset.v))); });
   $('.fg-vignettes')?.addEventListener('keydown', (e) => {

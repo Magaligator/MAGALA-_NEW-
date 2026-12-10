@@ -12,8 +12,11 @@ let ouvert = null;   // commande affichée en grand (id)
 // « Commande prête » n'est possible qu'après avoir ouvert la commande au moins une fois (09/12/2026) — mémorisé sur cet appareil
 const CLE_VUES = 'mg.prep.consultees';
 const consultees = (() => { try { return new Set(JSON.parse(localStorage.getItem(CLE_VUES) || '[]')); } catch { return new Set(); } })();
-function marquerConsultee(id) { if (consultees.has(id)) return; consultees.add(id); try { localStorage.setItem(CLE_VUES, JSON.stringify([...consultees].slice(-300))); } catch { /* navigation privée */ } }
-const pretBloque = (r) => !consultees.has(r.id);
+// clé = numéro + heure de création : une commande d'une autre soirée (ou d'une démo relancée) qui reprend le même numéro reste grise (10/12/2026)
+const cleVue = (id) => { const r = Q.reservations.find((x) => x.id === id); return r ? `${r.id}:${r.createdAt}` : String(id); };
+function marquerConsultee(id) { const k = cleVue(id); if (consultees.has(k)) return; consultees.add(k); try { localStorage.setItem(CLE_VUES, JSON.stringify([...consultees].slice(-300))); } catch { /* navigation privée */ } }
+const estConsultee = (id) => consultees.has(cleVue(id));
+const pretBloque = (r) => !estConsultee(r.id);
 const AIDE_CONSULTER = 'Ouvrez d’abord la commande pour vérifier les articles';
 
 const groupes = () => ({
@@ -70,7 +73,7 @@ function ligne(r) {
   const urgent = r.state === 'active' && r.payState === 'unpaid' && r.expiresAt && reste(r) < 300000;
   const noms = r.items.map((i) => `${esc(i.name)}${i.qty > 1 ? ` ×${i.qty}` : ''}`).join(', ');
   const bouton = r.prepState === 'pending' ? `<button type="button" class="st-btn plein" data-act="claim" data-id="${r.id}" ${dis(r)}>Préparer la commande</button>`
-    : r.prepState === 'preparing' ? (pretBloque(r) ? `<button type="button" class="st-btn contour plein pr-a-ouvrir" data-ouvrir="${r.id}" title="${AIDE_CONSULTER}">Ouvrir la commande<small>puis « Commande prête »</small></button>` : `<button type="button" class="st-btn ok plein" data-act="ready" data-id="${r.id}" ${dis(r)}>Commande prête</button>`)
+    : r.prepState === 'preparing' ? (pretBloque(r) ? `<button type="button" class="st-btn gris plein pr-a-ouvrir" data-ouvrir="${r.id}" title="${AIDE_CONSULTER}">Commande prête<small>ouvrez d’abord la commande</small></button>` : `<button type="button" class="st-btn ok plein" data-act="ready" data-id="${r.id}" ${dis(r)}>Commande prête</button>`)
     : r.prepState === 'return_required' ? `<button type="button" class="st-btn danger plein" data-act="return" data-id="${r.id}" ${dis(r)} ${['in_progress', 'paid'].includes(r.payState) ? 'disabled' : ''}>Remettre en stock</button>` : '';
   const temps = r.prepState === 'return_required' && r.unpackAt && r.state === 'active' ? `<span class="pr-temps" data-expire-l="${r.expiresAt}">${mmss(r.expiresAt - serverNow())}</span>`
     : r.prepState === 'ready' && r.expiresAt && r.state === 'active' ? `<span class="pr-temps" data-expire-l="${r.expiresAt}">${mmss(r.expiresAt - serverNow())}</span>`
@@ -110,7 +113,7 @@ async function refresh() {
   } catch (e) { if (handle401(e)) return; message = e instanceof ApiError && e.code === 'network' ? 'Réseau indisponible : la file n’est plus actualisée.' : e.message; render(); }
 }
 async function act(kind, id) {
-  if (kind === 'ready' && !consultees.has(id)) { message = AIDE_CONSULTER + ', puis touchez « Commande prête ».'; ouvert = id; marquerConsultee(id); render(); return; }
+  if (kind === 'ready' && !estConsultee(id)) { message = AIDE_CONSULTER + ', puis touchez « Commande prête ».'; ouvert = id; marquerConsultee(id); render(); return; }
   busy.add(id); message = ''; info = ''; render();
   try {
     if (NOTIF_ACTS.includes(kind)) info = await notifAction(kind, id);

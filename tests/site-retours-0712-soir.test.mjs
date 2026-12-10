@@ -24,10 +24,15 @@ test('collections : une seule phrase chacune (texte demandé)', () => {
   for (const x of Object.values(t)) assert.equal(x.split(/[.!?](\s|$)/).filter((p) => p && p.trim()).length, 1);
 });
 
-test('Reyhan → Fifi : Fifi reçoit les 3 photos ; Reyhan est masquée sans photo, stock conservé, fichiers d’origine gardés', () => {
-  const f = get('fifi'); assert.equal(f.images.length, 4); assert.ok(f.images.every((im) => im.src.startsWith('assets/img/ivoire/fifi/')));   // 10/12 : photos studio seulement
-  const r = get('reyhan'); assert.equal(r.images.length, 0); assert.equal(r.actif, false); assert.equal(r.stock, 1); assert.ok(r.aValider.includes('photo'));
-  for (const v of ['ensemble', 'vue-1', 'vue-2']) assert.ok(existsSync(path.join(ROOT, `public/assets/img/produits/reyhan/${v}.webp`)));
+test('10/12 au soir : Fifi → Christiane (Fifi et Ornella retirées) ; Reyhan en ligne avec ses photos studio', () => {
+  const c = get('christiane'); assert.equal(c.images.length, 4); assert.ok(c.images.every((im) => im.src.startsWith('assets/img/ivoire/christiane/')));
+  assert.equal(c.description, get('fifi').description); assert.equal(c.collection, 'essentielles'); assert.equal(c.prix, 37);   // texte de Fifi, prix de Christiane
+  for (const s of ['fifi', 'ornella']) { assert.equal(get(s).actif, false); assert.equal(get(s).images.length, 0); }
+  assert.ok(!existsSync(path.join(ROOT, 'public/assets/img/ivoire/fifi')) && !existsSync(path.join(ROOT, 'public/assets/img/produits/ornella')));
+  const r = get('reyhan'); assert.equal(r.actif, true); assert.equal(r.stock, 1); assert.ok(!r.aValider.includes('photo'));
+  assert.deepEqual(r.images.map((i) => i.id), ['ensemble', 'vue-1', 'porte-1']); assert.ok(!existsSync(path.join(ROOT, 'public/assets/img/produits/reyhan')));
+  const k = get('kathy'); assert.equal(k.collection, 'essentielles'); assert.deepEqual(k.images.map((i) => i.id), ['ensemble', 'porte-1']);
+  assert.match(readFileSync(path.join(ROOT, 'server/server.mjs'), 'utf8'), /fifi: 'christiane'/);
 });
 
 test('Eva : vues 3, 4, 5 retirées de la galerie mais fichiers conservés', () => {

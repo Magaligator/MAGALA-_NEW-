@@ -563,7 +563,7 @@
       "nom": "Christiane",
       "nomSource": "Christiane",
       "collection": "essentielles",
-      "type": "creoles",
+      "type": "puces",
       "prix": 37,
       "stock": 3,
       "nouveau": false,
@@ -573,16 +573,15 @@
       "matiere": null,
       "pierre": null,
       "couleurs": [
-        "or",
-        "rose"
+        "or"
       ],
       "occasions": [
         "quotidien",
-        "bureau",
+        "soiree",
         "cadeau"
       ],
-      "description": "De petites créoles où le rose rencontre le doré dans un cercle délicat. Le contraste des deux teintes adoucit la finition dorée et réchauffe le visage. Un classique revisité avec tendresse, à porter chaque jour ou à offrir.",
-      "personnalite": "Pour celle qui aime le beau sans effort.",
+      "description": "Des formes rondes en finition dorée, suspendues pour dessiner un mouvement lumineux. Leurs courbes se répondent et attrapent la lumière à chaque pas. Un bijou simple et joyeux, qui donne de l'élan à une tenue de tous les jours.",
+      "personnalite": "Pour celle qui ose.",
       "dimensions": null,
       "poids": null,
       "fermoir": null,
@@ -590,17 +589,22 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/christiane/ensemble.webp"
+          "src": "assets/img/ivoire/christiane/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/christiane/vue-1.webp"
+          "src": "assets/img/ivoire/christiane/vue-1.webp"
         },
         {
           "id": "vue-2",
           "label": "Vue 2",
-          "src": "assets/img/produits/christiane/vue-2.webp"
+          "src": "assets/img/ivoire/christiane/vue-2.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/christiane/porte-1.webp"
         }
       ],
       "refListing": "BO-L011",
@@ -608,7 +612,7 @@
         "prix"
       ],
       "finition": "Doré",
-      "details": "Petites créoles roses et dorées"
+      "details": "Pendantes fantaisie rondes dorées"
     },
     {
       "ref": "MG-011",
@@ -853,11 +857,6 @@
           "src": "assets/img/ivoire/daniela/ensemble.webp"
         },
         {
-          "id": "vue-1",
-          "label": "Finition dorée, autre vue",
-          "src": "assets/img/ivoire/daniela/vue-1.webp"
-        },
-        {
           "id": "argentee-1",
           "label": "Finition argentée",
           "src": "assets/img/ivoire/daniela/argentee-1.webp"
@@ -1027,17 +1026,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/fabiola/ensemble.webp"
+          "src": "assets/img/ivoire/fabiola/ensemble.webp"
         },
         {
           "id": "vue-1",
           "label": "Vue 1",
-          "src": "assets/img/produits/fabiola/vue-1.webp"
+          "src": "assets/img/ivoire/fabiola/vue-1.webp"
         },
         {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/fabiola/vue-2.webp"
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/fabiola/porte-1.webp"
         }
       ],
       "refListing": "BO-L021",
@@ -1058,7 +1057,7 @@
       "stock": 3,
       "nouveau": false,
       "vedette": false,
-      "actif": true,
+      "actif": false,
       "provisoire": true,
       "matiere": null,
       "pierre": null,
@@ -1075,28 +1074,7 @@
       "dimensions": null,
       "poids": null,
       "fermoir": null,
-      "images": [
-        {
-          "id": "ensemble",
-          "label": "Vue d'ensemble",
-          "src": "assets/img/ivoire/fifi/ensemble.webp"
-        },
-        {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/ivoire/fifi/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/ivoire/fifi/vue-2.webp"
-        },
-        {
-          "id": "porte-1",
-          "label": "Portée",
-          "src": "assets/img/ivoire/fifi/porte-1.webp"
-        }
-      ],
+      "images": [],
       "refListing": "BO-L022",
       "aValider": [
         "prix"
@@ -1201,6 +1179,11 @@
           "id": "porte-1",
           "label": "Portée",
           "src": "assets/img/ivoire/gihene/porte-1.webp"
+        },
+        {
+          "id": "porte-2",
+          "label": "Portée",
+          "src": "assets/img/ivoire/gihene/porte-2.webp"
         }
       ],
       "refListing": "BO-L024",
@@ -1414,7 +1397,7 @@
       "slug": "kathy",
       "nom": "Kathy",
       "nomSource": "Kathy",
-      "collection": "audacieuses",
+      "collection": "essentielles",
       "type": "statement",
       "prix": 93,
       "stock": 6,
@@ -1441,6 +1424,11 @@
           "id": "ensemble",
           "label": "Vue d'ensemble",
           "src": "assets/img/ivoire/kathy/ensemble.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/kathy/porte-1.webp"
         }
       ],
       "refListing": "BO-L029",
@@ -1578,6 +1566,11 @@
           "id": "ensemble",
           "label": "Vue d'ensemble",
           "src": "assets/img/ivoire/lucette/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/lucette/vue-1.webp"
         },
         {
           "id": "porte-1",
@@ -1737,6 +1730,11 @@
           "id": "ensemble",
           "label": "Vue d'ensemble",
           "src": "assets/img/ivoire/magali/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/magali/vue-1.webp"
         },
         {
           "id": "porte-1",
@@ -1936,7 +1934,7 @@
       "stock": 2,
       "nouveau": false,
       "vedette": false,
-      "actif": true,
+      "actif": false,
       "provisoire": true,
       "matiere": null,
       "pierre": null,
@@ -1951,23 +1949,7 @@
       "dimensions": null,
       "poids": null,
       "fermoir": null,
-      "images": [
-        {
-          "id": "ensemble",
-          "label": "Vue d'ensemble",
-          "src": "assets/img/produits/ornella/ensemble.webp"
-        },
-        {
-          "id": "vue-1",
-          "label": "Vue 1",
-          "src": "assets/img/produits/ornella/vue-1.webp"
-        },
-        {
-          "id": "vue-2",
-          "label": "Vue 2",
-          "src": "assets/img/produits/ornella/vue-2.webp"
-        }
-      ],
+      "images": [],
       "refListing": "BO-L043",
       "aValider": [
         "prix"
@@ -2100,7 +2082,7 @@
       "stock": 1,
       "nouveau": false,
       "vedette": false,
-      "actif": false,
+      "actif": true,
       "provisoire": true,
       "matiere": null,
       "pierre": null,
@@ -2117,10 +2099,25 @@
       "dimensions": null,
       "poids": null,
       "fermoir": null,
-      "images": [],
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/ivoire/reyhan/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/reyhan/vue-1.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/reyhan/porte-1.webp"
+        }
+      ],
       "refListing": "BO-L046",
       "aValider": [
-        "photo",
         "prix"
       ],
       "finition": "Doré",
@@ -2390,7 +2387,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/agnie/ensemble.webp"
+          "src": "assets/img/ivoire/agnie/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/agnie/vue-1.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/agnie/porte-1.webp"
         }
       ],
       "refListing": "BO-L053",
@@ -2476,7 +2483,17 @@
         {
           "id": "ensemble",
           "label": "Vue d'ensemble",
-          "src": "assets/img/produits/triana/ensemble.webp"
+          "src": "assets/img/ivoire/triana/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/triana/vue-1.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/triana/porte-1.webp"
         }
       ],
       "refListing": "BO-L055",
@@ -2754,7 +2771,7 @@
       "couleurs": [],
       "occasions": [],
       "description": "Un éclat de zircon posé sur une monture rhodiée, pour une lumière claire et nette. Le contraste entre la pierre et le métal affine la silhouette sans l'alourdir. Une paire facile à porter, du bureau à la soirée, qui s'accorde avec les tenues simples.",
-      "personnalite": "",
+      "personnalite": "La lumière juste, du bureau à la soirée.",
       "dimensions": null,
       "poids": "4 g",
       "fermoir": null,
@@ -2846,7 +2863,7 @@
       "couleurs": [],
       "occasions": [],
       "description": "La carte de l'Afrique dessinée dans une pierre, comme un symbole à porter près du visage. Un motif fort et lisible, qui raconte une histoire, des racines ou un voyage. À choisir comme pièce principale d'une tenue simple, ou à offrir à celle qui porte ses origines avec fierté.",
-      "personnalite": "",
+      "personnalite": "Ses racines, portées avec fierté.",
       "dimensions": null,
       "poids": null,
       "fermoir": null,
@@ -2893,7 +2910,7 @@
       ],
       "occasions": [],
       "description": "Une perle comme une goutte de clarté, montée sur de l'argent plaqué or 14 k ou sur de l'argent, selon la version. La rondeur de la perle contraste avec la ligne du métal et adoucit le visage. Une paire à porter pour une cérémonie ou une journée habillée.",
-      "personnalite": "",
+      "personnalite": "La clarté d’une perle, pour les jours qui comptent.",
       "dimensions": null,
       "poids": "6,2 g",
       "fermoir": null,
@@ -2982,7 +2999,7 @@
       "couleurs": [],
       "occasions": [],
       "description": "Un cauri et une pierre se répondent dans une composition simple, inspirée du rivage. Les formes douces donnent à la silhouette un caractère nomade et discret. À porter avec une tenue de plage comme avec une tenue de ville.",
-      "personnalite": "",
+      "personnalite": "Un air de rivage, où qu’elle aille.",
       "dimensions": null,
       "poids": null,
       "fermoir": null,

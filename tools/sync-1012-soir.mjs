@@ -1,0 +1,30 @@
+// Aligne la base locale (data/magalai.db) sur data/catalogue.json après les retours du 10/12/2026 au soir (relançable sans risque).
+//  Sauvegarde complète d'abord. Pièces touchées : photos, collection (Kathy → Essentiels), texte (Christiane = Fifi),
+//  mise en ligne (Reyhan) ou retrait (Fifi, Ornella), phrases de personnalité. Prix et stocks : intacts.
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FILE = process.env.DB_FILE || path.join(ROOT, 'data', 'magalai.db');
+const cat = JSON.parse(readFileSync(path.join(ROOT, 'data', 'catalogue.json'), 'utf8'));
+const SLUGS = ['blenda', 'gihene', 'magali', 'daniela', 'lucette', 'kathy', 'christiane', 'fifi', 'ornella', 'agnie', 'fabiola', 'reyhan', 'triana', 'elisabeth', 'lilianne', 'nayla', 'rochelle'];
+const d = new DatabaseSync(FILE);
+const stamp = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Zurich' }).replace(' ', '_').replace(':', 'h').replace(':', 'm');
+const backup = path.join(path.dirname(FILE), `magalai.avant-1012-soir-${stamp}.db`);
+d.exec(`VACUUM INTO '${backup.replace(/'/g, "''")}'`); console.log('Sauvegarde :', backup);
+const now = new Date().toISOString(); let n = 0;
+d.exec('BEGIN IMMEDIATE');
+try {
+  const up = d.prepare(`UPDATE produits SET images = :images, collection = :collection, type = :type, description = :description, details = :details,
+    couleurs = :couleurs, occasions = :occasions, personnalite = :personnalite, actif = :actif, a_valider = :a_valider, updated_at = :ts WHERE slug = :slug`);
+  for (const slug of SLUGS) {
+    const p = cat.produits.find((x) => x.slug === slug); const r = d.prepare('SELECT slug FROM produits WHERE slug = ?').get(slug);
+    if (!p || !r) { console.log(slug, ': absente'); continue; }
+    up.run({ slug, images: JSON.stringify(p.images), collection: p.collection, type: p.type ?? null, description: p.description, details: p.details ?? null,
+      couleurs: JSON.stringify(p.couleurs || []), occasions: JSON.stringify(p.occasions || []), personnalite: p.personnalite || '', actif: p.actif === false ? 0 : 1,
+      a_valider: JSON.stringify(p.aValider || []), ts: now });
+    n++; console.log(`${slug} : ${p.images.length} photo(s)${p.actif === false ? ' · retirée du site' : ''}`);
+  }
+  d.exec('COMMIT'); console.log(n, 'pièce(s) alignée(s)');
+} catch (e) { d.exec('ROLLBACK'); console.error('Annulé, base inchangée :', e.message); process.exit(1); }

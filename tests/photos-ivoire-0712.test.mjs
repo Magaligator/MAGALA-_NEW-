@@ -24,7 +24,8 @@ function webpSize(file) {
 // 07/12 au soir : Camila et Seli = 2 photos choisies ; Eva sans les vues 3-5 ; Daniela séparée en deux finitions ; Fifi reçoit les photos « Reyhan »
 // 10/12 : photos studio (bijou + portée) en tête ; les photos ivoire du 07/12 restent dans la galerie (autre-1, autre-2…)
 // 10/12 (2) : seulement les photos studio (anciennes photos et doublons retirés) ; Daniela = une fiche, dorée + argentée
-const attendu = { kimia: 3, mete: 3, camila: 3, daniela: 5, 'daniela-argentee': 3, eva: 5, jessica: 3, seli: 5, soraia: 8, fifi: 4 };
+// 10/12 au soir : Daniela dorée = une nouvelle photo (anciennes dorées retirées) ; Fifi → Christiane (mêmes 4 photos)
+const attendu = { kimia: 3, mete: 3, camila: 3, daniela: 4, 'daniela-argentee': 3, eva: 5, jessica: 3, seli: 5, soraia: 8, christiane: 4 };
 for (const [slug, n] of Object.entries(attendu)) {
   test(`${slug} : ${n} photos ivoire 4:5, légères, avec texte alternatif et miniature`, () => {
     const p = source.produits.find((x) => x.slug === slug);

@@ -281,3 +281,5 @@ body.st { overflow-y: auto; background: #F3EFE8; color: var(--encre); font-size:
 .pr-grand .st-articles { max-height: min(46vh, 360px); overflow-y: auto; overscroll-behavior: contain; padding-right: .3rem; }
 .pr-grand .st-articles.defile { border-top: 1px solid var(--ligne); border-bottom: 1px solid var(--ligne); box-shadow: inset 0 -14px 12px -12px rgba(43,21,25,.25); }
 .pr-defile-aide { margin: -.3rem 0 0; font-size: .8rem; color: var(--gris); }
+/* 10/12/2026 : « Commande prête » en gris tant que la commande n'a pas été ouverte (un clic l'ouvre) */
+.st-btn.gris { background: #B9B4AE; border-color: #B9B4AE; color: #fff; } .st-btn.gris:hover { background: #A29C95; border-color: #A29C95; }
