@@ -8,11 +8,13 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rd = (f) => readFileSync(path.join(ROOT, f), 'utf8');
 const cat = JSON.parse(rd('data/catalogue.json')); const get = (s) => cat.produits.find((p) => p.slug === s);
 
-test('accueil : plus de bandeau bordeaux, seulement le bouton « Vente privée » en bas', () => {
+test('accueil : plus de bandeau bordeaux ; bouton « Vente privée » sous le slider (11/12) et en bas', () => {
   const h = rd('public/index.html');
   assert.doesNotMatch(h, /vp-accueil-txt|Sur invitation/);
   assert.match(h, /<div class="vp-accueil"><a class="vp-pill vp-accueil-btn" id="vp-accueil-lien"/);
   assert.ok(h.indexOf('id="vp-accueil-lien"') > h.indexOf('id="occ-track"'), 'le bouton est en bas, après « Mes créations »');
+  const haut = h.indexOf('vp-accueil-haut'); assert.ok(haut > h.indexOf('id="ph-ctrl"') && haut < h.indexOf('id="reassure"'), 'un bouton juste sous le slider');
+  assert.equal((h.match(/data-vp-accueil/g) || []).length, 2);
 });
 
 test('pastilles de couleur : déduites des libellés des photos, sur les cartes et la fiche', async () => {

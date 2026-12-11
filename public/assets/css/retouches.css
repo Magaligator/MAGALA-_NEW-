@@ -66,6 +66,7 @@ html.am .section p, html.am .chapo, html.am .page-tete p { color: #5B4E51; }
 
 /* 10/12/2026 — bouton « Vente privée » seul, en bas de l'accueil (plus de bandeau) */
 .vp-accueil { display: flex; justify-content: center; padding: clamp(2rem, 5vw, 3.2rem) 1rem 0; }
+.vp-accueil-haut { padding: clamp(1.4rem, 3.5vw, 2.2rem) 1rem clamp(.4rem, 1.5vw, .8rem); }
 .vp-accueil .vp-accueil-btn { margin: 0; padding: .95rem 1.8rem; font-size: .74rem; }
 /* Mes créations : collection de la pièce au-dessus du titre */
 #occasions-home .occ-col { display: block; font-size: .66rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; opacity: .9; margin-bottom: .35rem; }

@@ -49,7 +49,7 @@ $('#occ-track').innerHTML = CREATIONS.map((o) => {
 }).join('');
 
 // ------------------------------------------------------------------ vente privée (10/12/2026 : bouton remis sur l'accueil, même lien que l'en-tête)
-const vp = $('#vp-accueil-lien'); if (vp) vp.href = venteUrl();
+document.querySelectorAll('[data-vp-accueil]').forEach((a) => { a.href = venteUrl(); });   // 11/12 : un 2ᵉ bouton sous le slider
 
 const cars = new Map();
 

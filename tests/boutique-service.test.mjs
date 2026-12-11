@@ -70,7 +70,7 @@ test('accueil « Mes créations » (10/12) : 4 pièces portées par 4 mannequins
 
 test('accueil : bouton « Vente privée » (même lien que l’en-tête)', () => {
   const idx = rd('public/index.html'); assert.match(idx, /id="vp-accueil-lien"[^>]*>Accéder à la vente privée</);
-  assert.ok(rd('public/assets/js/pages/home.js').includes("$('#vp-accueil-lien')")); assert.ok(rd('public/assets/js/layout.js').includes('export const venteUrl'));
+  assert.ok(rd('public/assets/js/pages/home.js').includes("querySelectorAll('[data-vp-accueil]')")); assert.ok(rd('public/assets/js/layout.js').includes('export const venteUrl'));
 });
 
 test('tarifs de livraison identiques partout : API, aperçu statique, repli du navigateur (Standard 3.90, Rapide 4.90, Express 15.00)', async () => {
