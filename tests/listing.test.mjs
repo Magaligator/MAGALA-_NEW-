@@ -43,7 +43,9 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   assert.equal(new Set(cat.produits.map((p) => p.ref)).size, cat.produits.length);
   // Daniela (BO-L018) : deux finitions depuis le 07/12/2026, réunies sur une seule fiche le 10/12 (stock de l'argentée reporté sur Daniela)
   const argentee = cat.produits.find((p) => p.slug === 'daniela-argentee'); assert.equal(argentee.refListing, null);
-  assert.equal(liees.reduce((s, p) => s + p.stock, 0) + argentee.stock, 194);
+  // 11/12/2026 : une paire de Jessica retirée du stock à sa demande (5 → 4) → 193 unités en catalogue sur les 194 du listing
+  assert.equal(liees.reduce((s, p) => s + p.stock, 0) + argentee.stock, 193);
+  assert.equal(cat.produits.find((p) => p.slug === 'jessica').stock, 4);
   const alana = cat.produits.find((p) => p.slug === 'alana'); assert.equal(alana.ref, 'MG-001'); assert.equal(alana.stock, 6); assert.equal(alana.refListing, 'BO-L002');
   assert.equal(cat.produits.find((p) => p.slug === 'hermes').ref, 'MG-021');
   // Elisabeth et Nayla : prix provisoires (110 / 90 ; Lilianne 75 / Rochelle 85 ajoutées le même jour) posés le 05/12/2026 à sa demande, mises en vente
