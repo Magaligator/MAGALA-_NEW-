@@ -26,7 +26,7 @@ test('collections : une seule phrase chacune (texte demandé)', () => {
 
 test('10/12 au soir : Fifi → Christiane (Fifi et Ornella retirées) ; Reyhan en ligne avec ses photos studio', () => {
   const c = get('christiane'); assert.equal(c.images.length, 4); assert.ok(c.images.every((im) => im.src.startsWith('assets/img/ivoire/christiane/')));
-  assert.equal(c.description, get('fifi').description); assert.equal(c.collection, 'essentielles'); assert.equal(c.prix, 37);   // texte de Fifi, prix de Christiane
+  assert.equal(c.description, get('fifi').description); assert.equal(c.collection, 'audacieuses'); assert.equal(c.prix, 37);   // texte de Fifi, prix de Christiane ; 11/12 : Christiane = Audacieuses
   for (const s of ['fifi', 'ornella']) { assert.equal(get(s).actif, false); assert.equal(get(s).images.length, 0); }
   assert.ok(!existsSync(path.join(ROOT, 'public/assets/img/ivoire/fifi')) && !existsSync(path.join(ROOT, 'public/assets/img/produits/ornella')));
   const r = get('reyhan'); assert.equal(r.actif, true); assert.equal(r.stock, 1); assert.ok(!r.aValider.includes('photo'));
