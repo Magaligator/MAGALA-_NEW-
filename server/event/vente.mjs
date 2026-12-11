@@ -86,7 +86,7 @@ export function setCartItem({ id, sku, qty, consent, couleur }, u) {
 export function validate({ id, phone, notifyPref, whatsapp, sameNumber, idemKey, cartVersion }, u) {
   const d = getDb(); const s = sessionOf(d, id);
   tx((dd) => associer(dd, s, u));
-  const r = D.createReservation({ session: d.prepare('SELECT * FROM event_sessions WHERE id = ?').get(s.id), seller: u, phone, notifyPref, whatsapp, sameNumber: sameNumber !== false, idemKey, cartVersion, requireContact: true });
+  const r = D.createReservation({ session: d.prepare('SELECT * FROM event_sessions WHERE id = ?').get(s.id), seller: u, phone, notifyPref, whatsapp, sameNumber: sameNumber !== false, idemKey, cartVersion, requireContact: true, phoneOptional: notifyPref !== 'sms' });   // e-mail choisi : téléphone facultatif
   return { ...clientView(s.id), reservationId: r.reservationId, replay: r.replay };
 }
 

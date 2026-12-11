@@ -275,7 +275,7 @@ export function eventCatalogue(showProvisional) {
 export const NAME_RE = /^[\p{L}][\p{L}\p{M}'’.\- ]{0,39}$/u;
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const cleanTxt = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
-export const NOTIFY_PREFS = ['email', 'whatsapp'];
+export const NOTIFY_PREFS = ['email', 'whatsapp', 'sms'];   // 'sms' : choisi par la vendeuse (11/12/2026)
 const IDEM_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const deriveToken = (idemKey, salt) => createHmac('sha256', config.sessionSecret).update(`mg-pass|${idemKey}|${salt}`).digest('base64url');
 const tokenHash = (t) => sha(`tok|${t}`);
@@ -359,8 +359,9 @@ export function createReservation(input) {
     const requireContact = input.requireContact || !!s;
     if (requireContact || lastName) { if (!NAME_RE.test(lastName)) throw new EventError('invalid_last_name', 'Nom requis', { status: 422 }); }
     if (requireContact || email) { if (!EMAIL_RE.test(email)) throw new EventError('invalid_email', 'E-mail invalide', { status: 422 }); }
-    if (requireContact || phone) { if (phone.replace(/\D/g, '').length < 9) throw new EventError('invalid_phone', 'Téléphone requis', { status: 422 }); }
     const notifyPref = NOTIFY_PREFS.includes(input.notifyPref) ? input.notifyPref : 'email';
+    // téléphone : facultatif quand la vendeuse choisit l'e-mail (phoneOptional, 11/12/2026) ; obligatoire pour les SMS
+    if ((requireContact && !input.phoneOptional) || notifyPref === 'sms' || phone) { if (phone.replace(/\D/g, '').length < 9) throw new EventError('invalid_phone', 'Téléphone requis', { status: 422 }); }
     // numéro WhatsApp : demandé à toutes les clientes (09/12/2026) — gardé aussi quand elle choisit l'e-mail ; obligatoire si elle choisit WhatsApp
     const waBrut = cleanTxt(input.sameNumber === false ? input.whatsapp : phone, 30);
     const whatsapp = notifyPref === 'whatsapp' || waBrut.replace(/\D/g, '').length >= 9 ? waBrut : '';

@@ -88,3 +88,14 @@ test('porte d’entrée : téléphone obligatoire pour la cliente, gardé dans l
   // la vendeuse peut saisir une cliente sans téléphone
   assert.ok(G.identify({ firstName: 'Lou', lastName: 'Blanc', email: 'lou@example.com' }).session.id);
 });
+
+test('vendeuse : téléphone facultatif si « Par e-mail », obligatoire si « Par téléphone (SMS) »', () => {
+  now = T0 + 160 * MIN;
+  const g = G.identify({ firstName: 'Simone', lastName: 'Test', email: 'simone@example.com' }); G.setItem(g.session, SKU, 1);
+  const s = () => db.getDb().prepare('SELECT * FROM event_sessions WHERE id = ?').get(g.session.id);
+  assert.throws(() => D.createReservation({ session: s(), notifyPref: 'sms', requireContact: true, phoneOptional: false, idemKey: key() }), (e) => e.code === 'invalid_phone');
+  const r = D.createReservation({ session: s(), notifyPref: 'email', requireContact: true, phoneOptional: true, idemKey: key() });
+  const row = db.getDb().prepare('SELECT phone, notify_pref FROM reservations WHERE id = ?').get(r.reservationId);
+  assert.equal(row.phone, null); assert.equal(row.notify_pref, 'email');
+  assert.deepEqual(db.getDb().prepare('SELECT channel FROM notifications WHERE reservation_id = ?').all(r.reservationId).map((n) => n.channel), ['email']);
+});

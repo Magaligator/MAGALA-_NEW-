@@ -101,8 +101,11 @@ function grilleHtml() {
 }
 function validerHtml() {
   return `<form id="form-valider" class="vt-valider" novalidate><h4>Valider et transmettre à la préparation</h4>
-    <div class="st-champ"><label for="v-tel">Téléphone de la cliente</label><input id="v-tel" type="tel" inputmode="tel" value="${esc(form.phone)}" autocomplete="off" required maxlength="30"></div>
-    <p class="st-aide" style="margin:0">La cliente est prévenue <b>par SMS et par e-mail</b> à chaque étape (en préparation, prête, dernier rappel).</p>
+    <fieldset class="st-champ" style="border:0;padding:0;margin:0"><legend>Prévenir la cliente</legend><div class="st-radios">
+      <label class="st-radio"><input type="radio" name="pref" value="email" ${form.notifyPref !== 'sms' ? 'checked' : ''}>Par e-mail</label>
+      <label class="st-radio"><input type="radio" name="pref" value="sms" ${form.notifyPref === 'sms' ? 'checked' : ''}>Par téléphone (SMS)</label></div></fieldset>
+    <div class="st-champ"><label for="v-tel">Téléphone de la cliente${form.notifyPref === 'sms' ? '' : ' (facultatif)'}</label><input id="v-tel" type="tel" inputmode="tel" value="${esc(form.phone)}" autocomplete="off" ${form.notifyPref === 'sms' ? 'required' : ''} maxlength="30"></div>
+    <p class="st-aide" style="margin:0">${form.notifyPref === 'sms' ? 'La cliente est prévenue <b>par SMS</b> (et par e-mail) à chaque étape.' : 'La cliente est prévenue <b>par e-mail</b> à chaque étape ; si vous indiquez son téléphone, elle reçoit aussi les SMS.'}</p>
     <p class="st-aide" style="margin:0">À la validation, les pièces sont réservées et la commande part en préparation. Vous serez prévenue dès qu’elle est prête.</p>
     <button class="st-btn ok gros plein" type="submit" ${working ? 'disabled' : ''}>Valider la commande</button></form>`;
 }
