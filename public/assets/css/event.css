@@ -198,6 +198,9 @@
 .ev-sms-tete { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .ev-sms-tete small { margin-left: auto; color: var(--gris); font-size: .78rem; }
 .ev-sms-bulle { margin: .35rem 0 0; padding: .6rem .8rem; background: #F2F2F4; border-radius: 14px 14px 14px 4px; font-size: .9rem; line-height: 1.45; overflow-wrap: anywhere; }
+.ev-sms-canal { font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; padding: .15rem .45rem; border: 1px solid var(--ligne); color: var(--gris); }
+.ev-sms-canal.wa { border-color: #25D366; color: #128C4A; }
+.ev-sms-bulle.wa { background: #E7F8EC; }
 .ev-sms-erreur { margin: .3rem 0 0; color: #9B1C1C; font-size: .8rem; overflow-wrap: anywhere; }
 .ev-conserver { border-top: 1px solid var(--ligne); padding-top: .8rem; display: grid; gap: .6rem; }
 .ev-conserver h2 { font-family: var(--f-texte); font-size: .74rem; letter-spacing: .24em; text-transform: uppercase; font-weight: 700; color: var(--or-ink); }

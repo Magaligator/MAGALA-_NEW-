@@ -1,5 +1,5 @@
 // /event/selection — « Mes coups de cœur » (sélection enregistrée par le serveur) puis « Réserver ma sélection » :
-// l'identité vient de la porte d'entrée (pas de ressaisie, correction possible) ; on ne demande que le téléphone et la façon d'être prévenue.
+// l'identité ET le téléphone viennent de la porte d'entrée (11/12/2026 : pas de ressaisie, correction possible) ; on ne demande que la façon d'être prévenue (e-mail ou WhatsApp).
 // La validation réserve TOUT ou RIEN, en une transaction ; aucune échéance tant que l'équipe n'a pas marqué la commande « prête ».
 import { asset } from '../api.js';
 import { api, ApiError, catalog, sel, guest, passes, onChange, loadGuest, renderHeader, watchOnline, toast, nomHtml, esc, $, randomKey, etapesHtml, sansSaut } from './common.js';
@@ -70,22 +70,20 @@ function identiteBloc() {
   const g = guest.data || {};
   if (corriger) return `<fieldset class="ev-identite"><legend class="ev-aide" style="margin:0 0 .4rem">${T.corrigerIdentite}</legend>
     ${champHtml('prenom', T.prenom, { auto: 'given-name', max: 40, value: g.firstName })}${champHtml('nom', T.nom, { auto: 'family-name', max: 40, value: g.lastName })}
-    ${champHtml('email', T.email, { type: 'email', auto: 'email', mode: 'email', max: 120, value: g.email })}</fieldset>`;
-  return `<p class="ev-identite-rappel"><span>${esc(T.identiteRappel(g.firstName || '', g.lastName || '', g.email || ''))}</span> <button type="button" class="ev-lien-texte" id="corriger">${T.corrigerIdentite}</button></p>`;
+    ${champHtml('email', T.email, { type: 'email', auto: 'email', mode: 'email', max: 120, value: g.email })}
+    ${champHtml('tel', T.telephone, { type: 'tel', auto: 'tel', mode: 'tel', max: 30, value: g.phone || sel.read().phone })}</fieldset>`;
+  return `<p class="ev-identite-rappel"><span>${esc(T.identiteRappel(g.firstName || '', g.lastName || '', g.email || '', g.phone || ''))}</span> <button type="button" class="ev-lien-texte" id="corriger">${T.corrigerIdentite}</button></p>
+    ${g.phone ? '' : champHtml('tel', T.telephone, { type: 'tel', auto: 'tel', mode: 'tel', max: 30, value: sel.read().phone })}`;   // session ouverte avant le 11/12 : téléphone pas encore connu
 }
 function formAside() {
-  const s = sel.read(); const pref = ['whatsapp', 'email'].includes(s.notifyPref) ? s.notifyPref : ''; const meme = s.sameNumber === true;   // aucun choix présélectionné ; case « même numéro » décochée par défaut (09/12/2026)
+  const s = sel.read(); const pref = ['whatsapp', 'email'].includes(s.notifyPref) ? s.notifyPref : '';   // aucun choix présélectionné : choisir l'un des deux suffit pour valider (11/12/2026)
   return `<form class="ev-form ev-stick" id="form" novalidate autocomplete="on">
     <h2>${T.titreCheckout}</h2>
     ${identiteBloc()}
-    ${champHtml('tel', T.telephone, { type: 'tel', auto: 'tel', mode: 'tel', max: 30, value: s.phone })}
-    <label class="ev-coche-ligne"><input type="checkbox" id="meme" ${meme ? 'checked' : ''}> <span>${T.memeNumero}</span></label>
-    ${meme ? '' : champHtml('wa', T.whatsapp, { type: 'tel', auto: 'tel', mode: 'tel', max: 30, value: s.whatsapp })}
     <fieldset class="ev-choix" style="margin-top:1rem" ${errs.pref ? 'aria-invalid="true" aria-describedby="e-pref"' : ''}><legend><h3 style="margin:0 0 .6rem">${T.prevenirTitre}</h3></legend>
       ${['whatsapp', 'email'].map((k) => `<label class="ev-option court"><input type="radio" name="pref" value="${k}" ${pref === k ? 'checked' : ''} required><b>${T.prevenir[k].titre}</b><span>${T.prevenir[k].texte}</span></label>`).join('')}
       ${errs.pref ? `<p class="ev-erreur" id="e-pref" role="alert">${T.prevenirRequis}</p>` : ''}
     </fieldset>
-    ${pref === 'email' && !corriger ? `<div class="ev-mail-notif" style="margin-top:1rem">${champHtml('mailnotif', T.mailNotif, { type: 'email', auto: 'email', mode: 'email', max: 120, value: s.mailNotif ?? guest.data?.email ?? '' })}<p class="ev-aide" style="margin-top:-.4rem">${T.mailNotifAide}</p></div>` : ''}
     <p class="ev-aide">${T.contactAide}</p>
     ${etapesHtml({ prep: prepMin(), retrait: retraitMin(), compact: true })}
     <div class="ev-total" style="margin-top:1rem"><span>${T.selectionTitre}</span><b>${chf(total())}</b></div>
@@ -126,14 +124,13 @@ root.addEventListener('click', (e) => {
     if (b.dataset.plus && totalSku(sku) < max) sel.set(sku, q + 1, { onError, couleur }); else if (b.dataset.moins) sel.set(sku, q - 1, { onError, couleur }); else if (b.dataset.del) { sel.set(sku, 0, { onError, couleur }); if (!sel.qty(sku)) conflicts.delete(sku); }
     info = ''; render(); return;
   }
-  if (b.id === 'reserver') { step = 'form'; info = ''; erreur = ''; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('#tel')?.focus(); }
+  if (b.id === 'reserver') { step = 'form'; info = ''; erreur = ''; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); ($('#tel') || $('input[name="pref"]'))?.focus({ preventScroll: true }); }
   else if (b.id === 'retour') { step = 'recap'; erreur = ''; saveDraft(); render(); }
   else if (b.id === 'ajuster') ajuster();
   else if (b.id === 'corriger') { saveDraft(); corriger = true; render(); $('#prenom')?.focus(); }
 });
 root.addEventListener('change', (e) => {
   if (e.target.name === 'pref') { saveDraft(); sel.patch({ notifyPref: e.target.value }); render(); }
-  else if (e.target.id === 'meme') { saveDraft(); sel.patch({ sameNumber: e.target.checked }); render(); if (!e.target.checked) $('#wa')?.focus({ preventScroll: true }); }
 });
 const VALIDE = {
   prenom: (v) => NAME_RE.test(v.replace(/\s+/g, ' ').trim()), nom: (v) => NAME_RE.test(v.replace(/\s+/g, ' ').trim()),
@@ -159,25 +156,23 @@ const NAME_RE = /^[\p{L}][\p{L}\p{M}'’.\- ]{0,39}$/u;
 async function confirmer() {
   if (submitting) return;                                  // double clic : une seule demande en vol (et le serveur est idempotent)
   const f = $('#form'); const val = (c) => (f?.[c]?.value || '').replace(/\s+/g, ' ').trim();
-  const s = sel.read(); const pref = f?.querySelector('input[name="pref"]:checked')?.value || ''; const meme = !!f?.meme?.checked;
+  const s = sel.read(); const pref = f?.querySelector('input[name="pref"]:checked')?.value || ''; const meme = true;   // WhatsApp = numéro de l'entrée
   errs = {};
   if (corriger) { for (const c of ['prenom', 'nom', 'email']) if (!VALIDE[c](val(c))) errs[c] = { prenom: T.prenomRequis, nom: T.nomRequis, email: T.emailRequis }[c]; }
-  if (!VALIDE.tel(val('tel'))) errs.tel = T.telephoneRequis;
-  if (!meme && !VALIDE.wa(val('wa'))) errs.wa = T.whatsappRequis;
+  const tel = f?.tel ? val('tel') : (guest.data?.phone || '');                 // téléphone : celui de l'entrée (champ seulement si inconnu ou en correction)
+  if (f?.tel && !VALIDE.tel(tel)) errs.tel = T.telephoneRequis;
   if (!pref) errs.pref = T.prevenirRequis;
-  const mailNotif = pref === 'email' && !corriger && f?.mailnotif ? val('mailnotif').toLowerCase() : '';
-  if (f?.mailnotif && pref === 'email' && !corriger && !VALIDE.mailnotif(mailNotif)) errs.mailnotif = T.emailRequis;
-  sel.patch({ phone: val('tel'), whatsapp: val('wa'), notifyPref: pref, sameNumber: meme });
+  sel.patch({ phone: tel, whatsapp: tel, notifyPref: pref, sameNumber: meme });
   if (Object.keys(errs).length) { erreur = ''; render(); ($('[aria-invalid]') || $('.ev-erreur'))?.scrollIntoView({ block: 'center' }); ($('input[aria-invalid]') || $('[aria-invalid] input'))?.focus({ preventScroll: true }); return; }
   if (!navigator.onLine) { erreur = T.erreurReseau; render(); return; }
   submitting = true; erreur = ''; render();
   try {
     if (corriger) {                                        // correction explicite de l'identité déclarée (enregistrée sur la session, avant la commande)
-      const r = await api('guest/me', { method: 'PUT', body: { firstName: val('prenom'), lastName: val('nom'), email: val('email').toLowerCase() } });
+      const r = await api('guest/me', { method: 'PUT', body: { firstName: val('prenom'), lastName: val('nom'), email: val('email').toLowerCase(), phone: tel } });
       guest.data = r.guest; corriger = false;
-    } else if (mailNotif && mailNotif !== (guest.data?.email || '').toLowerCase()) {   // e-mail de suivi modifié : enregistré sur la session avant la commande
-      const r = await api('guest/me', { method: 'PUT', body: { firstName: guest.data?.firstName || '', lastName: guest.data?.lastName || '', email: mailNotif } });
-      guest.data = r.guest; sel.patch({ mailNotif: null });
+    } else if (tel && tel !== (guest.data?.phone || '')) {   // téléphone saisi ici (session ouverte avant le 11/12) : gardé sur la session
+      const r = await api('guest/me', { method: 'PUT', body: { firstName: guest.data?.firstName || '', lastName: guest.data?.lastName || '', email: guest.data?.email || '', phone: tel } });
+      guest.data = r.guest;
     }
     await sel.settled();                                   // les dernières modifications de la sélection sont arrivées au serveur
     const cur = sel.read();
@@ -195,9 +190,8 @@ async function confirmer() {
     else if (e instanceof ApiError && e.code === 'empty_selection') { await sel.reload(); step = 'recap'; render(); }
     else if (e instanceof ApiError && ['not_started', 'closed', 'no_event'].includes(e.code)) { await load({ force: true }); erreur = phaseMessage() || T.erreurReseau; render(); }
     else if (e instanceof ApiError && e.code === 'rate_limited') { erreur = T.trop; render(); }
-    else if (e instanceof ApiError && e.code === 'invalid_identity') { corriger = true; for (const k of e.details?.fields || []) errs[{ firstName: 'prenom', lastName: 'nom', email: 'email' }[k]] = { firstName: T.prenomRequis, lastName: T.nomRequis, email: T.emailRequis }[k]; render(); }
-    else if (e instanceof ApiError && e.code === 'invalid_phone') { errs.tel = T.telephoneRequis; render(); }
-    else if (e instanceof ApiError && e.code === 'invalid_whatsapp') { errs.wa = T.whatsappRequis; render(); }
+    else if (e instanceof ApiError && e.code === 'invalid_identity') { corriger = true; for (const k of e.details?.fields || []) errs[{ firstName: 'prenom', lastName: 'nom', email: 'email', phone: 'tel' }[k]] = { firstName: T.prenomRequis, lastName: T.nomRequis, email: T.emailRequis, phone: T.telephoneRequis }[k]; render(); }
+    else if (e instanceof ApiError && ['invalid_phone', 'invalid_whatsapp'].includes(e.code)) { corriger = true; errs.tel = T.telephoneRequis; render(); }
     else if (e instanceof ApiError && e.code === 'idempotency_conflict') { sel.patch({ attempt: null }); erreur = T.erreurReseau; render(); }
     else { erreur = T.erreurReseau; render(); }     // jamais de confirmation non vérifiée
   }

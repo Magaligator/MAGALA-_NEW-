@@ -42,7 +42,7 @@ export function clientView(id) {
 
 /** La vendeuse saisit elle-même la cliente : nouvelle session (référence + QR immédiats), vendeuse associée */
 export function createClient(input, u) {
-  const r = G.identify({ firstName: input.firstName, lastName: input.lastName, email: input.email, slug: null, staff: u });
+  const r = G.identify({ firstName: input.firstName, lastName: input.lastName, email: input.email, phone: input.phone, slug: null, staff: u });
   return clientView(r.session.id);
 }
 

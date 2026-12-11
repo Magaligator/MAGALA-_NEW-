@@ -52,7 +52,7 @@ test('équipe : rôles du 11/12 — la vente est réservée aux vendeuses (et à
 });
 
 test('cliente seule : référence C-xxx + QR dès l’identification, sans aucune réservation ; la vendeuse la retrouve par QR, nom ou référence', async () => {
-  const r = await fetch(B + '/event/api/guest/identify', { method: 'POST', headers: { 'content-type': 'application/json', 'x-mg-guest': '1' }, body: JSON.stringify({ firstName: 'Léonie', lastName: 'Martin', email: 'leonie@example.com', slug: 'repetition-vente' }) });
+  const r = await fetch(B + '/event/api/guest/identify', { method: 'POST', headers: { 'content-type': 'application/json', 'x-mg-guest': '1' }, body: JSON.stringify({ firstName: 'Léonie', lastName: 'Martin', email: 'leonie@example.com', phone: '079 555 66 77', slug: 'repetition-vente' }) });
   assert.equal(r.status, 201); const g = r.headers.get('set-cookie').split(';')[0]; const me = await r.json();
   assert.match(me.guest.ref, /^C-\d{3}$/);
   const qr = await J('/event/api/guest/qr.svg', { headers: { cookie: g } }); assert.equal(qr.status, 200); assert.match(qr.headers.get('content-type'), /svg/); assert.match(qr.body.toString(), /<svg/);

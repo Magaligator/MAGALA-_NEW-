@@ -13,6 +13,7 @@ const MIME = {
 const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.txt', '.xml', '.webmanifest']);
 const cache = new Map(); // fichier -> { mtimeMs, size, etag, raw, br, gz }
 
+const REVALIDER = new Set(['.html', '.css', '.js', '.mjs', '.json', '.webmanifest']);
 export const mimeOf = (f) => MIME[path.extname(f).toLowerCase()] || 'application/octet-stream';
 
 /**
@@ -29,7 +30,9 @@ export function sendFile(req, res, file, { dev = false, status = 200, headers = 
     'Content-Type': mimeOf(file),
     ETag: etag,
     'Last-Modified': new Date(st.mtimeMs).toUTCString(),
-    'Cache-Control': dev ? 'no-cache' : (ext === '.html' ? 'no-cache' : 'public, max-age=86400'),
+    // 11/12/2026 : CSS et JS revalidés à chaque visite (réponse 304 légère grâce à l'ETag). Avec 24 h de cache, un navigateur gardait
+    // l'ancienne feuille de style après un déploiement : écran Préparation sans mise en page, page bloquée (impossible de défiler).
+    'Cache-Control': dev || REVALIDER.has(ext) ? 'no-cache' : 'public, max-age=86400',
     'X-Content-Type-Options': 'nosniff',
     ...headers,
   };

@@ -284,8 +284,14 @@ const tokenHash = (t) => sha(`tok|${t}`);
  *  Dédupliquée : une même étape d'une même commande ne produit jamais deux messages. WhatsApp = « assisté » : l'équipe l'envoie depuis son téléphone. */
 export function queueNotification(d, r, kind, { channels = null, suffix = '' } = {}) {
   const t = nowMs(); const ids = [];
-  const chans = channels || [r.email ? 'email' : null, kind !== 'created' && kind !== 'expired' && r.notify_pref === 'whatsapp' && r.whatsapp ? 'whatsapp' : null,
-    normalizePhone(r.phone) ? 'sms' : null].filter(Boolean);   // SMS automatique (11/12/2026) : à chaque étape, si le numéro est valable
+  // WhatsApp automatique (11/12/2026, WHATSAPP_MODE twilio ou simulation) : à partir de « prête », les messages de suivi partent par le canal
+  // choisi par la cliente — WhatsApp OU e-mail (l'e-mail de secours part si le WhatsApp échoue). La confirmation « en préparation » reste un e-mail.
+  const waAuto = config.whatsapp.mode !== 'assiste';
+  const parWa = waAuto && kind !== 'created' && r.notify_pref === 'whatsapp' && !!normalizePhone(r.whatsapp || r.phone);
+  const chans = channels || (waAuto
+    ? [r.email && !parWa ? 'email' : null, parWa ? 'whatsapp' : null, normalizePhone(r.phone) ? 'sms' : null]
+    : [r.email ? 'email' : null, kind !== 'created' && kind !== 'expired' && r.notify_pref === 'whatsapp' && r.whatsapp ? 'whatsapp' : null,
+      normalizePhone(r.phone) ? 'sms' : null]).filter(Boolean);   // SMS automatique (11/12/2026) : à chaque étape, si le numéro est valable
   for (const ch of chans) {
     const u = d.prepare('INSERT OR IGNORE INTO notifications (reservation_id, kind, channel, status, dedup_key, created_at, updated_at) VALUES (?,?,?,?,?,?,?)')
       .run(r.id, kind, ch, 'queued', `${kind}:${r.id}:${ch}${suffix ? ':' + suffix : ''}`, t, t);
@@ -349,7 +355,7 @@ export function createReservation(input) {
     const timing = TIMINGS.includes(input.timing) ? input.timing : 'later';
     if (timing === 'help' && !ev.help_option) throw new EventError('invalid_timing', 'Option indisponible', { status: 422 });
     const method = METHODS.includes(input.method) ? input.method : 'cash';   // espace réservé : le moyen de paiement RÉEL est choisi à la caisse, jamais présélectionné
-    const lastName = s ? s.last_name : cleanTxt(input.lastName, 40), email = s ? s.email : cleanTxt(input.email, 120).toLowerCase(), phone = cleanTxt(input.phone, 30);
+    const lastName = s ? s.last_name : cleanTxt(input.lastName, 40), email = s ? s.email : cleanTxt(input.email, 120).toLowerCase(), phone = cleanTxt(input.phone || s?.phone || '', 30);   // téléphone de la porte d'entrée par défaut (11/12/2026)
     const requireContact = input.requireContact || !!s;
     if (requireContact || lastName) { if (!NAME_RE.test(lastName)) throw new EventError('invalid_last_name', 'Nom requis', { status: 422 }); }
     if (requireContact || email) { if (!EMAIL_RE.test(email)) throw new EventError('invalid_email', 'E-mail invalide', { status: 422 }); }
@@ -431,7 +437,7 @@ export const deadlineOf = (r) => (r.ready_at && r.state === 'active' ? r.expires
 /** Dernier état des notifications d'une commande, par canal (e-mail automatique, WhatsApp assisté) */
 export function notifState(d, id) {
   const out = {};
-  for (const n of d.prepare("SELECT channel, kind, status, error, actor_name, updated_at FROM notifications WHERE reservation_id = ? ORDER BY id").all(id)) out[n.channel] = { kind: n.kind, status: n.status, error: n.error, by: n.actor_name, at: n.updated_at };
+  for (const n of d.prepare("SELECT channel, kind, status, error, actor_name, updated_at, sms_id FROM notifications WHERE reservation_id = ? ORDER BY id").all(id)) out[n.channel] = { kind: n.kind, status: n.status, error: n.error, by: n.actor_name, at: n.updated_at, auto: n.channel === 'whatsapp' && n.sms_id != null };
   return out;
 }
 /** Vue du personnel. `role` : la préparation ne reçoit ni l'e-mail ni le téléphone (moindre accès) */
@@ -441,7 +447,7 @@ export function staffView(r, items, ev, t = nowMs(), { role = 'all' } = {}) {
     ? d.prepare("SELECT method, amount_cents, confirmed_at, reference, operator_name, source FROM payments WHERE reservation_id = ? AND status IN ('paid','refunded') ORDER BY id DESC LIMIT 1").get(r.id) : null;
   const contact = role !== 'preparation'; const deadline = deadlineOf(r);
   return { payment: pay ? { method: pay.method, amountCents: pay.amount_cents, at: pay.confirmed_at, reference: pay.reference, operator: pay.operator_name, source: pay.source } : null, id: r.id, ref: r.ref, firstName: r.first_name, lastName: r.last_name || '',
-    email: contact ? r.email || '' : '', phone: contact ? r.phone || '' : '', whatsapp: contact ? r.whatsapp || '' : '', notifyPref: r.notify_pref || 'email', notifications: notifState(d, r.id), internalNote: r.internal_note || '',
+    email: contact ? r.email || '' : '', phone: contact ? r.phone || '' : '', whatsapp: contact ? r.whatsapp || '' : '', notifyPref: r.notify_pref || 'email', waAuto: config.whatsapp.mode !== 'assiste', notifications: notifState(d, r.id), internalNote: r.internal_note || '',
     readyAt: r.ready_at || null, unpackAt: r.unpack_at || null, sellerId: r.seller_id ?? null, sellerName: r.seller_name || null, readyNotifiedAt: r.ready_notified_at || null, invoiceNo: r.invoice_no || null, invoiceSentAt: r.invoice_sent_at || null, scannedAt: r.scanned_at || null, timing: r.timing, helpRequested: !!r.help_requested, plannedMethod: r.payment_method_planned, totalCents: r.total_cents,
     state: r.state, prepState: r.prep_state, payState: r.pay_state, handoverState: r.handover_state, source: r.source, pickupLocation: r.pickup_location, claimedBy: r.claimed_by ?? null, claimedByName: r.claimed_by_name, claimedAt: r.claimed_at || null,
     createdAt: r.created_at, ageMs: t - r.created_at, expiresAt: deadline, remainingMs: deadline ? deadline - t : null, endedAt: r.ended_at || null, extendedCount: r.extended_count, maxExtensions: ev?.max_extensions ?? 0, extensionMinutes: ev?.extension_minutes ?? 0,
@@ -454,17 +460,17 @@ const payOf = (d, id) => d.prepare("SELECT method, amount_cents, confirmed_at, r
  *  Numéro masqué ; en simulation (SMS_MODE=outbox) le texte apparaît avec la mention « simulation ». */
 const masqueTel = (n) => (n && n.length > 8 ? `${n.slice(0, 3)} ${n.slice(3, 5)} ••• ${n.slice(-4, -2)} ${n.slice(-2)}` : '');
 function smsOf(d, r) {
-  const liste = d.prepare(`SELECT n.kind, n.status, n.error, n.created_at, s.texte, s.destinataire, s.statut, s.erreur, s.sent_at FROM notifications n
-    LEFT JOIN sms s ON n.sms_id > 0 AND s.id = n.sms_id WHERE n.reservation_id = ? AND n.channel = 'sms' ORDER BY n.id`).all(r.id).map((x) => {
+  const liste = d.prepare(`SELECT n.kind, n.channel, n.status, n.error, n.created_at, s.texte, s.destinataire, s.statut, s.erreur, s.sent_at FROM notifications n
+    LEFT JOIN sms s ON n.sms_id > 0 AND s.id = n.sms_id WHERE n.reservation_id = ? AND (n.channel = 'sms' OR (n.channel = 'whatsapp' AND n.sms_id IS NOT NULL)) ORDER BY n.id`).all(r.id).map((x) => {
     const etat = x.status === 'skipped' ? 'ignore' : x.statut === 'simule' ? 'simule' : x.statut === 'envoye' ? 'envoye'
       : x.status === 'failed' || x.statut === 'abandonne' ? 'echec' : 'en_cours';
-    return { kind: x.kind, etat, texte: x.texte || null, numero: masqueTel(x.destinataire), at: x.sent_at || x.created_at,
+    return { kind: x.kind, canal: x.channel, etat, texte: x.texte || null, numero: masqueTel(x.destinataire), at: x.sent_at || x.created_at,
       erreur: etat === 'echec' || (etat === 'en_cours' && x.statut === 'erreur') ? String(x.error || x.erreur || '').slice(0, 200) : null };
   });
   // « paiement reçu » part avec la facture, hors de la file des notifications
   const paie = d.prepare("SELECT texte, destinataire, statut, erreur, created_at, sent_at FROM sms WHERE ref = ? AND type = 'vp-sms-paiement' AND destinataire = ? ORDER BY id").all(r.ref, normalizePhone(r.phone)).map((x) => {
     const etat = x.statut === 'simule' ? 'simule' : x.statut === 'envoye' ? 'envoye' : x.statut === 'abandonne' ? 'echec' : 'en_cours';
-    return { kind: 'paiement', etat, texte: x.texte, numero: masqueTel(x.destinataire), at: x.sent_at || x.created_at, erreur: x.erreur && etat !== 'envoye' && etat !== 'simule' ? String(x.erreur).slice(0, 200) : null };
+    return { kind: 'paiement', canal: 'sms', etat, texte: x.texte, numero: masqueTel(x.destinataire), at: x.sent_at || x.created_at, erreur: x.erreur && etat !== 'envoye' && etat !== 'simule' ? String(x.erreur).slice(0, 200) : null };
   });
   return [...liste, ...paie].sort((a, b) => a.at - b.at);
 }
@@ -484,7 +490,8 @@ export function customerView(d, r, ev, t = nowMs()) {
     createdAt: r.created_at, readyAt: r.ready_at || null, unpackAt: r.unpack_at || null, unpackMinutes: UNPACK_MINUTES, prepMinutes: st.prepMinutes, pickupMinutes: st.pickupMinutes, expiresAt: deadline, reminderAt: deadline ? deadline - st.expiryWarnMinutes * 60000 : null, endedAt: r.ended_at || null,
     state: r.state, prepState: ['preparing', 'ready'].includes(r.prep_state) ? r.prep_state : r.unpack_at ? 'ready' : 'pending', payState: r.pay_state, handoverState: r.handover_state, notifyPref: r.notify_pref || 'email',
     paid: pay ? { amountCents: pay.amount_cents, method: pay.method, at: pay.confirmed_at } : null,
-    sms: smsOf(d, r), smsMode: config.sms.mode === 'twilio' ? 'reel' : 'simulation', smsNumero: masqueTel(normalizePhone(r.phone)), serverNow: t, event: publicEvent(ev, t) };
+    sms: smsOf(d, r), smsMode: config.sms.mode === 'twilio' ? 'reel' : 'simulation', smsNumero: masqueTel(normalizePhone(r.phone)),
+    waMode: config.whatsapp.mode === 'twilio' ? 'reel' : config.whatsapp.mode === 'assiste' ? 'assiste' : 'simulation', waNumero: r.notify_pref === 'whatsapp' ? masqueTel(normalizePhone(r.whatsapp || r.phone)) : '', serverNow: t, event: publicEvent(ev, t) };
 }
 export function getPass(token) {
   if (!token || typeof token !== 'string' || token.length < 20 || token.length > 120) throw new EventError('unknown_pass', 'Pass introuvable', { status: 404 });

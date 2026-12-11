@@ -44,7 +44,7 @@ test('accès : tout le monde en Préparation et Vente ; Caisse pour Nolann, Clai
 
 test('parcours de vente : identifiées → sélection → panier validé → en attente / payée par qui ; WhatsApp gardé et reçu WhatsApp à la caisse', async () => {
   const sku = (await J('/event/api/vente/catalogue', { who: 'claire' })).body.products.filter((p) => p.available >= 3).map((p) => p.sku);
-  const invitee = async (prenom) => { const r = await J('/event/api/guest/identify', { guest: true, body: { firstName: prenom, lastName: 'Essai', email: `${prenom.toLowerCase()}@example.com`, slug: 'repetition-0912' } }); assert.equal(r.status, 201); return r.headers.get('set-cookie').split(';')[0]; };
+  const invitee = async (prenom) => { const r = await J('/event/api/guest/identify', { guest: true, body: { firstName: prenom, lastName: 'Essai', email: `${prenom.toLowerCase()}@example.com`, phone: '079 555 66 77', slug: 'repetition-0912' } }); assert.equal(r.status, 201); return r.headers.get('set-cookie').split(';')[0]; };
   await invitee('Alice');                                           // infos seulement
   const bea = await invitee('Bea'); await J(`/event/api/guest/cart/items/${sku[0]}`, { method: 'PUT', guest: true, cookie: bea, body: { qty: 1 } });   // sélection en cours
   const cleo = await invitee('Cleo'); const cart = (await J(`/event/api/guest/cart/items/${sku[1]}`, { method: 'PUT', guest: true, cookie: cleo, body: { qty: 1 } })).body.cart;
@@ -82,7 +82,7 @@ test('écrans : œil sur les mots de passe, « prête » après consultation, in
   for (const s of ['Comment réserver vos bijoux ?', 'Choisissez vos pièces', 'Validez votre panier', 'On prépare votre commande', 'Vos bijoux sont prêts !', 'Un dernier rappel', 'Après le rappel, il vous reste 10 min avant que vos bijoux soient remis en vente.']) assert.ok(tx.includes(s), s);
   assert.match(rd('public/assets/js/event/shop.js'), /etapesHtml\(/); assert.doesNotMatch(rd('public/assets/js/event/shop.js'), /T\.introTexte/);
   const sel = rd('public/assets/js/event/selection.js');
-  assert.match(sel, /if \(!pref\) errs\.pref/); assert.match(sel, /if \(!meme && !VALIDE\.wa/); assert.match(sel, /focus\(\{ preventScroll: true \}\)/); assert.match(sel, /sig === sigSel/);
+  assert.match(sel, /if \(!pref\) errs\.pref/); assert.doesNotMatch(sel, /VALIDE\.wa\(/);   // 11/12 : plus de numéro WhatsApp à part assert.match(sel, /focus\(\{ preventScroll: true \}\)/); assert.match(sel, /sig === sigSel/);
   assert.match(rd('public/assets/js/event/pass.js'), /sig !== sigPass/);
   assert.match(rd('public/assets/js/event/caisse.js'), /Envoyer le reçu sur WhatsApp/);
   assert.match(rd('render.yaml'), /key: MDP_CLAIRE\s+sync: false/);
@@ -98,8 +98,8 @@ test('écrans : œil sur les mots de passe, « prête » après consultation, in
 test('retours du 09/12 soir : panier en en-tête, case WhatsApp décochée, e-mail de suivi modifiable, espace Caisse MAGALAÏ, nouveau numéro', () => {
   const common = rd('public/assets/js/event/common.js'); const sel = rd('public/assets/js/event/selection.js'); const tx = rd('public/assets/js/event/textes.js');
   assert.ok(common.includes("icon('bag')") && common.includes('ev-panier') && tx.includes("panier: 'Mon panier'"));
-  assert.ok(common.includes('sameNumber: f.sameNumber === true') && sel.includes('s.sameNumber === true'));
-  assert.ok(sel.includes("champHtml('mailnotif'") && sel.includes('guest.data?.email') && tx.includes('Être prévenue sur cet e-mail'));
+  // 11/12 : e-mail et téléphone pris à l'entrée ; à la validation, seul le choix e-mail / WhatsApp (case « même numéro » et e-mail de suivi retirés)
+  assert.ok(!sel.includes("champHtml('mailnotif'") && !sel.includes("id=\"meme\"") && sel.includes('guest.data?.phone'));
   assert.ok(tx.includes('l’espace Caisse MAGALAÏ') && !/Magalaï|espace caisse|à la caisse/.test(tx.split('\n').slice(5).join('\n')));
   for (const f of ['server/config.mjs', 'public/contact.html', 'public/assets/js/assistant.js']) assert.ok(rd(f).includes('+41 79 851 00 79'), f);
 });

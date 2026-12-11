@@ -30,7 +30,7 @@ export async function preparerSoiree({ B, motDePasse }) {
   for (const u of ['diego', 'nolann', 'claire']) ck[u] = (await J('/event/api/staff/login', { method: 'POST', body: { username: u, password: PW[u] } })).headers.get('set-cookie').split(';')[0];
   const equipe = (u, p, body) => J('/event/api/staff/' + p, { method: 'POST', body, cookie: ck[u], staff: true });
   async function invitee(prenom, nom, skus, valider) {
-    const g = await J('/event/api/guest/identify', { method: 'POST', guest: true, body: { firstName: prenom, lastName: nom, email: `${prenom.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()}.${nom.toLowerCase()}@example.com`, slug: SLUG } });
+    const g = await J('/event/api/guest/identify', { method: 'POST', guest: true, body: { firstName: prenom, lastName: nom, email: `${prenom.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()}.${nom.toLowerCase()}@example.com`, phone: '079 000 00 00', slug: SLUG } });
     const c = g.headers.get('set-cookie').split(';')[0];
     for (const s of skus) await J(`/event/api/guest/cart/items/${s}`, { method: 'PUT', guest: true, cookie: c, body: { qty: 1 } });
     if (valider) await J('/event/api/reservations', { method: 'POST', guest: true, cookie: c, body: { idemKey: cle(), ...valider } });

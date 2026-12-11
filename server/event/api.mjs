@@ -107,7 +107,7 @@ export async function handleEventApi(req, res, url) {
       if (limited(req, 'identify', 240, 60_000)) throw new EventError('rate_limited', 'Beaucoup de demandes en même temps. Veuillez réessayer dans un instant.', { status: 429 });
       if (req.headers['x-mg-guest'] !== '1') throw new EventError('csrf', 'Requête non autorisée', { status: 403 });
       const b = await readJson(req, 4_000);
-      const r = G.identify({ firstName: b.firstName, lastName: b.lastName, email: b.email, slug: b.slug || null });
+      const r = G.identify({ firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, requirePhone: true, slug: b.slug || null });
       res.setHeader('Set-Cookie', guestCookie(r.cookie, r.maxAge));
       return json(res, 201, { guest: G.guestPublic(r.session), event: D.publicEvent(D.eventRow(getDb(), r.session.event_id)) });
     }

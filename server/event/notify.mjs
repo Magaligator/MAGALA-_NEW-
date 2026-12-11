@@ -1,7 +1,9 @@
 // Vente privée — notifications transactionnelles (cahier v1.0 §7) et facture.
 //  · Les messages sont mis en file DANS la transaction métier (table « notifications », dédupliquée) puis envoyés ici, après validation.
 //  · E-mail automatique (SMTP Infomaniak si configuré ; sinon rangé dans outbox/ et étiqueté « simulation »).
-//  · WhatsApp ASSISTÉ : le serveur prépare le message et le lien wa.me ; l'équipe l'envoie depuis son téléphone (aucune API facturée).
+//  · WhatsApp AUTOMATIQUE (11/12/2026, WHATSAPP_MODE=twilio, ou simulation) : dès « prête », les messages de suivi partent par Twilio
+//    si la cliente a choisi WhatsApp (sinon par e-mail) ; si le WhatsApp échoue, l'e-mail part en secours.
+//  · WhatsApp ASSISTÉ (WHATSAPP_MODE=assiste, ou en secours) : le serveur prépare le message et le lien wa.me ; l'équipe l'envoie depuis son téléphone.
 //  · SMS automatique (11/12/2026) : 3ᵉ canal, aux mêmes étapes que l'e-mail, si la cliente a donné un numéro valable.
 //    SMS_MODE=outbox (défaut) = simulation, rien ne part ; SMS_MODE=twilio = envoi réel (voir server/sms.mjs). + « paiement reçu » avec la facture.
 //  · Étapes : validation (« en préparation ») · prête (30 min à partir de ce clic) · prolongation · échéance. Aucune relance commerciale.
@@ -168,8 +170,30 @@ export function dispatch() {
     d.prepare('UPDATE notifications SET sms_id = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?').run(smsId, t, x.id);
     n++;
   }
+  // WhatsApp automatique : même file que les SMS (canal « whatsapp »), modèle approuvé si configuré
+  if (config.whatsapp.mode !== 'assiste') {
+    for (const x of d.prepare("SELECT * FROM notifications WHERE channel = 'whatsapp' AND status = 'queued' AND sms_id IS NULL ORDER BY id LIMIT 100").all()) {
+      const r = rowOf(x.reservation_id); const m = r ? messageFor(x.kind, r) : null; const num = r ? sms.normalizePhone(r.whatsapp || r.phone) : '';
+      if (!m?.whatsapp || !num) { d.prepare("UPDATE notifications SET status = 'skipped', updated_at = ? WHERE id = ? AND status = 'queued'").run(t, x.id); secoursEmail(d, r, x.kind); D.announce('notification', x.reservation_id); continue; }
+      const u = d.prepare('UPDATE notifications SET sms_id = -1, updated_at = ? WHERE id = ? AND sms_id IS NULL').run(t, x.id);
+      if (!u.changes) continue;
+      const st = D.settingsOf(evOf(r));
+      const v3 = x.kind === 'ready' ? `${st.pickupMinutes}` : x.kind === 'unpack' ? `${D.UNPACK_MINUTES}` : x.kind === 'extended' ? hhmm(r.expires_at) : '';
+      const id = sms.queue({ to: num, text: m.whatsapp, type: `vp-wa-${x.kind}`, ref: r.ref, canal: 'whatsapp', contentSid: config.whatsapp.templates[x.kind] || null,
+        variables: config.whatsapp.templates[x.kind] ? { 1: r.first_name, 2: r.ref, 3: v3, 4: passLink(r) } : null });
+      d.prepare('UPDATE notifications SET sms_id = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?').run(id, t, x.id);
+      if (x.kind === 'ready') d.prepare('UPDATE reservations SET ready_notified_at = COALESCE(ready_notified_at, ?) WHERE id = ?').run(t, r.id);
+      n++;
+    }
+  }
   return n;
 }
+/** WhatsApp impossible ou en échec : la cliente reçoit la même étape par e-mail (une seule fois) */
+function secoursEmail(d, r, kind) {
+  if (!r?.email) return;
+  D.queueNotification(d, r, kind, { channels: ['email'], suffix: 'secours-whatsapp' });
+}
+const SIMULATION_WA = 'Simulation : WhatsApp journalisé (WHATSAPP_MODE=simulation) — non reçu par la cliente';
 const SIMULATION_SMS = 'Simulation : SMS journalisé (SMS_MODE=outbox) — non reçu par la cliente';
 /** Reporte l'état réel de l'envoi (envoyé, simulé, échec) sur chaque notification ; tentatives bornées */
 export function syncStatuses() {
@@ -186,12 +210,14 @@ export function syncStatuses() {
     if (status) { d.prepare('UPDATE notifications SET status = ?, error = ?, updated_at = ? WHERE id = ?').run(status, error, t, x.id); changed++; D.announce(status === 'failed' ? 'notification_failed' : 'notification', x.reservation_id); }
   }
   // SMS : sms.flush fait lui-même jusqu'à 3 tentatives (statut « erreur » entre deux), puis « abandonne »
-  for (const x of d.prepare("SELECT * FROM notifications WHERE channel = 'sms' AND status = 'queued' AND sms_id > 0").all()) {
+  for (const x of d.prepare("SELECT * FROM notifications WHERE channel IN ('sms', 'whatsapp') AND status = 'queued' AND sms_id > 0").all()) {
     const e = d.prepare('SELECT statut, erreur FROM sms WHERE id = ?').get(x.sms_id); if (!e) continue;
     const status = e.statut === 'envoye' || e.statut === 'simule' ? 'sent' : e.statut === 'abandonne' ? 'failed' : null;
     if (!status) continue;
-    const error = e.statut === 'simule' ? SIMULATION_SMS : status === 'failed' ? safeError(e.erreur) : null;
+    const wa = x.channel === 'whatsapp';
+    const error = e.statut === 'simule' ? (wa ? SIMULATION_WA : SIMULATION_SMS) : status === 'failed' ? safeError(e.erreur) : null;
     d.prepare('UPDATE notifications SET status = ?, error = ?, updated_at = ? WHERE id = ?').run(status, error, t, x.id); changed++;
+    if (wa && status === 'failed') secoursEmail(d, rowOf(x.reservation_id), x.kind);
     D.announce(status === 'failed' ? 'notification_failed' : 'notification', x.reservation_id);
   }
   return changed;

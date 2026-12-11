@@ -1,6 +1,7 @@
 // SMS automatiques (vente privée) : file d'attente (table sms), envoi par Twilio ou simulation.
 // SMS_MODE=outbox (défaut) : rien n'est envoyé, les messages sont seulement journalisés (statut « simule »).
 // SMS_MODE=twilio          : envoi réel via l'API REST Twilio (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_SMS_FROM).
+// WhatsApp (11/12/2026) : même file, canal 'whatsapp' ; WHATSAPP_MODE=twilio envoie par Twilio (From whatsapp:TWILIO_WHATSAPP_FROM), sinon simulation.
 import { config } from './config.mjs';
 import { getDb } from './db.mjs';
 
@@ -31,13 +32,17 @@ export function gsm(text) {
 /** Pour les tests : remplace l'appel réseau */
 export const transport = { fetch: (...a) => globalThis.fetch(...a) };
 
-async function twilioSend(to, body) {
-  const { accountSid, authToken, from } = config.sms.twilio;
-  if (!accountSid || !authToken || !from) throw new Error('Twilio non configuré (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_SMS_FROM)');
+async function twilioSend(to, body, { canal = 'sms', contentSid = null, variables = null } = {}) {
+  const { accountSid, authToken } = config.sms.twilio;
+  const wa = canal === 'whatsapp';
+  const from = wa ? String(config.whatsapp.from || '').replace(/^whatsapp:/, '') : config.sms.twilio.from;
+  if (!accountSid || !authToken || !from) throw new Error(wa ? 'Twilio WhatsApp non configuré (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM)' : 'Twilio non configuré (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_SMS_FROM)');
+  const p = wa ? { To: `whatsapp:${to}`, From: `whatsapp:${from}` } : { To: to, From: from };
+  if (wa && contentSid) { p.ContentSid = contentSid; if (variables) p.ContentVariables = variables; } else p.Body = body;
   const res = await transport.fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`, {
     method: 'POST',
     headers: { Authorization: 'Basic ' + Buffer.from(`${accountSid}:${authToken}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: to, From: from, Body: body }).toString(),
+    body: new URLSearchParams(p).toString(),
     signal: AbortSignal.timeout(15000),
   });
   const j = await res.json().catch(() => ({}));
@@ -45,10 +50,12 @@ async function twilioSend(to, body) {
   return j.sid || null;
 }
 
-export function queue({ to, text, type = null, ref = null }) {
+export function queue({ to, text, type = null, ref = null, canal = 'sms', contentSid = null, variables = null }) {
   const num = normalizePhone(to);
   if (!num) return null;
-  const r = getDb().prepare('INSERT INTO sms (destinataire, texte, type, ref, statut, created_at) VALUES (?,?,?,?,?,?)').run(num, gsm(text), type, ref, 'en_attente', now());
+  const wa = canal === 'whatsapp';   // WhatsApp garde les accents (pas de limite GSM)
+  const r = getDb().prepare('INSERT INTO sms (destinataire, texte, type, ref, statut, created_at, canal, content_sid, variables) VALUES (?,?,?,?,?,?,?,?,?)')
+    .run(num, wa ? String(text ?? '').trim() : gsm(text), type, ref, 'en_attente', now(), wa ? 'whatsapp' : 'sms', contentSid || null, variables ? JSON.stringify(variables) : null);
   return Number(r.lastInsertRowid);
 }
 
@@ -62,8 +69,9 @@ export async function flush() {
     const rows = getDb().prepare("SELECT * FROM sms WHERE statut IN ('en_attente','erreur') AND tentatives < ? ORDER BY id").all(MAX_TENTATIVES);
     for (const m of rows) {
       try {
-        if (config.sms.mode === 'twilio') {
-          const sid = await twilioSend(m.destinataire, m.texte);
+        const wa = m.canal === 'whatsapp';
+        if (wa ? config.whatsapp.mode === 'twilio' : config.sms.mode === 'twilio') {
+          const sid = await twilioSend(m.destinataire, m.texte, { canal: m.canal, contentSid: m.content_sid, variables: m.variables });
           getDb().prepare("UPDATE sms SET statut = 'envoye', sid = ?, erreur = NULL, tentatives = tentatives + 1, sent_at = ? WHERE id = ?").run(sid, now(), m.id); r.envoyes++;
         } else {
           getDb().prepare("UPDATE sms SET statut = 'simule', tentatives = tentatives + 1, sent_at = ? WHERE id = ?").run(now(), m.id); r.simules++;
@@ -86,4 +94,4 @@ export function send(msg) {
   } catch (e) { console.error('[sms]', e.message); return null; }
 }
 
-export const list = (limit = 200) => getDb().prepare('SELECT id, destinataire, texte, type, ref, statut, erreur, tentatives, created_at, sent_at FROM sms ORDER BY id DESC LIMIT ?').all(limit);
+export const list = (limit = 200) => getDb().prepare('SELECT id, canal, destinataire, texte, type, ref, statut, erreur, tentatives, created_at, sent_at FROM sms ORDER BY id DESC LIMIT ?').all(limit);

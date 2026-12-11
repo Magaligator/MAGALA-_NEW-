@@ -68,15 +68,18 @@ function etatPrincipal(p) {
   }
 }
 const actif = (p) => ACTIFS.includes(p.display);
-/** SMS de suivi : texte reçu (ou simulé), heure, état de l'envoi */
+/** Messages de suivi (SMS + WhatsApp automatique) : texte reçu (ou simulé), heure, état de l'envoi */
 function smsHtml(p) {
-  const L = p.sms || []; if (!L.length && p.smsMode !== 'simulation' && p.smsNumero) return '';
+  const L = p.sms || []; const wa = !!p.waNumero && p.waMode !== 'assiste';
+  if (!L.length && p.smsMode !== 'simulation' && p.smsNumero && !wa) return '';
   const cls = { envoye: 'vert', simule: 'or', en_cours: '', echec: 'rouge', ignore: 'gris' };
   return `<section class="ev-sms" aria-label="${T.sms.titre}"><h2>${T.sms.titre}</h2>
+    ${wa ? `<p class="ev-aide">${esc(T.sms.versWa(p.waNumero))}</p>` : ''}
     ${p.smsNumero ? `<p class="ev-aide">${esc(T.sms.vers(p.smsNumero))}</p>` : `<p class="ev-aide">${T.sms.aucunNumero}</p>`}
+    ${wa && p.waMode === 'simulation' ? `<p class="ev-sms-mode">${T.sms.simulationWa}</p>` : ''}
     ${p.smsMode === 'simulation' ? `<p class="ev-sms-mode">${T.sms.simulation}</p>` : ''}
-    ${L.length ? `<ul>${L.map((m) => `<li><div class="ev-sms-tete"><b>${esc(T.sms.etapes[m.kind] || m.kind)}</b><span class="ev-badge ${cls[m.etat] || ''}">${T.sms.etats[m.etat] || m.etat}</span><small>${heure(m.at)}</small></div>
-      ${m.texte ? `<p class="ev-sms-bulle">${esc(m.texte)}</p>` : ''}${m.erreur ? `<p class="ev-sms-erreur">${esc(m.erreur)}</p>` : ''}</li>`).join('')}</ul>` : p.smsNumero ? `<p class="ev-aide">${T.sms.aucun}</p>` : ''}
+    ${L.length ? `<ul>${L.map((m) => `<li><div class="ev-sms-tete"><span class="ev-sms-canal ${m.canal === 'whatsapp' ? 'wa' : ''}">${T.sms.canaux[m.canal] || 'SMS'}</span><b>${esc(T.sms.etapes[m.kind] || m.kind)}</b><span class="ev-badge ${cls[m.etat] || ''}">${T.sms.etats[m.etat] || m.etat}</span><small>${heure(m.at)}</small></div>
+      ${m.texte ? `<p class="ev-sms-bulle${m.canal === 'whatsapp' ? ' wa' : ''}">${esc(m.texte)}</p>` : ''}${m.erreur ? `<p class="ev-sms-erreur">${esc(m.erreur)}</p>` : ''}</li>`).join('')}</ul>` : p.smsNumero ? `<p class="ev-aide">${T.sms.aucun}</p>` : ''}
   </section>`;
 }
 

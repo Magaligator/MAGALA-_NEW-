@@ -149,7 +149,7 @@ test('migrations : 007-sms après 004-plateforme ; une base passée par l’anci
   old.exec("CREATE TABLE sms (id INTEGER PRIMARY KEY AUTOINCREMENT, destinataire TEXT NOT NULL, texte TEXT NOT NULL, type TEXT, ref TEXT, statut TEXT NOT NULL DEFAULT 'en_attente', erreur TEXT, sid TEXT, tentatives INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, sent_at INTEGER); ALTER TABLE reservations ADD COLUMN sms_reminder_at INTEGER;");
   old.prepare("INSERT INTO schema_migrations VALUES ('004', 0)").run();
   const applied = applyMigrations(old);
-  assert.deepEqual(applied, ['004-plateforme.sql', '005-vendeuses-deballer-factures-retours.sql', '006-couleur-choisie.sql', '007-sms.sql']);
+  assert.deepEqual(applied, ['004-plateforme.sql', '005-vendeuses-deballer-factures-retours.sql', '006-couleur-choisie.sql', '007-sms.sql', '008-whatsapp-twilio.sql', '009-telephone-entree.sql']);
   const cols = old.prepare('PRAGMA table_info(notifications)').all().map((c) => c.name); assert.ok(cols.includes('sms_id'));
   assert.deepEqual(applyMigrations(old), [], 'relançable');
 });

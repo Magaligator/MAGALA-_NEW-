@@ -61,6 +61,14 @@ export const config = {
     mode: env('SMS_MODE', 'outbox'),
     twilio: { accountSid: env('TWILIO_ACCOUNT_SID', ''), authToken: env('TWILIO_AUTH_TOKEN', ''), from: env('TWILIO_SMS_FROM', '') },   // from : MAGALAI (expéditeur alphanumérique) ou numéro Twilio +41…
   },
+  // WhatsApp (vente privée, 11/12/2026) : twilio = envoi automatique réel · simulation = journalisé, visible sur le pass, rien ne part ·
+  // assiste = ancien fonctionnement (l'équipe envoie depuis son téléphone, lien wa.me). Par défaut : twilio si TWILIO_WHATSAPP_FROM est renseigné, sinon simulation.
+  whatsapp: {
+    mode: env('WHATSAPP_MODE', env('TWILIO_WHATSAPP_FROM', '') ? 'twilio' : 'simulation'),
+    from: env('TWILIO_WHATSAPP_FROM', ''),   // numéro WhatsApp Twilio : +14155238886 (bac à sable) ou votre numéro approuvé
+    // modèles approuvés (Content SID « HX… ») par étape ; variables {{1}} prénom, {{2}} n° de commande, {{3}} minutes ou heure, {{4}} lien de suivi
+    templates: { ready: env('TWILIO_WA_TPL_READY', ''), unpack: env('TWILIO_WA_TPL_UNPACK', ''), extended: env('TWILIO_WA_TPL_EXTENDED', ''), expired: env('TWILIO_WA_TPL_EXPIRED', '') },
+  },
   outboxDir: path.join(ROOT, 'outbox'),
   lowStockAlert: Number(env('LOW_STOCK_ALERT', 0)),    // 0 = alerte seulement à l'épuisement ; 2 = aussi quand il reste ≤ 2
 

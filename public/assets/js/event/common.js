@@ -90,7 +90,7 @@ function enqueue(fn, { onError } = {}) {
 /** Brouillon du formulaire (téléphone, préférence) : reste sur cet appareil */
 const FORM_KEY = 'mg.event.form';
 export const sel = {
-  read() { const f = LS.get(FORM_KEY, {}); return { items: cart.items.map((i) => ({ ...i })), version: cart.version, firstName: guest.data?.firstName || '', lastName: guest.data?.lastName || '', email: guest.data?.email || '', phone: f.phone || '', whatsapp: f.whatsapp || '', sameNumber: f.sameNumber === true, mailNotif: f.mailNotif ?? null, notifyPref: f.notifyPref || '', attempt: f.attempt || null }; },
+  read() { const f = LS.get(FORM_KEY, {}); return { items: cart.items.map((i) => ({ ...i })), version: cart.version, firstName: guest.data?.firstName || '', lastName: guest.data?.lastName || '', email: guest.data?.email || '', phone: f.phone || guest.data?.phone || '', whatsapp: f.whatsapp || '', sameNumber: f.sameNumber === true, mailNotif: f.mailNotif ?? null, notifyPref: f.notifyPref || '', attempt: f.attempt || null }; },
   /** quantité d'une ligne (création + couleur) ; sans couleur : toutes les couleurs de la création (le stock est commun) */
   qty(sku, couleur) { return couleur === undefined ? cart.items.filter((i) => i.sku === sku).reduce((n, i) => n + i.qty, 0) : cart.items.find((i) => memeLigne(i, sku, couleur))?.qty || 0; },
   count() { return cart.items.reduce((n, i) => n + i.qty, 0); },

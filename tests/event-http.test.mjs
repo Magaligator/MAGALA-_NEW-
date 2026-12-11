@@ -33,7 +33,7 @@ let nk = 0; const key = () => `http-idem-key-${String(++nk).padStart(8, '0')}`;
 // invitées (cahier v1.0) : porte d'entrée OBLIGATOIRE (cookie mgguest), sélection tenue par le serveur, validation = réservation
 const GH = (ck) => ({ cookie: ck, 'x-mg-guest': '1' });
 async function entrer(firstName, { lastName = 'Dupont', email = 'cliente@example.com', slug } = {}) {
-  const r = await call('/event/api/guest/identify', { method: 'POST', staff: false, headers: { 'x-mg-guest': '1' }, body: { firstName, lastName, email, slug } });
+  const r = await call('/event/api/guest/identify', { method: 'POST', staff: false, headers: { 'x-mg-guest': '1' }, body: { firstName, lastName, email, phone: '079 555 66 77', slug } });
   return { status: r.status, body: await r.json().catch(() => ({})), setCookie: r.headers.get('set-cookie'), cookie: r.headers.get('set-cookie')?.split(';')[0] || null };
 }
 async function choisir(ck, items) {
@@ -145,7 +145,7 @@ test('validation : prénom, nom, e-mail et téléphone requis, quantités invali
   assert.equal((await put(SKU.multi, 1, { cookie: 'mgguest=abc.def', 'x-mg-guest': '1' })).status, 401);   // cookie forgé
   assert.equal((await valider(ck)).body.code, 'empty_selection');
   assert.equal((await put(SKU.multi, 1)).status, 200); assert.equal((await put(SKU.multi, 0)).body.cart.items.length, 0); assert.equal((await put(SKU.multi, 1)).status, 200);
-  for (const extra of [{ phone: '12' }, { phone: '' }]) assert.equal((await valider(ck, extra)).body.code, 'invalid_phone', JSON.stringify(extra));   // téléphone obligatoire
+  assert.equal((await valider(ck, { phone: '12' })).body.code, 'invalid_phone');   // téléphone invalide refusé (vide : celui de la porte d'entrée est repris, 11/12/2026)
   assert.equal((await valider(ck, { notifyPref: 'whatsapp', sameNumber: false, whatsapp: '1' })).body.code, 'invalid_whatsapp');
   assert.equal((await valider(ck, { idemKey: 'court' })).status, 422);
   assert.equal((await valider(ck, { cartVersion: 999 })).body.code, 'cart_changed');                 // la cliente confirme exactement ce qu'elle voit

@@ -48,7 +48,7 @@ function actions(r, { compact = false } = {}) {
       ${!compact && ME && (r.claimedBy === ME.id || ME.roles.includes('administration')) ? `<button type="button" class="st-btn contour petit" data-act="release" data-id="${r.id}" ${dis(r)}>Rendre la commande (un collègue la reprendra)</button>` : ''}`;
   }
   if (r.prepState === 'ready') {
-    return `${r.payState === 'unpaid' ? '<small class="pr-aide">La cliente a été prévenue automatiquement : « Bonne nouvelle ! Votre sélection MAGALAÏ est prête… »</small>' : ''}
+    return `${r.payState === 'unpaid' ? `<small class="pr-aide">La cliente est prévenue automatiquement${r.notifyPref === 'whatsapp' && r.waAuto ? ' sur WhatsApp' : ' par e-mail'} : « Bonne nouvelle ! Votre sélection MAGALAÏ est prête… »</small>` : ''}
       ${notifHtml(r)}
       ${r.handoverState === 'handed_over' || compact ? '' : `<button type="button" class="st-btn contour petit" data-act="unready" data-id="${r.id}">Annuler « prête »</button>`}`;
   }
@@ -101,7 +101,9 @@ function render() {
     <div role="tabpanel">${corps}</div>
     ${r ? `<div class="pr-voile" data-fermer="1"><div class="pr-fenetre" role="dialog" aria-modal="true" aria-label="Commande ${esc(r.ref)}"><button type="button" class="pr-fermer" data-fermer="1" aria-label="Fermer">×</button>${detail(r)}</div></div>` : ''}`;
   const l = root.querySelector('.pr-liste'); if (l) l.scrollTop = scrollListe;
-  document.documentElement.style.overflow = r ? 'hidden' : '';
+  // on ne bloque le défilement de la page que si la fenêtre est bien PAR-DESSUS (styles chargés) : sinon la page resterait figée (11/12/2026)
+  const voile = root.querySelector('.pr-voile');
+  document.documentElement.style.overflow = voile && getComputedStyle(voile).position === 'fixed' ? 'hidden' : '';
   document.title = `${unseen ? `(${unseen}) ` : ''}${g['a-deballer'].length ? '⚠ ' : ''}Préparation — MAGALAÏ`;
 }
 
@@ -119,7 +121,7 @@ async function act(kind, id) {
     if (NOTIF_ACTS.includes(kind)) info = await notifAction(kind, id);
     else if (kind === 'release') { await api('staff/release', { method: 'POST', body: { id }, staff: true }); ouvert = null; tab = 'a-preparer'; info = 'Commande rendue : elle attend à nouveau dans « À préparer ».'; }
     else if (kind === 'claim') { await api('staff/claim', { method: 'POST', body: { id }, staff: true }); ouvert = null; tab = 'en-preparation'; info = 'Commande passée « En préparation ».'; }
-    else if (kind === 'ready') { await api('staff/ready', { method: 'POST', body: { id }, staff: true }); ouvert = null; tab = 'prets'; info = 'Commande prête : la cliente est prévenue automatiquement.'; }
+    else if (kind === 'ready') { await api('staff/ready', { method: 'POST', body: { id }, staff: true }); ouvert = null; tab = 'prets'; info = `Commande prête : la cliente est prévenue automatiquement${Q.reservations.find((x) => x.id === id)?.notifyPref === 'whatsapp' && Q.reservations.find((x) => x.id === id)?.waAuto ? ' sur WhatsApp' : ''}.`; }
     else if (kind === 'unready') await api('staff/unready', { method: 'POST', body: { id }, staff: true });
     else if (kind === 'return') { await api('staff/return', { method: 'POST', body: { id }, staff: true }); ouvert = null; info = 'Remis en stock : les pièces sont de nouveau disponibles.'; }
   } catch (e) { if (handle401(e)) return; message = e.message; }

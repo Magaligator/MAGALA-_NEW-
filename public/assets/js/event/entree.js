@@ -1,4 +1,4 @@
-// /event et /event/<slug> (cible du QR) — porte d'entrée OBLIGATOIRE : prénom, nom, e-mail → session côté serveur → catalogue.
+// /event et /event/<slug> (cible du QR) — porte d'entrée OBLIGATOIRE : prénom, nom, e-mail, téléphone (11/12/2026) → session côté serveur → catalogue.
 // Aucun mot de passe, aucun compte, aucun consentement marketing. Le serveur revalide tout ; l'écran ne fait qu'aider à la saisie.
 import { api, ApiError, renderHeader, watchOnline, esc, $ } from './common.js';
 import { T, quand } from './textes.js';
@@ -11,6 +11,7 @@ const CHAMPS = [
   { id: 'prenom', key: 'firstName', label: T.prenom, auto: 'given-name', max: 40, ok: (v) => NAME_RE.test(v), err: T.prenomRequis },
   { id: 'nom', key: 'lastName', label: T.nom, auto: 'family-name', max: 40, ok: (v) => NAME_RE.test(v), err: T.nomRequis },
   { id: 'email', key: 'email', label: T.email, auto: 'email', max: 120, type: 'email', mode: 'email', ok: (v) => EMAIL_RE.test(v), err: T.emailRequis },
+  { id: 'tel', key: 'phone', label: T.telephone, auto: 'tel', max: 30, type: 'tel', mode: 'tel', ok: (v) => { const n = v.replace(/\D/g, '').length; return n >= 9 && n <= 15; }, err: T.telephoneRequis },
 ];
 let ev = null; let errs = {}; let erreur = ''; let envoi = false;
 const val = (id) => (form[id]?.value || '').replace(/\s+/g, ' ').trim();
@@ -23,7 +24,7 @@ function intro(message = '') {
 }
 function champ(c) {
   const e = errs[c.id];
-  return `<div class="ev-champ-texte"><label for="${c.id}">${c.label}</label><input id="${c.id}" name="${c.id}" type="${c.type || 'text'}" ${c.mode ? `inputmode="${c.mode}"` : ''} autocomplete="${c.auto}" maxlength="${c.max}" ${c.id === 'email' ? 'autocapitalize="off" spellcheck="false"' : 'autocapitalize="words"'} required ${e ? `aria-invalid="true" aria-describedby="e-${c.id}"` : ''}>
+  return `<div class="ev-champ-texte"><label for="${c.id}">${c.label}</label><input id="${c.id}" name="${c.id}" type="${c.type || 'text'}" ${c.mode ? `inputmode="${c.mode}"` : ''} autocomplete="${c.auto}" maxlength="${c.max}" ${c.id === 'email' || c.id === 'tel' ? 'autocapitalize="off" spellcheck="false"' : 'autocapitalize="words"'} required ${e ? `aria-invalid="true" aria-describedby="e-${c.id}"` : ''}>
     ${e ? `<p class="ev-erreur" id="e-${c.id}" role="alert">${e}</p>` : ''}</div>`;
 }
 function dessiner() {
@@ -49,7 +50,7 @@ form.addEventListener('submit', async (e) => {
   if (!navigator.onLine) { erreur = T.erreurReseau; dessiner(); return; }
   envoi = true; dessiner();
   try {
-    await api('guest/identify', { method: 'POST', body: { firstName: val('prenom'), lastName: val('nom'), email: val('email').toLowerCase(), slug } });
+    await api('guest/identify', { method: 'POST', body: { firstName: val('prenom'), lastName: val('nom'), email: val('email').toLowerCase(), phone: val('tel'), slug } });
     location.replace('/event/boutique');                      // la session (cookie sécurisé) est posée par le serveur
   } catch (err) {
     envoi = false;

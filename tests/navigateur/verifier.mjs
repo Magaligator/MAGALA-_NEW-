@@ -53,7 +53,7 @@ async function entrer(p, prenom, nom, email) {
   await p.click('#acceder'); await p.waitUrl(/^\/event\/boutique$/); await p.waitFor('.ev-carte [data-add]');
 }
 async function invitee(firstName, lastName, email, skus = []) {   // invitées supplémentaires par l'API, comme leurs téléphones
-  const r = await fetch(B + '/event/api/guest/identify', { method: 'POST', headers: { 'content-type': 'application/json', 'x-mg-guest': '1' }, body: JSON.stringify({ firstName, lastName, email }) });
+  const r = await fetch(B + '/event/api/guest/identify', { method: 'POST', headers: { 'content-type': 'application/json', 'x-mg-guest': '1' }, body: JSON.stringify({ firstName, lastName, email, phone: '079 555 66 77' }) });
   const ck = r.headers.get('set-cookie').split(';')[0];
   for (const sku of skus) await fetch(B + `/event/api/guest/cart/items/${sku}`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-mg-guest': '1', cookie: ck }, body: JSON.stringify({ qty: 1 }) });
 }

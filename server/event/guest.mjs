@@ -18,12 +18,15 @@ const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 const sign = (v) => createHmac('sha256', config.sessionSecret).update(`guest|${v}`).digest('base64url');
 
 /** Contrôle des trois champs (mêmes règles que l'écran) ; renvoie toutes les erreurs d'un coup */
-export function checkIdentity({ firstName, lastName, email }) {
-  const f = { firstName: cleanTxt(firstName, 40), lastName: cleanTxt(lastName, 40), email: cleanTxt(email, 120).toLowerCase() };
+/** Téléphone (11/12/2026) : obligatoire à la porte d'entrée de la cliente ; facultatif quand une vendeuse saisit la cliente */
+const telOk = (v) => { const n = String(v || '').replace(/\D/g, '').length; return n >= 9 && n <= 15; };
+export function checkIdentity({ firstName, lastName, email, phone }, { requirePhone = false } = {}) {
+  const f = { firstName: cleanTxt(firstName, 40), lastName: cleanTxt(lastName, 40), email: cleanTxt(email, 120).toLowerCase(), phone: cleanTxt(phone, 30) };
   const bad = [];
   if (!NAME_RE.test(f.firstName)) bad.push('firstName');
   if (!NAME_RE.test(f.lastName)) bad.push('lastName');
   if (!EMAIL_RE.test(f.email) || f.email.length > 120) bad.push('email');
+  if ((requirePhone || f.phone) && !telOk(f.phone)) bad.push('phone');
   if (bad.length) throw new EventError('invalid_identity', 'Merci de compléter vos informations', { status: 422, details: { fields: bad } });
   return f;
 }
@@ -41,12 +44,12 @@ function eventFor(d, slug) {
 
 /** Identification réussie → nouvelle session (jamais de reprise d'une autre session) */
 export function identify(input) {
-  const f = checkIdentity(input);
+  const f = checkIdentity(input, { requirePhone: !!input.requirePhone });
   return tx((d) => {
     const t = nowMs(); const ev = eventFor(d, input.slug);
     const sid = randomBytes(32).toString('base64url');
-    const r = d.prepare(`INSERT INTO event_sessions (token_hash, event_id, first_name, first_name_norm, last_name, last_name_norm, email, identified_at, last_activity_at, expires_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?)`).run(sha(sid), ev.id, f.firstName, norm(f.firstName), f.lastName, norm(f.lastName), f.email, t, t, t + SESSION_MS);
+    const r = d.prepare(`INSERT INTO event_sessions (token_hash, event_id, first_name, first_name_norm, last_name, last_name_norm, email, phone, identified_at, last_activity_at, expires_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(sha(sid), ev.id, f.firstName, norm(f.firstName), f.lastName, norm(f.lastName), f.email, f.phone || null, t, t, t + SESSION_MS);
     const id = Number(r.lastInsertRowid); assignRef(d, id, ev.id, input.staff || null);
     D.audit(d, input.staff ? { type: 'staff', id: input.staff.id, name: input.staff.display_name } : { type: 'customer', name: f.firstName }, input.staff ? 'vente.client_create' : 'guest.identify', 'session', id, null, ev.id);   // ni e-mail ni nom de famille dans le journal
     D.pushSignal('guest', id);
@@ -89,12 +92,13 @@ export function logout(s) {
 export function updateIdentity(s, input) {
   const f = checkIdentity(input);
   return tx((d) => {
-    d.prepare('UPDATE event_sessions SET first_name = ?, first_name_norm = ?, last_name = ?, last_name_norm = ?, email = ?, last_activity_at = ? WHERE id = ?').run(f.firstName, norm(f.firstName), f.lastName, norm(f.lastName), f.email, nowMs(), s.id);
+    const phone = input.phone !== undefined ? (f.phone || null) : (s.phone || null);   // téléphone gardé s'il n'est pas renvoyé
+    d.prepare('UPDATE event_sessions SET first_name = ?, first_name_norm = ?, last_name = ?, last_name_norm = ?, email = ?, phone = ?, last_activity_at = ? WHERE id = ?').run(f.firstName, norm(f.firstName), f.lastName, norm(f.lastName), f.email, phone, nowMs(), s.id);
     D.audit(d, { type: 'customer', name: f.firstName }, 'guest.update', 'session', s.id, null, s.event_id); D.pushSignal('guest', s.id);
     return d.prepare('SELECT * FROM event_sessions WHERE id = ?').get(s.id);
   });
 }
-export const guestPublic = (s) => ({ firstName: s.first_name, lastName: s.last_name, email: s.email, identifiedAt: s.identified_at, ref: s.ref || null });
+export const guestPublic = (s) => ({ firstName: s.first_name, lastName: s.last_name, email: s.email, phone: s.phone || '', identifiedAt: s.identified_at, ref: s.ref || null });
 
 // ------------------------------------------------------------------ panier (« Mes coups de cœur »)
 const activeCart = (d, s) => d.prepare("SELECT * FROM event_carts WHERE session_id = ? AND status = 'active'").get(s.id);

@@ -144,7 +144,13 @@ export function notifHtml(r, { resend = false, wa = true } = {}) {
   }
   const attendWa = r.notifyPref === 'whatsapp' && r.state === 'active' && (r.prepState === 'ready' || (r.prepState === 'return_required' && r.unpackAt)) && r.payState === 'unpaid';
   const w = n.whatsapp;
-  if (r.notifyPref === 'whatsapp') {
+  if (r.notifyPref === 'whatsapp' && r.waAuto) {   // WhatsApp automatique par Twilio (11/12/2026) : l'équipe voit l'état, rien à envoyer à la main
+    const simu = w?.status === 'sent' && !!w.error;
+    const lib = !w ? (['ready', 'return_required'].includes(r.prepState) ? 'envoi automatique en cours' : 'partira automatiquement quand la commande sera prête')
+      : w.status === 'queued' ? 'envoi automatique en cours' : w.status === 'sent' ? (simu ? 'simulation — non reçu (Twilio WhatsApp pas encore branché)' : `envoyé automatiquement à ${heure(w.at)}`)
+      : w.status === 'failed' ? `échec${w.error ? ` (${esc(w.error)})` : ''} — e-mail de secours envoyé` : w.status === 'skipped' ? 'numéro inutilisable — e-mail de secours envoyé' : esc(w.status);
+    lignes.push(`<li class="${w?.status === 'failed' || w?.status === 'skipped' ? 'mal' : simu ? 'or' : w?.status === 'sent' ? 'bon' : ''}">WhatsApp (${ETAPE[w?.kind] || '« prête »'}) : ${lib}</li>`);
+  } else if (r.notifyPref === 'whatsapp') {
     const qui = esc(w?.by || 'l’équipe');
     const lib = !w ? (r.prepState === 'ready' ? 'à envoyer' : 'partira quand la commande sera prête')
       : { queued: 'à envoyer', opened: `ouvert par ${qui} — envoi à confirmer`, sent: `envoyé par ${qui} à ${heure(w.at)}`, failed: `impossible (signalé par ${qui})`, skipped: 'annulé' }[w.status] || esc(w.status);
@@ -153,7 +159,7 @@ export function notifHtml(r, { resend = false, wa = true } = {}) {
   if (!lignes.length) return '';
   const confirmer = `<div class="st-ligne-btn"><button type="button" class="st-btn contour" data-act="wa-sent" data-id="${r.id}">Message envoyé</button><button type="button" class="st-btn contour" data-act="wa-failed" data-id="${r.id}">Envoi impossible</button></div>`;
   let btns = '';
-  if (wa && attendWa && w?.status !== 'sent') {   // la caisse n'a plus le bouton WhatsApp (07/12/2026) : elle voit seulement l'état
+  if (wa && attendWa && w?.status !== 'sent' && (!r.waAuto || ['failed', 'skipped'].includes(w?.status))) {   // automatique : bouton manuel seulement en secours   // la caisse n'a plus le bouton WhatsApp (07/12/2026) : elle voit seulement l'état
     const link = waLinks.get(r.id);
     btns = link ? `<a class="st-btn ok plein st-wa" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Ouvrir WhatsApp — message prêt</a>${confirmer}`
       : `<button type="button" class="st-btn ok plein" data-act="wa-open" data-id="${r.id}">Prévenir sur WhatsApp</button>${w?.status === 'opened' ? confirmer : ''}`;
