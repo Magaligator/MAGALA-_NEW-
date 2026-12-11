@@ -169,7 +169,7 @@
 .ev-pass-corps { padding: 1.2rem 1.2rem 1.6rem; display: grid; gap: 1rem; }
 .ev-etat-pass { text-align: center; display: grid; gap: .45rem; justify-items: center; }
 .ev-badge { display: inline-flex; align-items: center; gap: .5rem; padding: .45rem 1rem; background: var(--bordeaux); color: var(--or); font-weight: 700; font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; }
-.ev-badge.vert { background: #26503A; color: #fff; } .ev-badge.gris { background: var(--encre); color: #fff; } .ev-badge.or { background: var(--or); color: var(--bordeaux-deep); }
+.ev-badge.vert { background: #26503A; color: #fff; } .ev-badge.gris { background: var(--encre); color: #fff; } .ev-badge.or { background: var(--or); color: var(--bordeaux-deep); } .ev-badge.rouge { background: #9B1C1C; color: #fff; }
 .ev-etat-pass p { margin: 0; line-height: 1.45; }
 .ev-etat-pass .grand { font-family: var(--f-titre); font-size: 1.5rem; color: var(--bordeaux); line-height: 1.25; }
 .ev-regler { text-align: center; padding: .8rem; background: var(--or-pale); border: 1px solid var(--or-deep); }
@@ -189,6 +189,16 @@
 .ev-detail li .nom { font-size: 1.25rem; } .ev-detail li small { display: block; color: var(--gris); font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; }
 .ev-detail .ev-total { padding: .8rem 0 .2rem; }
 .ev-rappel { padding: .9rem 1rem; background: var(--or-pale); border: 1px solid var(--or-deep); color: var(--bordeaux-deep); line-height: 1.45; }
+/* SMS de suivi sur le pass (11/12/2026) */
+.ev-sms { border-top: 1px solid var(--ligne); padding-top: .8rem; display: grid; gap: .5rem; }
+.ev-sms h2 { font-family: var(--f-texte); font-size: .74rem; letter-spacing: .24em; text-transform: uppercase; font-weight: 700; color: var(--or-ink); }
+.ev-sms .ev-aide { margin: 0; }
+.ev-sms-mode { margin: 0; padding: .5rem .7rem; background: #FBF6EA; border: 1px solid #E8D9B0; font-size: .85rem; }
+.ev-sms ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+.ev-sms-tete { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.ev-sms-tete small { margin-left: auto; color: var(--gris); font-size: .78rem; }
+.ev-sms-bulle { margin: .35rem 0 0; padding: .6rem .8rem; background: #F2F2F4; border-radius: 14px 14px 14px 4px; font-size: .9rem; line-height: 1.45; overflow-wrap: anywhere; }
+.ev-sms-erreur { margin: .3rem 0 0; color: #9B1C1C; font-size: .8rem; overflow-wrap: anywhere; }
 .ev-conserver { border-top: 1px solid var(--ligne); padding-top: .8rem; display: grid; gap: .6rem; }
 .ev-conserver h2 { font-family: var(--f-texte); font-size: .74rem; letter-spacing: .24em; text-transform: uppercase; font-weight: 700; color: var(--or-ink); }
 .ev-conserver .rang { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }

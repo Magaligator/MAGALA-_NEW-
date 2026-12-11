@@ -153,3 +153,19 @@ test('migrations : 007-sms après 004-plateforme ; une base passée par l’anci
   const cols = old.prepare('PRAGMA table_info(notifications)').all().map((c) => c.name); assert.ok(cols.includes('sms_id'));
   assert.deepEqual(applyMigrations(old), [], 'relançable');
 });
+
+test('pass de la cliente : ses SMS visibles (texte, état, numéro masqué, mode simulation), « paiement reçu » compris', async () => {
+  config.sms.mode = 'outbox'; sms.transport.fetch = async () => { throw new Error('aucun appel réseau en simulation'); };
+  clear(); now = T0 + 400 * MIN;
+  const r = reserve({ firstName: 'Mia' }); const id = r.reservationId;
+  let p = D.getPass(r.token);
+  assert.equal(p.smsMode, 'simulation'); assert.equal(p.smsNumero, '+41 79 ••• 22 33');
+  assert.equal(p.sms.length, 1); assert.equal(p.sms[0].etat, 'en_cours');
+  await N.processOutbox();
+  p = D.getPass(r.token); assert.equal(p.sms[0].kind, 'created'); assert.equal(p.sms[0].etat, 'simule'); assert.match(p.sms[0].texte, /merci Mia, votre commande/); assert.equal(p.sms[0].numero, '+41 79 ••• 22 33');
+  assert.ok(!JSON.stringify(p).includes('111 22 33') && !JSON.stringify(p).includes('+41791112233'), 'numéro complet jamais renvoyé');
+  D.startCashin(id, caisse); D.confirmPayment({ id, method: 'cash', amountCents: 7900, idemKey: key() }, caisse); N.sendInvoice(id, caisse); await settle(); await sms.flush();
+  p = D.getPass(r.token); assert.deepEqual(p.sms.map((m) => m.kind), ['created', 'paiement']); assert.equal(p.sms[1].etat, 'simule');
+  const sans = D.createReservation({ firstName: 'Sans', email: 'sans2@example.com', items: [{ sku: SKU, qty: 1 }], idemKey: key() });
+  p = D.getPass(sans.token); assert.equal(p.smsNumero, ''); assert.deepEqual(p.sms, []);
+});

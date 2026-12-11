@@ -450,6 +450,24 @@ export function staffView(r, items, ev, t = nowMs(), { role = 'all' } = {}) {
 const payOf = (d, id) => d.prepare("SELECT method, amount_cents, confirmed_at, reference FROM payments WHERE reservation_id = ? AND status IN ('paid','refunded') ORDER BY id DESC LIMIT 1").get(id);
 /** Ce que la cliente voit : son numéro de commande (cité dans les messages), jamais l'emplacement du paquet ni les données internes.
  *  « Prête » uniquement sur clic réel de l'équipe (jamais automatiquement) ; l'échéance n'existe qu'à partir de ce moment. */
+/** SMS de la commande, tels que la cliente les reçoit (11/12/2026 : rendus visibles sur son pass pour vérifier le système).
+ *  Numéro masqué ; en simulation (SMS_MODE=outbox) le texte apparaît avec la mention « simulation ». */
+const masqueTel = (n) => (n && n.length > 8 ? `${n.slice(0, 3)} ${n.slice(3, 5)} ••• ${n.slice(-4, -2)} ${n.slice(-2)}` : '');
+function smsOf(d, r) {
+  const liste = d.prepare(`SELECT n.kind, n.status, n.error, n.created_at, s.texte, s.destinataire, s.statut, s.erreur, s.sent_at FROM notifications n
+    LEFT JOIN sms s ON n.sms_id > 0 AND s.id = n.sms_id WHERE n.reservation_id = ? AND n.channel = 'sms' ORDER BY n.id`).all(r.id).map((x) => {
+    const etat = x.status === 'skipped' ? 'ignore' : x.statut === 'simule' ? 'simule' : x.statut === 'envoye' ? 'envoye'
+      : x.status === 'failed' || x.statut === 'abandonne' ? 'echec' : 'en_cours';
+    return { kind: x.kind, etat, texte: x.texte || null, numero: masqueTel(x.destinataire), at: x.sent_at || x.created_at,
+      erreur: etat === 'echec' || (etat === 'en_cours' && x.statut === 'erreur') ? String(x.error || x.erreur || '').slice(0, 200) : null };
+  });
+  // « paiement reçu » part avec la facture, hors de la file des notifications
+  const paie = d.prepare("SELECT texte, destinataire, statut, erreur, created_at, sent_at FROM sms WHERE ref = ? AND type = 'vp-sms-paiement' AND destinataire = ? ORDER BY id").all(r.ref, normalizePhone(r.phone)).map((x) => {
+    const etat = x.statut === 'simule' ? 'simule' : x.statut === 'envoye' ? 'envoye' : x.statut === 'abandonne' ? 'echec' : 'en_cours';
+    return { kind: 'paiement', etat, texte: x.texte, numero: masqueTel(x.destinataire), at: x.sent_at || x.created_at, erreur: x.erreur && etat !== 'envoye' && etat !== 'simule' ? String(x.erreur).slice(0, 200) : null };
+  });
+  return [...liste, ...paie].sort((a, b) => a.at - b.at);
+}
 export function customerView(d, r, ev, t = nowMs()) {
   const items = itemsOf(d, [r.id]).get(r.id) || [];
   let display;
@@ -465,7 +483,8 @@ export function customerView(d, r, ev, t = nowMs()) {
   return { ref: r.ref, firstName: r.first_name, display, items: items.map((i) => ({ sku: i.sku, name: i.name, base: sansCouleur(i), couleur: i.couleur, qty: i.qty, unitCents: i.unitCents, image: i.image })), totalCents: r.total_cents, plannedMethod: r.payment_method_planned, timing: r.timing,
     createdAt: r.created_at, readyAt: r.ready_at || null, unpackAt: r.unpack_at || null, unpackMinutes: UNPACK_MINUTES, prepMinutes: st.prepMinutes, pickupMinutes: st.pickupMinutes, expiresAt: deadline, reminderAt: deadline ? deadline - st.expiryWarnMinutes * 60000 : null, endedAt: r.ended_at || null,
     state: r.state, prepState: ['preparing', 'ready'].includes(r.prep_state) ? r.prep_state : r.unpack_at ? 'ready' : 'pending', payState: r.pay_state, handoverState: r.handover_state, notifyPref: r.notify_pref || 'email',
-    paid: pay ? { amountCents: pay.amount_cents, method: pay.method, at: pay.confirmed_at } : null, serverNow: t, event: publicEvent(ev, t) };
+    paid: pay ? { amountCents: pay.amount_cents, method: pay.method, at: pay.confirmed_at } : null,
+    sms: smsOf(d, r), smsMode: config.sms.mode === 'twilio' ? 'reel' : 'simulation', smsNumero: masqueTel(normalizePhone(r.phone)), serverNow: t, event: publicEvent(ev, t) };
 }
 export function getPass(token) {
   if (!token || typeof token !== 'string' || token.length < 20 || token.length > 120) throw new EventError('unknown_pass', 'Pass introuvable', { status: 404 });

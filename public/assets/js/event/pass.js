@@ -68,6 +68,17 @@ function etatPrincipal(p) {
   }
 }
 const actif = (p) => ACTIFS.includes(p.display);
+/** SMS de suivi : texte reçu (ou simulé), heure, état de l'envoi */
+function smsHtml(p) {
+  const L = p.sms || []; if (!L.length && p.smsMode !== 'simulation' && p.smsNumero) return '';
+  const cls = { envoye: 'vert', simule: 'or', en_cours: '', echec: 'rouge', ignore: 'gris' };
+  return `<section class="ev-sms" aria-label="${T.sms.titre}"><h2>${T.sms.titre}</h2>
+    ${p.smsNumero ? `<p class="ev-aide">${esc(T.sms.vers(p.smsNumero))}</p>` : `<p class="ev-aide">${T.sms.aucunNumero}</p>`}
+    ${p.smsMode === 'simulation' ? `<p class="ev-sms-mode">${T.sms.simulation}</p>` : ''}
+    ${L.length ? `<ul>${L.map((m) => `<li><div class="ev-sms-tete"><b>${esc(T.sms.etapes[m.kind] || m.kind)}</b><span class="ev-badge ${cls[m.etat] || ''}">${T.sms.etats[m.etat] || m.etat}</span><small>${heure(m.at)}</small></div>
+      ${m.texte ? `<p class="ev-sms-bulle">${esc(m.texte)}</p>` : ''}${m.erreur ? `<p class="ev-sms-erreur">${esc(m.erreur)}</p>` : ''}</li>`).join('')}</ul>` : p.smsNumero ? `<p class="ev-aide">${T.sms.aucun}</p>` : ''}
+  </section>`;
+}
 
 function draw() { sansSaut(dessiner); }
 function dessiner() {
@@ -94,6 +105,7 @@ function dessiner() {
       ${impaye ? `<p class="ev-note discrete" style="margin:0">${T.pasUnRecu}</p>` : ''}
       ${['expired', 'cancelled'].includes(p.display) ? `<button type="button" class="ev-btn" id="verifier">${T.verifier}</button>` : ''}
       ${erreur ? `<p class="ev-alerte" role="alert">${esc(erreur)}</p>` : ''}
+      ${smsHtml(p)}
       <section class="ev-conserver" aria-label="${T.conserverTitre}"><h2>${T.conserverTitre}</h2>
         <div class="rang"><button type="button" class="ev-btn contour petit" id="copier">${copie ? T.lienCopie : T.copierLien}</button>${navigator.share ? `<button type="button" class="ev-btn contour petit" id="partager">${T.partager}</button>` : ''}</div>
         <p class="ev-aide" style="margin:0">${T.conserverAide}</p>

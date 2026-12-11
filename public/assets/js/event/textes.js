@@ -163,6 +163,16 @@ export const T = {
   etats: { reservee: 'Réservée', preparation: 'En préparation', prete: 'Prête', attend: 'À régler maintenant', payee: 'Payée', remise: 'Remise', expiree: 'Expirée', annulee: 'Annulée', enCours: 'Règlement en cours', remboursee: 'Remboursée' },
   detailCreations: 'Vos créations',
   conserverTitre: 'Conserver mon pass',
+  // SMS de suivi (11/12/2026) : visibles sur le pass, pour vérifier qu’ils partent bien
+  sms: {
+    titre: 'Mes SMS de suivi',
+    vers: (n) => `Envoyés au ${n}`,
+    aucunNumero: 'Aucun numéro de téléphone valable : pas de SMS pour cette commande.',
+    aucun: 'Aucun SMS pour l’instant.',
+    simulation: 'Mode simulation : les SMS ci-dessous sont préparés mais pas réellement envoyés.',
+    etapes: { created: 'Commande reçue', ready: 'Commande prête', unpack: 'Rappel', extended: 'Prolongation', expired: 'Échéance', paiement: 'Paiement reçu' },
+    etats: { envoye: 'Envoyé', simule: 'Simulation · non envoyé', en_cours: 'Envoi en cours…', echec: 'Échec de l’envoi', ignore: 'Non envoyé' },
+  },
   copierLien: 'Copier mon lien privé',
   lienCopie: 'Lien copié',
   partager: 'Partager',
