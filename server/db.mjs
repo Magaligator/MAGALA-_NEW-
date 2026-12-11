@@ -5,7 +5,7 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { config, ROOT, SHOP } from './config.mjs';
 import { slugify } from './catalogue.mjs';
-import { applyMigrations } from './migrations.mjs';
+import { applyMigrations, repairSchema } from './migrations.mjs';
 import { couleurDe } from '../public/assets/js/teintes.js';   // couleurs d'une pièce : même règle que le site
 
 let db;
@@ -64,6 +64,7 @@ export function openDb(file = config.dbFile) {
   const colsC = db.prepare('PRAGMA table_info(commandes)').all().map((c) => c.name);
   for (const [c, def] of [['ecrins', 'INTEGER NOT NULL DEFAULT 0'], ['ecrin_prix', 'REAL NOT NULL DEFAULT 0']]) if (!colsC.includes(c)) db.exec(`ALTER TABLE commandes ADD COLUMN ${c} ${def}`);
   applyMigrations(db);   // migrations versionnées (module événement, etc.)
+  for (let i = 0; i < 2; i++) { const r = repairSchema(db); if (r.length) console.log(`[base] schéma complété : ${r.join(', ')}`); else break; }   // 2 passages : un index peut dépendre d'une colonne ajoutée au 1er
   return db;
 }
 export function closeDb() { try { db?.close(); } catch { /* */ } db = undefined; }

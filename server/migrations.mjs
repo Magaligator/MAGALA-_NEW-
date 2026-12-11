@@ -30,3 +30,25 @@ export function applyMigrations(db) {
   }
   return applied;
 }
+
+// 11/12/2026 : filet de sécurité. Une base dont la version est notée « appliquée » mais à qui il manque des colonnes/tables/index
+// (migration jouée par une autre version du code, restauration partielle…) est complétée : on rejoue, de façon idempotente,
+// les ALTER TABLE … ADD COLUMN et les CREATE … IF NOT EXISTS de chaque fichier. Ne supprime ni ne modifie jamais de données.
+export function repairSchema(db) {
+  const repaired = [];
+  for (const f of readdirSync(DIR).filter((x) => /^\d{3}-.*\.sql$/.test(x)).sort()) {
+    const sql = readFileSync(path.join(DIR, f), 'utf8').split('\n').map((l) => l.replace(/--.*$/, '')).join('\n');
+    for (const raw of sql.split(';')) {
+      const st = raw.trim().replace(/\s+/g, ' ');
+      let m;
+      if ((m = /^ALTER TABLE (\w+) ADD COLUMN (\w+) /i.exec(st))) {
+        const cols = db.prepare(`PRAGMA table_info(${m[1]})`).all().map((c) => c.name);
+        if (cols.length && !cols.includes(m[2])) { db.exec(st); repaired.push(`${m[1]}.${m[2]}`); }
+      } else if (/^CREATE (TABLE|UNIQUE INDEX|INDEX) IF NOT EXISTS /i.test(st)) {
+        const name = /IF NOT EXISTS (\w+)/i.exec(st)[1];
+        if (!db.prepare('SELECT 1 FROM sqlite_master WHERE name = ?').get(name)) { try { db.exec(st); repaired.push(name); } catch { /* dépend d'une colonne absente : réessayé au passage suivant */ } }
+      }
+    }
+  }
+  return repaired;
+}
