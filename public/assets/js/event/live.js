@@ -16,7 +16,7 @@ const ALERTE = {
   whatsapp_a_envoyer: (a) => `${qui(a)} — WhatsApp « prête » pas encore envoyé (${a.minutes} min)`,
   encaissement_long: (a) => `${qui(a)} — encaissement en cours depuis ${a.minutes} min`,
   a_deballer: (a) => `${qui(a)} — paquet à déballer / remettre en stock`,
-  envoi_echoue: (a) => `${qui(a)} — échec d’envoi (${a.channel === 'email' ? 'e-mail' : 'WhatsApp'})`,
+  envoi_echoue: (a) => `${qui(a)} — échec d’envoi (${a.channel === 'email' ? 'e-mail' : a.channel === 'sms' ? 'SMS' : 'WhatsApp'})`,
   stock_epuise_convoite: (a) => `${esc(a.name)} — épuisée, encore dans ${a.carts} panier(s)`,
   stock_convoite: (a) => `${esc(a.name)} — ${a.available} disponible(s) pour ${a.carts} panier(s)`,
   file_longue: (a) => `${a.n} commandes attendent la préparation`,

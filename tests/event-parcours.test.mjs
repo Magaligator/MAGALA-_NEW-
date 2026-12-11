@@ -48,14 +48,14 @@ test('recherche de secours par nom OU prénom OU référence', () => {
 test('chronologie : validée → « en préparation » (e-mail) ; jamais « prête » toute seule ; clic « prête » → e-mail une seule fois + 30 min ; échéance', () => {
   now = T0 + 100 * MIN; const t0 = now;
   const r = reserve({ firstName: 'Inès', lastName: 'Roux', email: 'ines@example.com' }); const id = r.reservationId; const ref = resRow(id).ref;
-  assert.equal(N.tick(), 1, 'e-mail de validation mis en file avec la commande'); assert.equal(N.tick(), 0, 'une seule fois');
+  assert.equal(N.tick(), 2, 'e-mail + SMS de validation mis en file avec la commande'); assert.equal(N.tick(), 0, 'une seule fois');
   const m = emails('vp-reservation').find((x) => x.destinataire === 'ines@example.com'); assert.ok(m);
   assert.ok(m.texte.includes(`Merci pour votre sélection ! Votre commande ${ref} est en cours de préparation. Nous vous informerons dès qu’elle sera prête à être récupérée.`));
   now = t0 + 25 * MIN; assert.equal(D.getPass(D.tokenOf(resRow(id))).display, 'reserved'); assert.equal(N.tick(), 0); assert.equal(emails('vp-pret').length, 0, 'jamais « prête » automatiquement');
   D.claim(id, prep); assert.equal(D.getPass(D.tokenOf(resRow(id))).display, 'preparing');
   now = t0 + 26 * MIN; D.markReady(id, 'Zone A', prep);
   const p = D.getPass(D.tokenOf(resRow(id))); assert.equal(p.display, 'ready'); assert.equal(p.readyAt, t0 + 26 * MIN); assert.equal(p.expiresAt, t0 + 56 * MIN); assert.equal(p.pickupMinutes, 30);
-  assert.equal(N.tick(), 1); assert.equal(N.tick(), 0, 'une seule fois'); const prêt = emails('vp-pret'); assert.equal(prêt.length, 1); assert.equal(prêt[0].destinataire, 'ines@example.com');
+  assert.equal(N.tick(), 2); assert.equal(N.tick(), 0, 'une seule fois'); const prêt = emails('vp-pret'); assert.equal(prêt.length, 1); assert.equal(prêt[0].destinataire, 'ines@example.com');   // e-mail + SMS (11/12/2026)
   // texte exact demandé le 07/12/2026
   assert.ok(prêt[0].texte.includes('Bonne nouvelle ! Votre sélection MAGALAÏ est prête. Vous pouvez dès maintenant venir régler et récupérer votre commande. Vos pièces vous sont réservées pendant 30 minutes.'));
   assert.ok(prêt[0].texte.includes(ref), 'numéro de commande rappelé');
@@ -63,11 +63,11 @@ test('chronologie : validée → « en préparation » (e-mail) ; jamais « prê
   now = t0 + 55 * MIN; D.expireDue(); assert.equal(resRow(id).state, 'active');
   // délai passé : « À déballer » — toujours réservée, message « vous attend encore » (texte exact), aucune remise en vente automatique
   now = t0 + 56 * MIN; assert.equal(D.getPass(D.tokenOf(resRow(id))).display, 'unpack'); assert.equal(av().available, 2, 'la pièce reste réservée');
-  assert.equal(N.tick(), 1); const att = emails('vp-deballer').find((x) => x.destinataire === 'ines@example.com');
+  assert.equal(N.tick(), 2); const att = emails('vp-deballer').find((x) => x.destinataire === 'ines@example.com');   // e-mail + SMS (11/12/2026)
   assert.ok(att.texte.includes('Votre sélection MAGALAÏ vous attend encore ! Il vous reste 10 minutes pour venir régler et récupérer votre commande avant que vos articles soient remis en vente. Si vous êtes dans la file d’attente, merci de vous adresser à un membre de notre équipe.'));
   now = t0 + 90 * MIN; D.expireDue(); assert.equal(av().available, 2, 'même après les 10 minutes : rien sans déballage'); assert.equal(N.tick(), 0, 'un seul message');
   D.returnToStock(id, prep); assert.equal(av().available, 3, 'disponibles après le déballage');
-  assert.equal(N.tick(), 1); const ech = emails('vp-echeance').find((x) => x.destinataire === 'ines@example.com'); assert.ok(ech.texte.includes(`Votre réservation ${ref} est arrivée à échéance.`));
+  assert.equal(N.tick(), 2); const ech = emails('vp-echeance').find((x) => x.destinataire === 'ines@example.com'); assert.ok(ech.texte.includes(`Votre réservation ${ref} est arrivée à échéance.`));   // e-mail + SMS (11/12/2026)
 });
 test('WhatsApp assisté : message prêt à envoyer par l’équipe (lien wa.me), état suivi, jamais deux fois ; e-mail de secours', () => {
   now = T0 + 200 * MIN;
@@ -75,13 +75,13 @@ test('WhatsApp assisté : message prêt à envoyer par l’équipe (lien wa.me),
   assert.equal(resRow(id).whatsapp, '079 444 55 66'); assert.equal(resRow(id).notify_pref, 'whatsapp');
   N.tick(); D.claim(id, prep); D.markReady(id, 'Zone B', prep);
   const notifs = db.getDb().prepare("SELECT channel, kind, status FROM notifications WHERE reservation_id = ? AND kind = 'ready' ORDER BY channel").all(id);
-  assert.deepEqual(notifs.map((n) => `${n.channel}:${n.status}`), ['email:queued', 'whatsapp:queued']);   // e-mail automatique + WhatsApp à envoyer par l'équipe
+  assert.deepEqual(notifs.map((n) => `${n.channel}:${n.status}`), ['email:queued', 'sms:queued', 'whatsapp:queued']);   // e-mail et SMS automatiques + WhatsApp à envoyer par l'équipe
   const link = N.whatsappLink(resRow(id), 'ready'); assert.match(link, /^https:\/\/wa\.me\/41794445566\?text=/);
   assert.ok(decodeURIComponent(link.split('text=')[1]).includes('Bonne nouvelle ! Votre sélection MAGALAÏ est prête.')); assert.ok(decodeURIComponent(link).includes(resRow(id).ref));
   N.markWhatsapp(id, 'opened', prep); N.markWhatsapp(id, 'sent', prep);
   const wa = db.getDb().prepare("SELECT status, actor_name FROM notifications WHERE reservation_id = ? AND channel = 'whatsapp'").all(id); assert.equal(wa.length, 1); assert.equal(wa[0].status, 'sent'); assert.equal(wa[0].actor_name, 'prep');
   assert.equal(D.getStaffView(id).notifications.whatsapp.status, 'sent');
-  assert.equal(N.tick(), 1); assert.equal(N.tick(), 0);
+  assert.equal(N.tick(), 2); assert.equal(N.tick(), 0);   // e-mail + SMS automatiques (le WhatsApp reste à envoyer par l’équipe)
   assert.equal(N.waNumber('+33 6 12 34 56 78'), '33612345678'); assert.equal(N.waNumber('0041 79 123 45 67'), '41791234567'); assert.equal(N.waNumber('079 123 45 67'), '41791234567');
   D.unmarkReady(id, prep); assert.equal(resRow(id).ready_at, null); assert.equal(D.getPass(D.tokenOf(resRow(id))).expiresAt, null);   // « prête » annulé : plus d'échéance
   D.cancelReservation(id, 'test', admin);

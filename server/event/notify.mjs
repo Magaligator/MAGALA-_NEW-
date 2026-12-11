@@ -2,12 +2,15 @@
 //  · Les messages sont mis en file DANS la transaction métier (table « notifications », dédupliquée) puis envoyés ici, après validation.
 //  · E-mail automatique (SMTP Infomaniak si configuré ; sinon rangé dans outbox/ et étiqueté « simulation »).
 //  · WhatsApp ASSISTÉ : le serveur prépare le message et le lien wa.me ; l'équipe l'envoie depuis son téléphone (aucune API facturée).
+//  · SMS automatique (11/12/2026) : 3ᵉ canal, aux mêmes étapes que l'e-mail, si la cliente a donné un numéro valable.
+//    SMS_MODE=outbox (défaut) = simulation, rien ne part ; SMS_MODE=twilio = envoi réel (voir server/sms.mjs). + « paiement reçu » avec la facture.
 //  · Étapes : validation (« en préparation ») · prête (30 min à partir de ce clic) · prolongation · échéance. Aucune relance commerciale.
 //  · Facture : à l'approbation du paiement par la caisse (client + confirmation à info@magalai.ch et à la fondatrice).
 import { createHash, createHmac } from 'node:crypto';
 import { getDb } from '../db.mjs';
 import { config } from '../config.mjs';
 import * as mail from '../mail.mjs';
+import * as sms from '../sms.mjs';
 import * as D from './domain.mjs';
 import { buildInvoice, chfC } from './invoice.mjs';
 
@@ -53,7 +56,8 @@ export function messageFor(kind, r) {
     return { subject: `Votre commande MAGALAÏ ${r.ref} est en préparation`, type: 'vp-reservation',
       text: `Bonjour ${r.first_name},\n\n${intro}\n\n${lignesTxt(its)}\nTotal : ${chfC(total)}\n\nVotre suivi en direct : ${lien}\n\n${SIGNATURE}\n`,
       html: wrap('Merci pour votre sélection', P(`Bonjour ${esc(r.first_name)},`) + P(esc(intro)) + lignesHtml(its) + P(`<b>Total : ${chfC(total)}</b>`) + BTN(lien, 'SUIVRE MA COMMANDE') + P('À très vite,<br>La Maison de MAGALAÏ')),
-      whatsapp: `Bonjour ${r.first_name}, ${intro}\n${lien}` };
+      whatsapp: `Bonjour ${r.first_name}, ${intro}\n${lien}`,
+      sms: `MAGALAÏ : merci ${r.first_name}, votre commande ${r.ref} est en préparation. Nous vous prévenons dès qu’elle est prête. Suivi : ${lien}` };
   }
   if (kind === 'ready') {
     if (r.state !== 'active' || r.pay_state !== 'unpaid' || r.prep_state !== 'ready' || !r.ready_at) return null;
@@ -61,7 +65,8 @@ export function messageFor(kind, r) {
     return { subject: `Votre sélection MAGALAÏ ${r.ref} est prête`, type: 'vp-pret',
       text: `Bonjour ${r.first_name},\n\n${corps}\n\nCommande ${r.ref} · votre suivi : ${lien}\n\n${SIGNATURE}\n`,
       html: wrap('Votre sélection est prête', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + P(`Commande ${esc(r.ref)}`) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>La Maison de MAGALAÏ')),
-      whatsapp: `Bonjour ${r.first_name}, ${corps}\nCommande ${r.ref}\n${lien}` };
+      whatsapp: `Bonjour ${r.first_name}, ${corps}\nCommande ${r.ref}\n${lien}`,
+      sms: `MAGALAÏ : ${r.first_name}, votre sélection ${r.ref} est prête ! Elle vous est réservée pendant ${st.pickupMinutes} min. Suivi : ${lien}` };
   }
   if (kind === 'unpack') {
     if (r.state !== 'active' || !r.unpack_at || r.pay_state === 'paid') return null;
@@ -69,7 +74,8 @@ export function messageFor(kind, r) {
     return { subject: `Votre sélection MAGALAÏ ${r.ref} vous attend encore`, type: 'vp-deballer',
       text: `Bonjour ${r.first_name},\n\n${corps}\n\nCommande ${r.ref} · votre suivi : ${lien}\n\n${SIGNATURE}\n`,
       html: wrap('Votre sélection vous attend encore', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + P(`Commande ${esc(r.ref)}`) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>La Maison de MAGALAÏ')),
-      whatsapp: `Bonjour ${r.first_name}, ${corps}\nCommande ${r.ref}\n${lien}` };
+      whatsapp: `Bonjour ${r.first_name}, ${corps}\nCommande ${r.ref}\n${lien}`,
+      sms: `MAGALAÏ : ${r.first_name}, votre sélection ${r.ref} vous attend encore. Il vous reste ${D.UNPACK_MINUTES} min avant la remise en vente. Suivi : ${lien}` };
   }
   if (kind === 'extended') {
     if (r.state !== 'active' || r.pay_state !== 'unpaid') return null;
@@ -77,7 +83,8 @@ export function messageFor(kind, r) {
     return { subject: `Votre réservation MAGALAÏ ${r.ref} est prolongée`, type: 'vp-prolongation',
       text: `Bonjour ${r.first_name},\n\n${corps}\n\nVotre suivi : ${lien}\n\n${SIGNATURE}\n`,
       html: wrap('Votre réservation est prolongée', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>La Maison de MAGALAÏ')),
-      whatsapp: `Bonjour ${r.first_name}, ${corps}\n${lien}` };
+      whatsapp: `Bonjour ${r.first_name}, ${corps}\n${lien}`,
+      sms: `MAGALAÏ : votre réservation ${r.ref} est prolongée jusqu’à ${hhmm(r.expires_at)}. Suivi : ${lien}` };
   }
   if (kind === 'expired') {
     if (r.state !== 'expired') return null;
@@ -85,7 +92,8 @@ export function messageFor(kind, r) {
     return { subject: `Votre réservation MAGALAÏ ${r.ref} est arrivée à échéance`, type: 'vp-echeance',
       text: `Bonjour ${r.first_name},\n\n${corps}\n\n${lien}\n\n${SIGNATURE}\n`,
       html: wrap('Votre réservation est arrivée à échéance', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + BTN(lien, 'VÉRIFIER LA DISPONIBILITÉ') + P('À très vite,<br>La Maison de MAGALAÏ')),
-      whatsapp: `Bonjour ${r.first_name}, ${corps}\n${lien}` };
+      whatsapp: `Bonjour ${r.first_name}, ${corps}\n${lien}`,
+      sms: `MAGALAÏ : votre réservation ${r.ref} est arrivée à échéance. Disponibilité des pièces : ${lien}` };
   }
   return null;
 }
@@ -150,8 +158,19 @@ export function dispatch() {
     if (x.kind === 'created') d.prepare('UPDATE reservations SET created_notified_at = COALESCE(created_notified_at, ?) WHERE id = ?').run(t, r.id);
     n++;
   }
+  // SMS : même file, même déduplication ; le numéro est normalisé (+41…) et le texte passé en alphabet GSM par sms.queue
+  for (const x of d.prepare("SELECT * FROM notifications WHERE channel = 'sms' AND status = 'queued' AND sms_id IS NULL ORDER BY id LIMIT 100").all()) {
+    const r = rowOf(x.reservation_id); const m = r?.phone ? messageFor(x.kind, r) : null;
+    if (!m?.sms || !sms.normalizePhone(r.phone)) { d.prepare("UPDATE notifications SET status = 'skipped', updated_at = ? WHERE id = ? AND status = 'queued'").run(t, x.id); D.announce('notification', x.reservation_id); continue; }
+    const u = d.prepare('UPDATE notifications SET sms_id = -1, updated_at = ? WHERE id = ? AND sms_id IS NULL').run(t, x.id);   // réservé par ce passage (jamais deux envois)
+    if (!u.changes) continue;
+    const smsId = sms.queue({ to: r.phone, text: m.sms, type: `vp-sms-${x.kind}`, ref: r.ref });
+    d.prepare('UPDATE notifications SET sms_id = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?').run(smsId, t, x.id);
+    n++;
+  }
   return n;
 }
+const SIMULATION_SMS = 'Simulation : SMS journalisé (SMS_MODE=outbox) — non reçu par la cliente';
 /** Reporte l'état réel de l'envoi (envoyé, simulé, échec) sur chaque notification ; tentatives bornées */
 export function syncStatuses() {
   const d = getDb(); const t = D.nowMs(); let changed = 0;
@@ -166,12 +185,21 @@ export function syncStatuses() {
     }
     if (status) { d.prepare('UPDATE notifications SET status = ?, error = ?, updated_at = ? WHERE id = ?').run(status, error, t, x.id); changed++; D.announce(status === 'failed' ? 'notification_failed' : 'notification', x.reservation_id); }
   }
+  // SMS : sms.flush fait lui-même jusqu'à 3 tentatives (statut « erreur » entre deux), puis « abandonne »
+  for (const x of d.prepare("SELECT * FROM notifications WHERE channel = 'sms' AND status = 'queued' AND sms_id > 0").all()) {
+    const e = d.prepare('SELECT statut, erreur FROM sms WHERE id = ?').get(x.sms_id); if (!e) continue;
+    const status = e.statut === 'envoye' || e.statut === 'simule' ? 'sent' : e.statut === 'abandonne' ? 'failed' : null;
+    if (!status) continue;
+    const error = e.statut === 'simule' ? SIMULATION_SMS : status === 'failed' ? safeError(e.erreur) : null;
+    d.prepare('UPDATE notifications SET status = ?, error = ?, updated_at = ? WHERE id = ?').run(status, error, t, x.id); changed++;
+    D.announce(status === 'failed' ? 'notification_failed' : 'notification', x.reservation_id);
+  }
   return changed;
 }
 let running = false;
 export async function processOutbox() {
   if (running) return; running = true;
-  try { dispatch(); await mail.flush(); syncStatuses(); } catch (e) { console.error('[notifications]', safeError(e?.message)); } finally { running = false; }
+  try { dispatch(); await mail.flush(); await sms.flush(); syncStatuses(); } catch (e) { console.error('[notifications]', safeError(e?.message)); } finally { running = false; }
 }
 /** Renvoi d'une notification e-mail (Live / administration) : nouvelle ligne, même étape ; journalisé */
 export function resend(id, actor) {
@@ -259,6 +287,7 @@ export function sendInvoice(id, actor, { resend: again = false } = {}) {
     text: `${inv2.text}\nVotre facture PDF est jointe à cet e-mail. Vous pouvez aussi la télécharger ici : ${lien}\n`,
     html: inv2.html.replace('</body>', `<p style="text-align:center;font:13px Arial,sans-serif;color:#7a6b6b">Votre facture PDF est jointe à cet e-mail · <a href="${esc(lien)}" style="color:#6e1423">télécharger la facture</a></p></body>`) });
   if (!again) {
+    sms.send({ to: r.phone, text: `MAGALAÏ : merci ${r.first_name}, paiement reçu pour la commande ${r.ref}. Votre facture vous a été envoyée par e-mail.`, type: 'vp-sms-paiement', ref: r.ref });   // jamais au renvoi de facture ; sans numéro valable : rien
     const resume = `Commande ${r.ref} confirmée — ${inv2.client.nom} — ${chfC(inv2.totalCents)} (${inv2.methode})`;
     for (const to of config.eventNotifyEmails) {
       mail.send({ to, subject: resume, type: 'vp-confirmation', ref: r.ref, attachments: [pdf], text: `${resume}\nE-mail : ${inv2.client.email} · Tél. ${inv2.client.tel || '—'}\nFacture n° ${no} envoyée au client.\n\n${inv2.text}`,

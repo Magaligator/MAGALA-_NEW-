@@ -13,7 +13,7 @@ export const now = () => new Date().toISOString();
 const J = (v) => JSON.stringify(v ?? null);
 const P = (s, d = null) => { try { return s == null ? d : JSON.parse(s); } catch { return d; } };
 
-const SCHEMA = `
+export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS produits (
   slug TEXT PRIMARY KEY, ref TEXT, nom TEXT NOT NULL, collection TEXT NOT NULL, type TEXT,
   prix REAL NOT NULL, stock INTEGER NOT NULL DEFAULT 0, nouveau INTEGER NOT NULL DEFAULT 0, vedette INTEGER NOT NULL DEFAULT 0,

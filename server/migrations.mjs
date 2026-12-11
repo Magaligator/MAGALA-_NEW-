@@ -8,6 +8,10 @@ const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'migrations'
 
 export function applyMigrations(db) {
   db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)');
+  // 11/12/2026 : une base lancée avec l'ancienne « 004-sms » de main a la version 004 enregistrée sans les tables de « 004-plateforme »
+  // (le numéro 004 existait des deux côtés). On l'efface pour que 004-plateforme s'applique ; les SMS arrivent ensuite avec 007-sms.
+  const existe = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t);
+  if (db.prepare("SELECT 1 FROM schema_migrations WHERE version = '004'").get() && !existe('notifications') && existe('sms')) db.prepare("DELETE FROM schema_migrations WHERE version = '004'").run();
   const done = new Set(db.prepare('SELECT version FROM schema_migrations').all().map((r) => r.version));
   const applied = [];
   for (const f of readdirSync(DIR).filter((x) => /^\d{3}-.*\.sql$/.test(x)).sort()) {

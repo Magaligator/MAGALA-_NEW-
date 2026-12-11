@@ -9,6 +9,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { getDb } from '../db.mjs';
 import { config } from '../config.mjs';
 import { teintes, couleurDe } from '../../public/assets/js/teintes.js';
+import { normalizePhone } from '../sms.mjs';
 
 export const bus = new EventEmitter(); bus.setMaxListeners(200);
 let clock = () => Date.now();
@@ -283,7 +284,8 @@ const tokenHash = (t) => sha(`tok|${t}`);
  *  Dédupliquée : une même étape d'une même commande ne produit jamais deux messages. WhatsApp = « assisté » : l'équipe l'envoie depuis son téléphone. */
 export function queueNotification(d, r, kind, { channels = null, suffix = '' } = {}) {
   const t = nowMs(); const ids = [];
-  const chans = channels || [r.email ? 'email' : null, kind !== 'created' && kind !== 'expired' && r.notify_pref === 'whatsapp' && r.whatsapp ? 'whatsapp' : null].filter(Boolean);
+  const chans = channels || [r.email ? 'email' : null, kind !== 'created' && kind !== 'expired' && r.notify_pref === 'whatsapp' && r.whatsapp ? 'whatsapp' : null,
+    normalizePhone(r.phone) ? 'sms' : null].filter(Boolean);   // SMS automatique (11/12/2026) : à chaque étape, si le numéro est valable
   for (const ch of chans) {
     const u = d.prepare('INSERT OR IGNORE INTO notifications (reservation_id, kind, channel, status, dedup_key, created_at, updated_at) VALUES (?,?,?,?,?,?,?)')
       .run(r.id, kind, ch, 'queued', `${kind}:${r.id}:${ch}${suffix ? ':' + suffix : ''}`, t, t);
@@ -406,7 +408,7 @@ export function createReservation(input) {
       d.prepare('UPDATE event_sessions SET last_activity_at = ? WHERE id = ?').run(t, s.id);
       signal('cart', cart.id);
     }
-    queueNotification(d, { id, email, notify_pref: notifyPref, whatsapp }, 'created');   // « Merci pour votre sélection… » (e-mail ; la page de suivi l'affiche aussitôt)
+    queueNotification(d, { id, email, phone, notify_pref: notifyPref, whatsapp }, 'created');   // « Merci pour votre sélection… » (e-mail ; la page de suivi l'affiche aussitôt)
     audit(d, input.seller ? asStaff(input.seller) : { type: 'customer', name: firstName }, 'reservation.create', 'reservation', id, { ref, totalCents: total, lines: lines.length, timing, method: input.method, notifyPref }, ev.id);
     signal('new_reservation', id);
     return { reservationId: id, token, replay: false };

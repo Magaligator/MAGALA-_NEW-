@@ -102,7 +102,7 @@ export function snapshot() {
       }
       if (s === 'encaissement' && r.cashin_started_at && t - r.cashin_started_at > ev.cashin_alert_minutes * 60000) A('attention', 'encaissement_long', r, { minutes: Math.round((t - r.cashin_started_at) / 60000) });
       if (r.prep_state === 'return_required') A('attention', 'a_deballer', r);
-      for (const ch of ['email', 'whatsapp']) if (n[ch]?.status === 'failed') A('critique', 'envoi_echoue', r, { channel: ch });
+      for (const ch of ['email', 'whatsapp', 'sms']) if (n[ch]?.status === 'failed') A('critique', 'envoi_echoue', r, { channel: ch });
     }
     const wanted = new Map(); for (const c of carts) for (const i of c.items) { const w = wanted.get(i.sku) || { qty: 0, carts: 0 }; w.qty += i.qty; w.carts++; wanted.set(i.sku, w); }
     for (const [sku, w] of wanted) { const a = av.get(sku)?.available ?? 0; if (a === 0) alerts.push({ level: 'attention', type: 'stock_epuise_convoite', sku, name: nom(sku), carts: w.carts }); else if (w.carts > a) alerts.push({ level: 'info', type: 'stock_convoite', sku, name: nom(sku), available: a, carts: w.carts }); }

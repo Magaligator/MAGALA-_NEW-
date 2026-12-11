@@ -50,10 +50,16 @@ export const config = {
   // aucune mention de TVA (entreprise non assujettie, 07/12/2026) ; téléphone des factures donné par Magali le 07/12/2026 — « à confirmer »
   invoice: { nom: env('INVOICE_NAME', 'MAGALAÏ'), adresse: env('INVOICE_ADDRESS', 'Genève, Suisse'), ide: env('INVOICE_IDE', ''), tel: env('INVOICE_PHONE', '+41 79 851 00 79') },
   mailFrom: env('MAIL_FROM', 'MAGALAÏ <info@magalai.ch>'),
-  mailMode: env('MAIL_MODE', 'outbox'),                // outbox | smtp
+  mailMode: env('MAIL_MODE', 'outbox'),                // outbox | smtp | resend
+  resend: { apiKey: env('RESEND_API_KEY', '') },
   smtp: {
     host: env('SMTP_HOST', ''), port: Number(env('SMTP_PORT', 465)), secure: env('SMTP_SECURE', 'true') !== 'false',
     user: env('SMTP_USER', ''), pass: env('SMTP_PASS', ''),
+  },
+  // SMS (vente privée) : outbox = simulation (rien n'est envoyé) · twilio = envoi réel
+  sms: {
+    mode: env('SMS_MODE', 'outbox'),
+    twilio: { accountSid: env('TWILIO_ACCOUNT_SID', ''), authToken: env('TWILIO_AUTH_TOKEN', ''), from: env('TWILIO_SMS_FROM', '') },   // from : MAGALAI (expéditeur alphanumérique) ou numéro Twilio +41…
   },
   outboxDir: path.join(ROOT, 'outbox'),
   lowStockAlert: Number(env('LOW_STOCK_ALERT', 0)),    // 0 = alerte seulement à l'épuisement ; 2 = aussi quand il reste ≤ 2
