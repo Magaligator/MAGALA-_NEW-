@@ -120,7 +120,8 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'); cons
 test('écrans cliente : porte d’entrée à trois champs, identité reprise (corrigeable), téléphone + préférence, règles « prête » puis 30 minutes', () => {
   const sel = rd('public/assets/js/event/selection.js'), tx = rd('public/assets/js/event/textes.js'), entree = rd('public/assets/js/event/entree.js');
   for (const f of ["id: 'prenom'", "id: 'nom'", "id: 'email'", "id: 'tel'", 'guest/identify', 'T.porteConfidentialite']) assert.ok(entree.includes(f), f);
-  for (const f of ["champHtml('tel'", 'identiteBloc()', 'T.corrigerIdentite', 'name="pref"', 'cartVersion']) assert.ok(sel.includes(f), f);
+  for (const f of ["champHtml('tel'", 'identiteBloc()', 'T.corrigerIdentite', 'T.prevenueSmsEmail', 'cartVersion']) assert.ok(sel.includes(f), f);
+  assert.ok(!sel.includes('name="pref"'), '11/12 soir : plus de choix WhatsApp / e-mail, SMS + e-mail pour toutes');
   assert.ok(!sel.includes('T.memeNumero') && !sel.includes("champHtml('wa'"), '11/12 : WhatsApp = numéro de l’entrée, seul le choix e-mail / WhatsApp est demandé');
   assert.ok(!sel.includes('name="timing"') && !sel.includes('T.moyenTitre'), 'plus de choix du moment ni du moyen de paiement côté cliente');
   assert.ok(!sel.includes('localStorage') && !rd('public/assets/js/event/common.js').includes("'mg.event.sel'"), 'la sélection n’est plus tenue par le navigateur');

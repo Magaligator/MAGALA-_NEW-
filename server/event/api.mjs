@@ -229,6 +229,7 @@ export async function handleEventApi(req, res, url) {
       }
       // facture PDF automatique dès l'approbation du paiement (e-mail : PDF joint + lien sécurisé). Un échec d'envoi n'annule jamais le paiement.
       let invoice = null; let reservation = r.reservation;
+      if (!r.replay) N.smsPaiement(r.reservation.id);   // SMS « paiement reçu » dès l'encaissement (11/12/2026)
       if (!r.replay) {
         try { reservation = vue(N.sendInvoice(Number(b.id), u), u); invoice = { sent: true, mailMode: config.mailMode }; }
         catch (e) { try { N.issueInvoice(Number(b.id)); } catch { /* */ } invoice = { sent: false, erreur: e.message, code: e.code }; reservation = D.getStaffView(Number(b.id)); }

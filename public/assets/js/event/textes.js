@@ -79,7 +79,7 @@ export const T = {
   prevenirTitre: 'Comment souhaitez-vous être prévenue et recevoir votre reçu ?',
   prevenirRequis: 'Merci de choisir WhatsApp ou e-mail.',
   prevenir: { whatsapp: { titre: 'Par WhatsApp', texte: 'Le message « commande prête » et les suivis arrivent sur WhatsApp, au numéro indiqué à l’entrée. La confirmation et votre reçu arrivent par e-mail.' }, email: { titre: 'Par e-mail', texte: 'Le message « commande prête », les suivis et votre reçu arrivent par e-mail.' } },
-  contactAide: 'Vos coordonnées sont celles indiquées à l’entrée. Votre suivi reste aussi visible ici, en direct.',
+  contactAide: 'Vos coordonnées sont celles indiquées à l’entrée. Votre suivi reste aussi visible sur votre pass, en direct.',
   reglesTitre: 'Comment ça se passe',
   // infographie (09/12/2026) — remplace le texte d'introduction et la liste « Comment ça se passe »
   etapesTitre: 'Comment réserver vos bijoux ?',
@@ -142,7 +142,8 @@ export const T = {
   attendEncoreFin: 'Merci de vous adresser sans tarder à un membre de notre équipe.',
   pretReste: (m) => `Bonne nouvelle : votre commande est prête ! Il vous reste ${m} minute${m > 1 ? 's' : ''} pour venir la récupérer et la régler à l’espace Caisse MAGALAÏ.`,
   prevenueWhatsapp: 'Nous vous prévenons par WhatsApp et par e-mail dès qu’elle est prête.',
-  prevenueEmail: 'Nous vous prévenons par e-mail dès qu’elle est prête.',
+  prevenueEmail: 'Nous vous prévenons par SMS et par e-mail dès qu’elle est prête.',
+  prevenueSmsEmail: 'Nous vous prévenons par SMS et par e-mail à chaque étape : commande en préparation, commande prête, dernier rappel. Votre reçu arrive par e-mail.',
   presenter: 'Présentez simplement ce pass à notre équipe lorsque vous souhaitez régler vos achats.',
   aRegler: 'À régler à l’espace Caisse MAGALAÏ',
   limite: (h) => `Heure limite : ${h}`,

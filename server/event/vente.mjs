@@ -35,7 +35,7 @@ export function clientView(id) {
     const cart = G.getCart(s);
     const rs = d.prepare('SELECT * FROM reservations WHERE session_id = ? ORDER BY id DESC').all(s.id);
     const items = new Map(); for (const r of rs) items.set(r.id, d.prepare('SELECT sku, name, collection, unit_cents AS unitCents, qty, image, couleur FROM reservation_items WHERE reservation_id = ? ORDER BY id').all(r.id));
-    return { client: { id: s.id, ref: s.ref, firstName: s.first_name, lastName: s.last_name, email: s.email, sellerId: s.seller_id ?? null, sellerName: s.seller_name || null, createdBy: s.created_by || 'guest', identifiedAt: s.identified_at, lastActivityAt: s.last_activity_at },
+    return { client: { id: s.id, ref: s.ref, firstName: s.first_name, lastName: s.last_name, email: s.email, phone: s.phone || '', sellerId: s.seller_id ?? null, sellerName: s.seller_name || null, createdBy: s.created_by || 'guest', identifiedAt: s.identified_at, lastActivityAt: s.last_activity_at },
       cart, orders: rs.map((r) => D.staffView(r, items.get(r.id), ev, t)), qrText: s.ref ? G.clientQrText(s.ref) : null, serverNow: t };
   });
 }

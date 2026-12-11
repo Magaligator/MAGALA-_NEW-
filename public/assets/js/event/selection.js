@@ -76,14 +76,11 @@ function identiteBloc() {
     ${g.phone ? '' : champHtml('tel', T.telephone, { type: 'tel', auto: 'tel', mode: 'tel', max: 30, value: sel.read().phone })}`;   // session ouverte avant le 11/12 : téléphone pas encore connu
 }
 function formAside() {
-  const s = sel.read(); const pref = ['whatsapp', 'email'].includes(s.notifyPref) ? s.notifyPref : '';   // aucun choix présélectionné : choisir l'un des deux suffit pour valider (11/12/2026)
+  // 11/12/2026 (décision de Magali) : plus de choix WhatsApp / e-mail — toutes les clientes sont prévenues par SMS (Twilio) ET par e-mail
   return `<form class="ev-form ev-stick" id="form" novalidate autocomplete="on">
     <h2>${T.titreCheckout}</h2>
     ${identiteBloc()}
-    <fieldset class="ev-choix" style="margin-top:1rem" ${errs.pref ? 'aria-invalid="true" aria-describedby="e-pref"' : ''}><legend><h3 style="margin:0 0 .6rem">${T.prevenirTitre}</h3></legend>
-      ${['whatsapp', 'email'].map((k) => `<label class="ev-option court"><input type="radio" name="pref" value="${k}" ${pref === k ? 'checked' : ''} required><b>${T.prevenir[k].titre}</b><span>${T.prevenir[k].texte}</span></label>`).join('')}
-      ${errs.pref ? `<p class="ev-erreur" id="e-pref" role="alert">${T.prevenirRequis}</p>` : ''}
-    </fieldset>
+    <p class="ev-note discrete" style="margin-top:1rem">${T.prevenueSmsEmail}</p>
     <p class="ev-aide">${T.contactAide}</p>
     ${etapesHtml({ prep: prepMin(), retrait: retraitMin(), compact: true })}
     <div class="ev-total" style="margin-top:1rem"><span>${T.selectionTitre}</span><b>${chf(total())}</b></div>
@@ -124,13 +121,12 @@ root.addEventListener('click', (e) => {
     if (b.dataset.plus && totalSku(sku) < max) sel.set(sku, q + 1, { onError, couleur }); else if (b.dataset.moins) sel.set(sku, q - 1, { onError, couleur }); else if (b.dataset.del) { sel.set(sku, 0, { onError, couleur }); if (!sel.qty(sku)) conflicts.delete(sku); }
     info = ''; render(); return;
   }
-  if (b.id === 'reserver') { step = 'form'; info = ''; erreur = ''; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); ($('#tel') || $('input[name="pref"]'))?.focus({ preventScroll: true }); }
+  if (b.id === 'reserver') { step = 'form'; info = ''; erreur = ''; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('#tel')?.focus({ preventScroll: true }); }
   else if (b.id === 'retour') { step = 'recap'; erreur = ''; saveDraft(); render(); }
   else if (b.id === 'ajuster') ajuster();
   else if (b.id === 'corriger') { saveDraft(); corriger = true; render(); $('#prenom')?.focus(); }
 });
 root.addEventListener('change', (e) => {
-  if (e.target.name === 'pref') { saveDraft(); sel.patch({ notifyPref: e.target.value }); render(); }
 });
 const VALIDE = {
   prenom: (v) => NAME_RE.test(v.replace(/\s+/g, ' ').trim()), nom: (v) => NAME_RE.test(v.replace(/\s+/g, ' ').trim()),
@@ -156,12 +152,11 @@ const NAME_RE = /^[\p{L}][\p{L}\p{M}'’.\- ]{0,39}$/u;
 async function confirmer() {
   if (submitting) return;                                  // double clic : une seule demande en vol (et le serveur est idempotent)
   const f = $('#form'); const val = (c) => (f?.[c]?.value || '').replace(/\s+/g, ' ').trim();
-  const s = sel.read(); const pref = f?.querySelector('input[name="pref"]:checked')?.value || ''; const meme = true;   // WhatsApp = numéro de l'entrée
+  const s = sel.read(); const pref = 'email'; const meme = true;   // SMS + e-mail pour toutes (11/12/2026)
   errs = {};
   if (corriger) { for (const c of ['prenom', 'nom', 'email']) if (!VALIDE[c](val(c))) errs[c] = { prenom: T.prenomRequis, nom: T.nomRequis, email: T.emailRequis }[c]; }
   const tel = f?.tel ? val('tel') : (guest.data?.phone || '');                 // téléphone : celui de l'entrée (champ seulement si inconnu ou en correction)
   if (f?.tel && !VALIDE.tel(tel)) errs.tel = T.telephoneRequis;
-  if (!pref) errs.pref = T.prevenirRequis;
   sel.patch({ phone: tel, whatsapp: tel, notifyPref: pref, sameNumber: meme });
   if (Object.keys(errs).length) { erreur = ''; render(); ($('[aria-invalid]') || $('.ev-erreur'))?.scrollIntoView({ block: 'center' }); ($('input[aria-invalid]') || $('[aria-invalid] input'))?.focus({ preventScroll: true }); return; }
   if (!navigator.onLine) { erreur = T.erreurReseau; render(); return; }

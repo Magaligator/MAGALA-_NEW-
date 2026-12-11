@@ -110,13 +110,15 @@ test('notifications : un SMS à chaque étape (en préparation, prête, prolong�
   assert.ok(all().every((m) => /^[\x20-\x7e]+$/.test(m.texte)), 'alphabet GSM : 160 caractères par SMS');
 });
 
-test('paiement approuvé : SMS « paiement reçu » avec la facture, pas au renvoi de la facture', async () => {
+test('encaissement : SMS « paiement reçu » au numéro de la cliente, une seule fois (ni la facture ni son renvoi n’en ajoutent)', async () => {
   clear(); now = T0 + 200 * MIN;
   const idb = reserve({ firstName: 'Inès' }).reservationId;
+  assert.equal(N.smsPaiement(idb), null, 'rien avant le paiement');
   D.startCashin(idb, caisse); D.confirmPayment({ id: idb, method: 'cash', amountCents: 7900, idemKey: key() }, caisse);
-  N.sendInvoice(idb, caisse); await settle();
-  const p = rows('vp-sms-paiement'); assert.equal(p.length, 1); assert.match(p[0].texte, /merci Ines, paiement recu pour la commande/);
-  N.sendInvoice(idb, caisse, { resend: true }); await settle(); assert.equal(rows('vp-sms-paiement').length, 1, 'un renvoi de facture ne renvoie pas le SMS');
+  N.smsPaiement(idb); await settle();
+  const p = rows('vp-sms-paiement'); assert.equal(p.length, 1); assert.match(p[0].texte, /merci Ines, paiement de CHF 79\.00 recu pour la commande R-/); assert.equal(p[0].destinataire, '+41791112233');
+  N.smsPaiement(idb); N.sendInvoice(idb, caisse); N.sendInvoice(idb, caisse, { resend: true }); await settle();
+  assert.equal(rows('vp-sms-paiement').length, 1, 'jamais deux fois');
 });
 
 test('échec définitif d’un SMS : notification « failed » (alerte du Live), la commande continue', async () => {
@@ -164,7 +166,7 @@ test('pass de la cliente : ses SMS visibles (texte, état, numéro masqué, mode
   await N.processOutbox();
   p = D.getPass(r.token); assert.equal(p.sms[0].kind, 'created'); assert.equal(p.sms[0].etat, 'simule'); assert.match(p.sms[0].texte, /merci Mia, votre commande/); assert.equal(p.sms[0].numero, '+41 79 ••• 22 33');
   assert.ok(!JSON.stringify(p).includes('111 22 33') && !JSON.stringify(p).includes('+41791112233'), 'numéro complet jamais renvoyé');
-  D.startCashin(id, caisse); D.confirmPayment({ id, method: 'cash', amountCents: 7900, idemKey: key() }, caisse); N.sendInvoice(id, caisse); await settle(); await sms.flush();
+  D.startCashin(id, caisse); D.confirmPayment({ id, method: 'cash', amountCents: 7900, idemKey: key() }, caisse); N.smsPaiement(id); await settle(); await sms.flush();
   p = D.getPass(r.token); assert.deepEqual(p.sms.map((m) => m.kind), ['created', 'paiement']); assert.equal(p.sms[1].etat, 'simule');
   const sans = D.createReservation({ firstName: 'Sans', email: 'sans2@example.com', items: [{ sku: SKU, qty: 1 }], idemKey: key() });
   p = D.getPass(sans.token); assert.equal(p.smsNumero, ''); assert.deepEqual(p.sms, []);

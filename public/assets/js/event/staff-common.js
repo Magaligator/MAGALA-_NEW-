@@ -142,6 +142,12 @@ export function notifHtml(r, { resend = false, wa = true } = {}) {
     const lib = em.status === 'sent' ? (simu ? 'simulation — non reçu (boîte e-mail pas encore branchée)' : 'envoyé') : em.status === 'queued' ? 'en cours d’envoi' : em.status === 'failed' ? 'échec de l’envoi' : em.status === 'skipped' ? 'annulé' : em.status;
     lignes.push(`<li class="${em.status === 'failed' ? 'mal' : simu ? 'or' : em.status === 'sent' ? 'bon' : ''}">E-mail (${ETAPE[em.kind] || esc(em.kind)}) : ${esc(lib)}</li>`);
   }
+  const sm = n.sms;   // SMS Twilio (11/12/2026) : envoyés à toutes les clientes qui ont un numéro valable
+  if (sm) {
+    const simu = sm.status === 'sent' && !!sm.error;
+    const lib = sm.status === 'sent' ? (simu ? 'simulation — non reçu (SMS_MODE=outbox)' : `envoyé à ${heure(sm.at)}`) : sm.status === 'queued' ? 'en cours d’envoi' : sm.status === 'failed' ? `échec${sm.error ? ` (${esc(sm.error)})` : ''}` : sm.status === 'skipped' ? 'numéro inutilisable' : esc(sm.status);
+    lignes.push(`<li class="${sm.status === 'failed' || sm.status === 'skipped' ? 'mal' : simu ? 'or' : sm.status === 'sent' ? 'bon' : ''}">SMS (${ETAPE[sm.kind] || esc(sm.kind)}) : ${lib}</li>`);
+  }
   const attendWa = r.notifyPref === 'whatsapp' && r.state === 'active' && (r.prepState === 'ready' || (r.prepState === 'return_required' && r.unpackAt)) && r.payState === 'unpaid';
   const w = n.whatsapp;
   if (r.notifyPref === 'whatsapp' && r.waAuto) {   // WhatsApp automatique par Twilio (11/12/2026) : l'équipe voit l'état, rien à envoyer à la main

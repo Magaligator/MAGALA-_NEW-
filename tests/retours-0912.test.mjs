@@ -82,7 +82,7 @@ test('écrans : œil sur les mots de passe, « prête » après consultation, in
   for (const s of ['Comment réserver vos bijoux ?', 'Choisissez vos pièces', 'Validez votre panier', 'On prépare votre commande', 'Vos bijoux sont prêts !', 'Un dernier rappel', 'Après le rappel, il vous reste 10 min avant que vos bijoux soient remis en vente.']) assert.ok(tx.includes(s), s);
   assert.match(rd('public/assets/js/event/shop.js'), /etapesHtml\(/); assert.doesNotMatch(rd('public/assets/js/event/shop.js'), /T\.introTexte/);
   const sel = rd('public/assets/js/event/selection.js');
-  assert.match(sel, /if \(!pref\) errs\.pref/); assert.doesNotMatch(sel, /VALIDE\.wa\(/);   // 11/12 : plus de numéro WhatsApp à part assert.match(sel, /focus\(\{ preventScroll: true \}\)/); assert.match(sel, /sig === sigSel/);
+  assert.doesNotMatch(sel, /errs\.pref/); assert.doesNotMatch(sel, /VALIDE\.wa\(/);   // 11/12 soir : aucun choix à faire (SMS + e-mail pour toutes)   // 11/12 : plus de numéro WhatsApp à part assert.match(sel, /focus\(\{ preventScroll: true \}\)/); assert.match(sel, /sig === sigSel/);
   assert.match(rd('public/assets/js/event/pass.js'), /sig !== sigPass/);
   assert.match(rd('public/assets/js/event/caisse.js'), /Envoyer le reçu sur WhatsApp/);
   assert.match(rd('render.yaml'), /key: MDP_CLAIRE\s+sync: false/);

@@ -102,10 +102,7 @@ function grilleHtml() {
 function validerHtml() {
   return `<form id="form-valider" class="vt-valider" novalidate><h4>Valider et transmettre à la préparation</h4>
     <div class="st-champ"><label for="v-tel">Téléphone de la cliente</label><input id="v-tel" type="tel" inputmode="tel" value="${esc(form.phone)}" autocomplete="off" required maxlength="30"></div>
-    <fieldset class="st-champ" style="border:0;padding:0;margin:0"><legend>Prévenir la cliente quand c’est prêt</legend><div class="st-radios">
-      <label class="st-radio"><input type="radio" name="pref" value="email" ${form.notifyPref === 'email' ? 'checked' : ''}>Par e-mail</label>
-      <label class="st-radio"><input type="radio" name="pref" value="whatsapp" ${form.notifyPref === 'whatsapp' ? 'checked' : ''}>Par WhatsApp</label></div></fieldset>
-    ${form.notifyPref === 'whatsapp' ? `<label class="st-coche"><input type="checkbox" id="v-meme" ${form.sameNumber ? 'checked' : ''}><span>WhatsApp sur ce même numéro</span></label>${form.sameNumber ? '' : `<div class="st-champ"><label for="v-wa">Numéro WhatsApp</label><input id="v-wa" type="tel" value="${esc(form.whatsapp)}" maxlength="30"></div>`}` : ''}
+    <p class="st-aide" style="margin:0">La cliente est prévenue <b>par SMS et par e-mail</b> à chaque étape (en préparation, prête, dernier rappel).</p>
     <p class="st-aide" style="margin:0">À la validation, les pièces sont réservées et la commande part en préparation. Vous serez prévenue dès qu’elle est prête.</p>
     <button class="st-btn ok gros plein" type="submit" ${working ? 'disabled' : ''}>Valider la commande</button></form>`;
 }
@@ -122,7 +119,7 @@ function render() {
 // ------------------------------------------------------------------ données
 async function chargerCatalogue() { try { const c = await api('vente/catalogue'); CAT = c; syncClock(c.event?.serverNow); } catch (e) { if (handle401(e)) return; message = e.message; } }
 async function dispo() { try { const a = await api('vente/availability'); for (const p of CAT.products) p.available = a.available[p.sku] ?? 0; if (a.rev !== CAT.rev) await chargerCatalogue(); } catch { /* hors ligne */ } }
-async function ouvrir(id) { message = ''; succes = ''; try { C = await api(`vente/client?id=${id}`); syncClock(C.serverNow); form = { phone: '', notifyPref: 'email', whatsapp: '', sameNumber: true }; await dispo(); } catch (e) { if (handle401(e)) return; message = e.message; } render(); }
+async function ouvrir(id) { message = ''; succes = ''; try { C = await api(`vente/client?id=${id}`); syncClock(C.serverNow); form = { phone: C.client?.phone || '', notifyPref: 'email', whatsapp: '', sameNumber: true }; await dispo(); } catch (e) { if (handle401(e)) return; message = e.message; } render(); }
 async function recharger() { if (!C) return; try { C = await api(`vente/client?id=${C.client.id}`); syncClock(C.serverNow); } catch (e) { if (handle401(e)) return; } }
 async function mesCmd() {
   try {

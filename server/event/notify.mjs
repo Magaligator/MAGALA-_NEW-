@@ -5,7 +5,7 @@
 //    si la cliente a choisi WhatsApp (sinon par e-mail) ; si le WhatsApp échoue, l'e-mail part en secours.
 //  · WhatsApp ASSISTÉ (WHATSAPP_MODE=assiste, ou en secours) : le serveur prépare le message et le lien wa.me ; l'équipe l'envoie depuis son téléphone.
 //  · SMS automatique (11/12/2026) : 3ᵉ canal, aux mêmes étapes que l'e-mail, si la cliente a donné un numéro valable.
-//    SMS_MODE=outbox (défaut) = simulation, rien ne part ; SMS_MODE=twilio = envoi réel (voir server/sms.mjs). + « paiement reçu » avec la facture.
+//    SMS_MODE=outbox (défaut) = simulation, rien ne part ; SMS_MODE=twilio = envoi réel (voir server/sms.mjs). + « paiement reçu » dès l'encaissement (smsPaiement).
 //  · Étapes : validation (« en préparation ») · prête (30 min à partir de ce clic) · prolongation · échéance. Aucune relance commerciale.
 //  · Facture : à l'approbation du paiement par la caisse (client + confirmation à info@magalai.ch et à la fondatrice).
 import { createHash, createHmac } from 'node:crypto';
@@ -297,6 +297,17 @@ export function listInvoices() {
     FROM invoices i JOIN reservations r ON r.id = i.reservation_id ORDER BY i.id DESC`).all();
 }
 
+/** SMS « paiement reçu » DÈS L'ENCAISSEMENT (11/12/2026), au numéro donné par la cliente — indépendant de l'e-mail et de la facture.
+ *  Une seule fois par commande ; sans numéro valable : rien. Ne lève jamais d'erreur (le paiement reste approuvé). */
+export function smsPaiement(id) {
+  try {
+    const r = rowOf(Number(id)); if (!r || r.pay_state !== 'paid') return null;
+    const num = sms.normalizePhone(r.phone); if (!num) return null;
+    if (getDb().prepare("SELECT 1 FROM sms WHERE ref = ? AND type = 'vp-sms-paiement' AND destinataire = ?").get(r.ref, num)) return null;
+    const pay = payRow(r.id);
+    return sms.send({ to: r.phone, text: `MAGALAÏ : merci ${r.first_name}, paiement de ${chfC(pay?.amount_cents ?? r.total_cents)} reçu pour la commande ${r.ref}.${r.email ? ' Votre facture vous est envoyée par e-mail.' : ''} À très vite !`, type: 'vp-sms-paiement', ref: r.ref });
+  } catch (e) { console.error('[sms paiement]', e.message); return null; }
+}
 /** Envoi de la facture : automatique après l'approbation du paiement (caisse), renvoi possible depuis la caisse ou l'administration.
  *  Facture (PDF joint + lien) → e-mail du client ; confirmation de commande → info@magalai.ch et la fondatrice (premier envoi seulement). */
 export function sendInvoice(id, actor, { resend: again = false } = {}) {
@@ -313,7 +324,6 @@ export function sendInvoice(id, actor, { resend: again = false } = {}) {
     text: `${inv2.text}\nVotre facture PDF est jointe à cet e-mail. Vous pouvez aussi la télécharger ici : ${lien}\n`,
     html: inv2.html.replace('</body>', `<p style="text-align:center;font:13px Arial,sans-serif;color:#7a6b6b">Votre facture PDF est jointe à cet e-mail · <a href="${esc(lien)}" style="color:#6e1423">télécharger la facture</a></p></body>`) });
   if (!again) {
-    sms.send({ to: r.phone, text: `MAGALAÏ : merci ${r.first_name}, paiement reçu pour la commande ${r.ref}. Votre facture vous a été envoyée par e-mail.`, type: 'vp-sms-paiement', ref: r.ref });   // jamais au renvoi de facture ; sans numéro valable : rien
     const resume = `Commande ${r.ref} confirmée — ${inv2.client.nom} — ${chfC(inv2.totalCents)} (${inv2.methode})`;
     for (const to of config.eventNotifyEmails) {
       mail.send({ to, subject: resume, type: 'vp-confirmation', ref: r.ref, attachments: [pdf], text: `${resume}\nE-mail : ${inv2.client.email} · Tél. ${inv2.client.tel || '—'}\nFacture n° ${no} envoyée au client.\n\n${inv2.text}`,
