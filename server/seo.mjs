@@ -246,7 +246,7 @@ export function ssrProduit(p, cat) {
 <h1 class="nom-xl">${nomHtml({ ...p, nomSvg: p.nomSvg || nomSvg(p.nom) }, 'clamp(3rem,6.4vw,5.2rem)').replace('<span class="sr-only">' + esc(p.nom) + '</span>', `<span class="sr-only">${esc(p.nom)} — boucles d’oreilles${mat ? ' ' + esc(mat) : ''}</span>`)}</h1>
 <p class="prix-xl">${money(p.prix)}</p><p class="desc">${esc(p.description)}</p>${p.personnalite ? `<p class="personnalite">« ${esc(p.personnalite)} »</p>` : ''}
 <ul class="attributs">${p.matiere ? `<li>${esc(p.matiere)}</li>` : ''}${p.pierre ? `<li>${esc(p.pierre)}</li>` : ''}<li>${esc(col?.accroche || '')}</li></ul>
-<p class="stock-ligne ${p.stock === 0 ? 'epuise' : p.stock <= 3 ? 'bas' : ''}"><i></i>${p.stock === 0 ? 'Épuisée pour le moment' : p.stock <= 3 ? `Plus que ${p.stock} exemplaire${p.stock > 1 ? 's' : ''}` : 'En stock — prête à partir'}</p></div></div>`;
+<p class="stock-ligne ${p.stock === 0 ? 'epuise' : p.stock <= 3 ? 'bas' : ''}"><i></i>${p.stock === 0 ? 'Envolée, elle a déjà trouvé sa paire d’oreilles.' : p.stock <= 3 ? `Plus que ${p.stock} exemplaire${p.stock > 1 ? 's' : ''}` : 'En stock — prête à partir'}</p></div></div>`;
 }
 export function ssrCollectionsHome(cat) {
   return cat.collections.map((c) => {

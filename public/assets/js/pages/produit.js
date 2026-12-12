@@ -70,7 +70,7 @@ function renderFiche() {
       <p class="desc">${esc(p.description)}</p>
       ${p.personnalite ? `<p class="personnalite">« ${esc(p.personnalite)} »</p>` : ''}
       <div class="attributs">${p.matiere ? `<span>${esc(p.matiere)}</span>` : ''}${pierreDistincte ? `<span>${esc(p.pierre)}</span>` : ''}<span>${esc(S.collection(p.collection)?.accroche || '')}</span></div>
-      <div class="stock-ligne ${epuise ? 'epuise' : bas ? 'bas' : ''}"><i></i>${epuise ? 'Épuisée pour le moment' : bas ? `Plus que ${p.stock} exemplaire${p.stock > 1 ? 's' : ''}` : 'En stock — prête à partir'}</div>
+      <div class="stock-ligne ${epuise ? 'epuise' : bas ? 'bas' : ''}"><i></i>${epuise ? 'Envolée, elle a déjà trouvé sa paire d’oreilles.' : bas ? `Plus que ${p.stock} exemplaire${p.stock > 1 ? 's' : ''}` : 'En stock — prête à partir'}</div>
       ${epuise ? `<div class="prevenir" id="prevenir"><h3>Prévenez-moi de son retour</h3><p>Laissez votre e-mail : nous vous écrivons dès que ${esc(p.nom)} est de nouveau disponible.</p>
         <form id="form-prevenir" novalidate><div class="champ" style="margin:0"><label for="pv-mail">Votre e-mail</label><input id="pv-mail" type="email" autocomplete="email" required placeholder="prenom@exemple.ch"><span class="err" id="pv-err"></span></div><button class="btn plein" type="submit" style="margin-top:.8rem">Me prévenir</button></form></div>`
       : `<div class="achat"><div class="qte" id="qte"><button type="button" data-d="-1" aria-label="Moins">${icon('minus')}</button><span id="qte-val" aria-live="polite">1</span><button type="button" data-d="1" aria-label="Plus">${icon('plus')}</button></div>
