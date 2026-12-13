@@ -63,6 +63,14 @@ html.am .carte .coeur { top: .6rem; right: .6rem; left: auto; }
 html.am .chip, html.am .chips-collections a, html.am .chips-collections button, html.am .attributs span, html.am .tri { border-radius: 0; }
 /* textes courants un peu plus foncés : meilleure lisibilité sur fond blanc */
 html.am .section p, html.am .chapo, html.am .page-tete p { color: #5B4E51; }
+/* 13/12/2026 — accueil, « Mes créations » : le texte posé sur les photos redevient blanc et bien lisible.
+   (La règle ci-dessus, faite pour les fonds clairs, le colorait en gris-brun : invisible sur la photo.) */
+html.am .section .occ-carte .occ-txt p { color: #fff; text-shadow: 0 1px 10px rgba(30, 10, 14, .6); }
+html.am .section .occ-carte .occ-txt h3, html.am .section .occ-carte .occ-txt .occ-col { text-shadow: 0 1px 12px rgba(30, 10, 14, .55); }
+html.am .section .occ-carte .occ-txt .lien { color: #fff; text-shadow: 0 1px 8px rgba(30, 10, 14, .6); }
+html.am .section .occ-carte.occ-rouge .occ-ex p { color: rgba(255, 255, 255, .94); }
+/* dégradé plus sombre et plus haut sous le texte : le fond reste foncé même sur les photos claires */
+html.am .occ-carte:not(.occ-rouge)::before { background: linear-gradient(180deg, rgba(43, 21, 25, 0) 12%, rgba(43, 21, 25, .55) 40%, rgba(43, 21, 25, .88) 70%, rgba(43, 21, 25, .95) 100%); }
 
 /* 10/12/2026 — bouton « Vente privée » seul, en bas de l'accueil (plus de bandeau) */
 .vp-accueil { display: flex; justify-content: center; padding: clamp(2rem, 5vw, 3.2rem) 1rem 0; }
