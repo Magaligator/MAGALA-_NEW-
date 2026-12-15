@@ -271,6 +271,8 @@ async function handleAdmin(req, res, url, route, sub) {
   if (route === 'POST admin/event/open') { const b = await readJson(req); D.openEvent(Number(b.id || ev?.id), u, { allocation: b.allocation || null }); return json(res, 200, D.overview()); }
   if (route === 'POST admin/event/close') { const b = await readJson(req); const r = D.closeEvent(Number(b.id || ev?.id), u, { force: !!b.force }); return json(res, 200, { ...r, overview: D.overview() }); }
   if (route === 'POST admin/event/reset-rehearsal') { const b = await readJson(req); D.resetRehearsal(Number(b.id || ev?.id), u); return json(res, 200, D.overview()); }
+  if (route === 'POST admin/stock-soiree') { const b = await readJson(req); D.setStockSoiree(ev.id, String(b.sku), { boutique: b.boutique, vendues: b.vendues }, u); return json(res, 200, D.overview()); }   // 16/12/2026
+  if (route === 'POST admin/prix') { const b = await readJson(req); D.setPrix(String(b.sku), b.prix, u); return json(res, 200, D.overview()); }   // 16/12/2026 : prix boutique + vente privée
   if (route === 'POST admin/allocate') { const b = await readJson(req); return json(res, 200, { stock: D.setAllocation(ev.id, String(b.sku), b.qty, u) }); }
   if (route === 'POST admin/cancel') { const b = await readJson(req); D.cancelReservation(Number(b.id), b.reason, u, { force: !!b.force }); return json(res, 200, D.overview()); }
   if (route === 'POST admin/refund') { const b = await readJson(req); D.refund(Number(b.id), b.reason, u); return json(res, 200, D.overview()); }

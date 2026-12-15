@@ -88,23 +88,33 @@ function revenueTable(rev) {
 }
 
 const prixVente = (c) => (c == null ? '—' : chf(c));   // colonne « Prix de vente » (prix de la boutique, celui facturé en soirée)
+/** 16/12/2026 : colonnes SKU · Création · Prix de vente (modifiable) · Boutique (modifiable) · Vendues (modifiable) · Disponibles */
+const prixInput = (s) => (s.priceCents == null ? '—' : `<span class="st-prix">CHF <input type="number" min="0.05" step="0.05" value="${(s.priceCents / 100).toFixed(2)}" data-prix="${esc(s.sku)}" aria-label="Prix de vente de ${esc(s.name)}"></span>`);
+function stockRows(edit) {
+  return O.stock.map((s) => `<tr class="${s.available === 0 ? 'zero' : s.available === 1 ? 'bas' : ''}"><td class="st-mini">${esc(s.sku)}</td><td>${esc(s.name)}</td>
+    <td class="num">${prixInput(s)}</td>
+    <td class="num">${edit ? `<input type="number" min="${s.sold + s.reserved}" value="${s.allocated}" data-boutique="${esc(s.sku)}" aria-label="Boutique ${esc(s.name)}">` : s.allocated}</td>
+    <td class="num">${edit ? `<input type="number" min="0" value="${s.sold}" data-vendues="${esc(s.sku)}" aria-label="Vendues ${esc(s.name)}">` : s.sold}</td>
+    <td class="num"><b>${s.available}</b>${s.reserved ? `<br><small style="color:var(--gris)">${s.reserved} retenue(s)</small>` : ''}</td></tr>`).join('');
+}
+const STOCK_HEAD = '<tr><th>SKU</th><th>Création</th><th class="num">Prix de vente</th><th class="num">Boutique</th><th class="num">Vendues</th><th class="num">Disponibles</th></tr>';
+const STOCK_AIDE = (edit) => `<p class="aide" style="margin:.2rem 0 .8rem;color:var(--gris)"><b>Boutique</b> = pièces mises en vente pour la soirée (vendues comprises) · <b>Disponibles</b> = Boutique − Vendues − pièces retenues par une commande en cours. ${edit ? 'Les chiffres se corrigent directement dans le tableau. Corriger « Vendues » ne crée <b>aucun paiement</b> (pour une vente payée hors plateforme : Outils &amp; secours → vente de secours).' : 'Les corrections de stock sont possibles quand l’événement est ouvert.'} Le <b>prix de vente</b> est celui de la boutique en ligne et de la vente privée : le modifier ici le change partout (les commandes déjà validées gardent leur prix).</p>`;
 function stockLieHtml() {
-  const rows = O.stock.map((s) => `<tr class="${s.available === 0 ? 'zero' : s.available === 1 ? 'bas' : ''}"><td class="st-mini">${esc(s.sku)}</td><td>${esc(s.name)}</td><td class="num">${prixVente(s.priceCents)}</td><td class="num"><b>${s.physical}</b></td><td class="num">${s.reserved}</td><td class="num">${s.sold}</td><td class="num"><b>${s.available}</b></td></tr>`).join('');
+  const edit = O.settings?.status === 'open'; const rows = stockRows(edit);
   return `<section class="st-section"><h3>Stock <span style="font-size:.9rem;color:var(--gris)">— lié à la boutique en ligne</span> ${chip('stock partagé', 'vert')}</h3>
     <p class="aide" style="margin:.2rem 0 .8rem;color:var(--gris)">Une seule source de vérité : <b>le stock de la boutique</b>. Une vente ici baisse aussitôt le stock du site ; une commande sur le site baisse aussitôt celui de l’événement ; une réservation de ${O.settings?.holdMinutes ?? 45} min retient la pièce des deux côtés.
-      Pour corriger un stock : administration de la boutique (<a class="st-lien" href="/admin">/admin</a>). Aucune allocation à gérer.</p>
-    <div class="st-table-wrap"><table class="st-table"><thead><tr><th>SKU</th><th>Création</th><th class="num">Prix de vente</th><th class="num">Stock (boutique)</th><th class="num">Retenu (réservations)</th><th class="num">Vendu ici</th><th class="num">Disponible</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      Aucune allocation à gérer.</p>${STOCK_AIDE(edit)}
+    <div class="st-table-wrap"><table class="st-table"><thead>${STOCK_HEAD}</thead><tbody>${rows}</tbody></table></div></section>`;
 }
 function stockHtml() {
   if (O.settings?.stockMode === 'shared') return stockLieHtml();
   const open = O.settings?.status === 'open'; const draft = O.settings?.status === 'draft';
   const rows = draft
-    ? O.products.map((p) => { const v = alloc[p.sku] ?? p.webStock; return `<tr class="${p.webStock === 0 ? 'zero' : ''}"><td class="st-mini">${esc(p.sku)}</td><td>${esc(p.name)}${p.provisoire ? ' ' + chip('photo provisoire', 'gris') : ''}</td><td class="num">${prixVente(p.priceCents)}</td><td class="num">${p.webStock}</td><td class="num"><input type="number" min="0" max="${p.webStock}" value="${v}" data-alloc="${esc(p.sku)}" aria-label="Allocation ${esc(p.name)}"></td></tr>`; }).join('')
-    : O.stock.map((s) => `<tr class="${s.available === 0 ? 'zero' : s.available === 1 ? 'bas' : ''}"><td class="st-mini">${esc(s.sku)}</td><td>${esc(s.name)}</td><td class="num">${prixVente(s.priceCents)}</td><td class="num">${s.webStock}</td>
-        <td class="num">${open ? `<input type="number" min="${s.sold + s.reserved}" value="${s.allocated}" data-setalloc="${esc(s.sku)}" aria-label="Allocation ${esc(s.name)}">` : s.allocated}</td><td class="num">${s.sold}</td><td class="num">${s.reserved}</td><td class="num"><b>${s.physical}</b></td><td class="num"><b>${s.available}</b></td></tr>`).join('');
-  const head = draft ? '<tr><th>SKU</th><th>Création</th><th class="num">Prix de vente</th><th class="num">Stock boutique</th><th class="num">À allouer à l’événement</th></tr>' : '<tr><th>SKU</th><th>Création</th><th class="num">Prix de vente</th><th class="num">Boutique</th><th class="num">Allouées</th><th class="num">Vendues</th><th class="num">Réservées</th><th class="num">Physique</th><th class="num">Disponibles</th></tr>';
+    ? O.products.map((p) => { const v = alloc[p.sku] ?? p.webStock; return `<tr class="${p.webStock === 0 ? 'zero' : ''}"><td class="st-mini">${esc(p.sku)}</td><td>${esc(p.name)}${p.provisoire ? ' ' + chip('photo provisoire', 'gris') : ''}</td><td class="num">${prixInput({ ...p, priceCents: p.priceCents })}</td><td class="num">${p.webStock}</td><td class="num"><input type="number" min="0" max="${p.webStock}" value="${v}" data-alloc="${esc(p.sku)}" aria-label="Allocation ${esc(p.name)}"></td></tr>`; }).join('')
+    : stockRows(open);
+  const head = draft ? '<tr><th>SKU</th><th>Création</th><th class="num">Prix de vente</th><th class="num">Stock boutique</th><th class="num">À allouer à l’événement</th></tr>' : STOCK_HEAD;
   return `<section class="st-section"><h3>Stock de l’événement ${O.settings?.mode === 'rehearsal' ? chip('répétition', 'or') : ''}</h3>
-    <p class="aide" style="margin:.2rem 0 .8rem;color:var(--gris)">physique = allouées − vendues · réservé = réservations actives (encaissements en cours inclus) · disponible = physique − réservé. ${draft ? 'À l’ouverture (mode réel), les unités allouées sont <b>retirées du stock de la boutique en ligne</b> et rendues à la clôture.' : ''}</p>
+    ${draft ? '<p class="aide" style="margin:.2rem 0 .8rem;color:var(--gris)">À l’ouverture (mode réel), les unités allouées sont <b>retirées du stock de la boutique en ligne</b> et rendues à la clôture.</p>' : STOCK_AIDE(open)}
     ${draft ? `<div class="st-ligne-btn" style="margin-bottom:.8rem"><button class="st-btn petit contour" data-act="alloc-all">Tout allouer (stock boutique)</button><button class="st-btn petit contour" data-act="alloc-none">Tout à zéro</button></div>` : ''}
     <div class="st-table-wrap"><table class="st-table"><thead>${head}</thead><tbody>${rows}</tbody></table></div></section>`;
 }
@@ -306,6 +316,9 @@ root.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.dataset.alloc) alloc[t.dataset.alloc] = Math.max(0, Math.floor(Number(t.value) || 0));
   else if (t.dataset.setalloc) await act('admin/allocate', { sku: t.dataset.setalloc, qty: Number(t.value) }, `Allocation de ${t.dataset.setalloc} mise à jour.`);
+  else if (t.dataset.boutique) await act('admin/stock-soiree', { sku: t.dataset.boutique, boutique: Number(t.value) }, `${t.dataset.boutique} : « Boutique » corrigé.`);
+  else if (t.dataset.vendues) await act('admin/stock-soiree', { sku: t.dataset.vendues, vendues: Number(t.value) }, `${t.dataset.vendues} : « Vendues » corrigé (aucun paiement créé).`);
+  else if (t.dataset.prix) await act('admin/prix', { sku: t.dataset.prix, prix: t.value }, `${t.dataset.prix} : prix de vente mis à jour (boutique en ligne et vente privée).`);
   else if (t.id === 'qr-url') { qrUrl = t.value.trim(); render(); }
 });
 root.addEventListener('input', (e) => { if (e.target.id === 'rq') { q = e.target.value; render(); } });

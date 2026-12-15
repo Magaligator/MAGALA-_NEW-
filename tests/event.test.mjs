@@ -341,10 +341,3 @@ test('conservation des données : l’anonymisation efface aussi les prénoms du
   now = T0;
 });
 
-test('admin, onglet Stock : colonne « Prix de vente » (prix de la boutique, en centimes)', async () => {
-  const st = D.overview().stock.find((s) => s.sku === SKU.nala);
-  assert.equal(st.priceCents, Math.round(db.getProduct('nala').prix * 100));
-  const { readFileSync } = await import('node:fs');
-  const js = readFileSync(new URL('../public/assets/js/event/admin.js', import.meta.url), 'utf8');
-  assert.equal((js.match(/<th class="num">Prix de vente<\/th>/g) || []).length, 3, 'les 3 tableaux (stock lié, allocation, lot séparé)');
-});

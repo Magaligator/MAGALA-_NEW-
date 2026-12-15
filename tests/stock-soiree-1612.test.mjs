@@ -1,0 +1,69 @@
+// 16/12/2026 : onglet Stock de /event/admin — colonnes SKU · Création · Prix de vente · Boutique · Vendues · Disponibles,
+// « Boutique », « Vendues » et le prix modifiables (stock lié ET lot séparé) ; prix modifiable aussi dans /admin.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { freshDb } from './helpers.mjs';
+import * as D from '../server/event/domain.mjs';
+import * as A from '../server/event/auth.mjs';
+
+const MIN = 60000; const T0 = Date.parse('2026-12-18T20:30:00+01:00'); let now = T0; D.setClock(() => now);
+const db = freshDb();                                    // nala : 5, lucie : 1
+const admin = (() => { const id = A.createStaff({ username: 'adm', displayName: 'Magali', roles: ['administration', 'caisse'], password: 'motdepasse-test' }); return db.getDb().prepare('SELECT * FROM staff_users WHERE id = ?').get(id); })();
+const ref = (slug) => db.getProduct(slug).ref; const stock = (slug) => db.getProduct(slug).stock;
+let k = 0; const key = () => `s1612-idem-key-${String(++k).padStart(8, '0')}`;
+const res = (id) => db.getDb().prepare('SELECT * FROM reservations WHERE id = ?').get(id);
+const av = (ev, slug) => D.availabilityMap(db.getDb(), ev).get(ref(slug));
+
+test('stock lié : « Vendues » +1 → disponibles −1, stock du site −1, aucun paiement ; « Boutique » corrige le stock du site', () => {
+  const ev = D.createEvent({ name: 'Vente privée', slug: 'vp-1612', startsAt: T0 - 3600000, endsAt: T0 + 5 * 3600000, mode: 'live' }, admin);
+  assert.throws(() => D.setStockSoiree(ev, ref('nala'), { vendues: 1 }, admin), (e) => e.code === 'bad_state');   // brouillon : pas de correction
+  D.openEvent(ev, admin);
+  assert.deepEqual([av(ev, 'nala').allocated, av(ev, 'nala').sold, av(ev, 'nala').available], [5, 0, 5]);
+  D.setStockSoiree(ev, ref('nala'), { vendues: 1 }, admin);
+  assert.deepEqual([av(ev, 'nala').allocated, av(ev, 'nala').sold, av(ev, 'nala').available, stock('nala')], [5, 1, 4, 4]);
+  assert.equal(db.getDb().prepare('SELECT COUNT(*) AS n FROM payments').get().n, 0, 'aucun paiement créé');
+  D.setStockSoiree(ev, ref('nala'), { boutique: 7 }, admin);
+  assert.deepEqual([av(ev, 'nala').allocated, av(ev, 'nala').sold, av(ev, 'nala').available, stock('nala')], [7, 1, 6, 6]);
+  // une vente payée à la caisse ne peut pas être « dé-vendue » ici
+  const r = D.createReservation({ firstName: 'Léa', timing: 'later', method: 'card', items: [{ sku: ref('nala'), qty: 1 }], idemKey: key() });
+  assert.throws(() => D.setStockSoiree(ev, ref('nala'), { boutique: 1 }, admin), (e) => e.code === 'below_committed');   // 1 vendue + 1 retenue
+  D.startCashin(r.reservationId, admin); D.confirmPayment({ id: r.reservationId, method: 'cash', amountCents: res(r.reservationId).total_cents, idemKey: key() }, admin);
+  assert.equal(av(ev, 'nala').sold, 2);
+  assert.throws(() => D.setStockSoiree(ev, ref('nala'), { vendues: 0 }, admin), (e) => e.code === 'below_paid');
+  D.setStockSoiree(ev, ref('nala'), { vendues: 1 }, admin);   // on retire la correction manuelle : reste la vente payée
+  assert.deepEqual([av(ev, 'nala').sold, av(ev, 'nala').allocated, stock('nala')], [1, 7, 6]);
+  D.closeEvent(ev, admin, { force: true });
+});
+
+test('lot séparé (répétition) : « Boutique » = allocation, « Vendues » = vendues du lot ; le stock réel n’est pas touché', () => {
+  const avant = stock('lucie');
+  const ev = D.createEvent({ name: 'Répétition', slug: 'rep-1612', startsAt: T0, endsAt: T0 + 3 * 3600000, mode: 'rehearsal' }, admin);
+  D.openEvent(ev, admin);
+  D.setStockSoiree(ev, ref('lucie'), { boutique: 4 }, admin);
+  D.setStockSoiree(ev, ref('lucie'), { vendues: 3 }, admin);
+  assert.deepEqual([av(ev, 'lucie').allocated, av(ev, 'lucie').sold, av(ev, 'lucie').available], [4, 3, 1]);
+  assert.throws(() => D.setStockSoiree(ev, ref('lucie'), { boutique: 2 }, admin), (e) => e.code === 'below_committed');
+  assert.equal(stock('lucie'), avant, 'répétition : stock réel intact');
+  D.closeEvent(ev, admin, { force: true });
+});
+
+test('prix de vente : modifié une fois pour la boutique ET la vente privée ; les commandes validées gardent leur prix', () => {
+  const ev = D.createEvent({ name: 'VP 2', slug: 'vp2-1612', startsAt: T0, endsAt: T0 + 3 * 3600000, mode: 'live' }, admin); D.openEvent(ev, admin);
+  const avant = db.getProduct('nala').prix;
+  const r = D.createReservation({ firstName: 'Zoé', timing: 'later', method: 'card', items: [{ sku: ref('nala'), qty: 1 }], idemKey: key() });
+  D.setPrix(ref('nala'), '52,50', admin);
+  assert.equal(db.getProduct('nala').prix, 52.5);
+  assert.equal(D.overview().stock.find((s) => s.sku === ref('nala')).priceCents, 5250);
+  assert.equal(db.getDb().prepare('SELECT unit_cents FROM reservation_items WHERE reservation_id = ?').get(r.reservationId).unit_cents, Math.round(avant * 100), 'commande déjà validée : prix inchangé');
+  assert.throws(() => D.setPrix(ref('nala'), 0, admin), (e) => e.code === 'invalid_price');
+});
+
+test('écrans : colonnes demandées, champs modifiables, prix modifiable dans /admin', () => {
+  const js = readFileSync(new URL('../public/assets/js/event/admin.js', import.meta.url), 'utf8');
+  assert.match(js, /const STOCK_HEAD = '<tr><th>SKU<\/th><th>Création<\/th><th class="num">Prix de vente<\/th><th class="num">Boutique<\/th><th class="num">Vendues<\/th><th class="num">Disponibles<\/th><\/tr>'/);
+  for (const a of ['data-boutique', 'data-vendues', 'data-prix', "'admin/stock-soiree'", "'admin/prix'"]) assert.ok(js.includes(a), a);
+  assert.doesNotMatch(js, /<th class="num">Allouées<\/th>|<th class="num">Physique<\/th>|Retenu \(réservations\)/);
+  const adm = readFileSync(new URL('../public/assets/js/admin.js', import.meta.url), 'utf8');
+  assert.ok(adm.includes("api('prix', { slug, prix: px.value })"));
+});

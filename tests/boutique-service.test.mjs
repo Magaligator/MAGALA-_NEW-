@@ -88,3 +88,12 @@ test('Express : commande avant midi (réglage, aperçu statique, fiche produit, 
   assert.match(rd('public/assets/js/pages/produit.js'), /const CUTOFF = 12;/); assert.match(rd('public/assets/js/assistant.js'), /avant midi/);
   for (const f of ['server/config.mjs', 'public/assets/js/api.js', 'public/assets/js/assistant.js', 'public/assets/js/pages/produit.js', 'public/livraison.html', 'public/assets/js/layout.js']) assert.ok(!/avant 14 ?h|CUTOFF = 14/.test(rd(f)), f);
 });
+
+test('15/12 : /admin → Commandes, clic sur une ligne = fenêtre de détail', () => {
+  const js = rd('public/assets/js/admin.js');
+  assert.match(js, /function openCommande\(o\)/);
+  assert.match(js, /tr\.cmd-ligne'\)\.forEach\(\(tr\) => \(tr\.onclick/);
+  assert.match(js, /closest\('select, a'\)/, 'le menu de statut de la ligne n’ouvre pas la fenêtre');
+  for (const t of ['Cliente', 'Livraison', 'Pièces', 'Sous-total', 'Écrins cadeau', 'E-mails liés', 'Imprimer']) assert.ok(js.includes(t), t);
+  assert.match(rd('public/admin/index.html'), /\.cmd-detail thead th \{ position: static; \}/);
+});

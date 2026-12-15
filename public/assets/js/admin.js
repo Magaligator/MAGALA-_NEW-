@@ -42,12 +42,13 @@ function viewProduits() {
   const b = $('#adm-body'); const bas = D.produits.filter((p) => p.stock === 0).length;
   const masq = D.produits.filter((p) => !p.actif).map((p) => p.nom);
   b.innerHTML = `${masq.length ? `<div class="note"><b>${masq.length} pièce(s) masquée(s) sur le site :</b> ${esc(masq.join(', '))}. Choisissez leur collection (Modifier) puis cochez « Visible sur le site ».</div>` : ''}<div class="barre"><div><h1 style="font-size:2.2rem">Pièces <em>(${D.produits.length})</em></h1><span class="aide">${bas} épuisée(s) · le stock se modifie ici ; à 0, un e-mail part vers ${esc(D.config.ownerEmail)}.</span></div><button class="btn" id="b-new">Nouvelle pièce</button></div>
-  <table><thead><tr><th></th><th>Prénom</th><th>Collection</th><th>Prix</th><th>Stock</th><th>Infos</th><th></th></tr></thead><tbody>${D.produits.map((p) => `<tr class="${p.actif ? '' : 'off'}" data-slug="${p.slug}"><td><img class="th" src="/${esc(p.images[0]?.src || '')}" alt=""></td><td>${nomSvg(p.nomSvg) || ''}<br><b>${esc(p.nom)}</b> <small style="color:var(--gris)">${esc(p.ref)}</small>${p.nomSource && p.nomSource !== p.nom ? `<br><small style="color:var(--gris)">dans ta liste : « ${esc(p.nomSource)} »</small>` : ''}${p.nomSvg?.missing?.length ? `<br><span class="pill wait" title="Lettres Brown Sugar manquantes">repli : ${esc(p.nomSvg.missing.join(' '))}</span>` : ''}</td><td>${esc(D.collections.find((c) => c.id === p.collection)?.nom || p.collection)}</td><td>${chf(p.prix)}</td>
+  <table><thead><tr><th></th><th>Prénom</th><th>Collection</th><th>Prix</th><th>Stock</th><th>Infos</th><th></th></tr></thead><tbody>${D.produits.map((p) => `<tr class="${p.actif ? '' : 'off'}" data-slug="${p.slug}"><td><img class="th" src="/${esc(p.images[0]?.src || '')}" alt=""></td><td>${nomSvg(p.nomSvg) || ''}<br><b>${esc(p.nom)}</b> <small style="color:var(--gris)">${esc(p.ref)}</small>${p.nomSource && p.nomSource !== p.nom ? `<br><small style="color:var(--gris)">dans ta liste : « ${esc(p.nomSource)} »</small>` : ''}${p.nomSvg?.missing?.length ? `<br><span class="pill wait" title="Lettres Brown Sugar manquantes">repli : ${esc(p.nomSvg.missing.join(' '))}</span>` : ''}</td><td>${esc(D.collections.find((c) => c.id === p.collection)?.nom || p.collection)}</td><td><span class="prix-edit">CHF <input type="number" min="0.05" step="0.05" value="${Number(p.prix).toFixed(2)}" data-prix aria-label="Prix de ${esc(p.nom)}"></span></td>
    <td><span class="stock-edit"><button data-d="-1" aria-label="Moins">−</button><input type="number" min="0" value="${p.stock}" aria-label="Stock de ${esc(p.nom)}"><button data-d="1" aria-label="Plus">+</button></span> ${p.stock === 0 ? '<span class="pill ko">épuisée</span>' : p.stock <= 2 ? '<span class="pill wait">bas</span>' : ''}</td>
    <td>${p.nouveau ? '<span class="pill ok">nouveau</span> ' : ''}${p.vedette ? '<span class="pill">vedette</span> ' : ''}${p.provisoire ? '<span class="pill wait" title="Photos, prix et textes provisoires">provisoire</span> ' : ''}${p.actif ? '' : '<span class="pill ko">masquée</span>'}</td><td><button class="lien" data-edit>Modifier</button></td></tr>`).join('')}</tbody></table>`;
   $('#b-new').onclick = () => openForm(null);
   $$('tr[data-slug]').forEach((tr) => {
-    const slug = tr.dataset.slug; const inp = $('input', tr);
+    const slug = tr.dataset.slug; const inp = $('.stock-edit input', tr);
+    const px = $('[data-prix]', tr); px.onchange = async () => { try { await api('prix', { slug, prix: px.value }); await load(); } catch (e) { alert(e.message); await load(); } };   // 16/12/2026 : même prix pour la vente privée
     const save = async (v) => { try { await api('stock', { slug, stock: Math.max(0, Math.floor(v)) }); await load(); } catch (e) { alert(e.message); } };
     $$('[data-d]', tr).forEach((bt) => (bt.onclick = () => save(Number(inp.value) + Number(bt.dataset.d))));
     inp.onchange = () => save(Number(inp.value)); $('[data-edit]', tr).onclick = () => openForm(D.produits.find((p) => p.slug === slug));
@@ -167,13 +168,55 @@ function attenteHtml() {
 }
 function viewCommandes() {
   const b = $('#adm-body');
-  b.innerHTML = `<div class="barre"><h1 style="font-size:2.2rem">Commandes</h1></div>${attenteHtml()}${D.commandes.length ? `<table><thead><tr><th>N°</th><th>Date</th><th>Cliente</th><th>Pièces</th><th>Livraison</th><th>Total</th><th>Statut</th></tr></thead><tbody>${D.commandes.map((o) => `<tr data-id="${o.id}"><td><b>${esc(o.numero)}</b></td><td>${dt(o.createdAt)}</td><td>${esc(o.client.prenom)} ${esc(o.client.nom)}<br><small>${esc(o.client.email)} · ${esc(o.client.tel || '')}</small><br><small>${esc(o.adresse.rue)}, ${esc(o.adresse.npa)} ${esc(o.adresse.ville)}</small></td><td>${o.lignes.map((l) => `${esc(l.nom)} ×${l.qty}`).join('<br>')}${o.cadeau?.actif ? `<br><span class="pill wait">cadeau</span> <small>${esc(o.cadeau.message || '')}</small>` : ''}</td><td>${esc(o.livraison)}${o.livraison === 'express' ? ' ⚡' : ''}</td><td>${chf(o.total)}</td><td><select>${Object.entries(STATUTS).map(([k, l]) => `<option value="${k}" ${o.statut === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>` : '<p class="aide">Aucune commande pour le moment.</p>'}`;
+  b.innerHTML = `<div class="barre"><h1 style="font-size:2.2rem">Commandes</h1></div>${attenteHtml()}${D.commandes.length ? `<table><thead><tr><th>N°</th><th>Date</th><th>Cliente</th><th>Pièces</th><th>Livraison</th><th>Total</th><th>Statut</th></tr></thead><tbody>${D.commandes.map((o) => `<tr data-id="${o.id}" class="cmd-ligne" title="Voir le détail de la commande" style="cursor:pointer"><td><button type="button" class="lien" data-detail="${o.id}" style="font-weight:700">${esc(o.numero)}</button></td><td>${dt(o.createdAt)}</td><td>${esc(o.client.prenom)} ${esc(o.client.nom)}<br><small>${esc(o.client.email)} · ${esc(o.client.tel || '')}</small><br><small>${esc(o.adresse.rue)}, ${esc(o.adresse.npa)} ${esc(o.adresse.ville)}</small></td><td>${o.lignes.map((l) => `${esc(l.nom)} ×${l.qty}`).join('<br>')}${o.cadeau?.actif ? `<br><span class="pill wait">cadeau</span> <small>${esc(o.cadeau.message || '')}</small>` : ''}</td><td>${esc(o.livraison)}${o.livraison === 'express' ? ' ⚡' : ''}</td><td>${chf(o.total)}</td><td><select>${Object.entries(STATUTS).map(([k, l]) => `<option value="${k}" ${o.statut === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>` : '<p class="aide">Aucune commande pour le moment.</p>'}`;
   $$('[data-valider],[data-annuler]').forEach((btn) => (btn.onclick = async () => {
     const id = Number(btn.dataset.valider || btn.dataset.annuler); const statut = btn.dataset.valider ? 'payee' : 'annulee';
     if (statut === 'annulee' && !confirm('Annuler la commande ? Les pièces seront remises en stock.')) return;
     btn.disabled = true; try { await api('commande-statut', { id, statut }); await load(); } catch (e) { btn.disabled = false; alert(e.message); }
   }));
+  $$('tr.cmd-ligne').forEach((tr) => (tr.onclick = (e) => { if (e.target.closest('select, a')) return; const o = D.commandes.find((x) => x.id === Number(tr.dataset.id)); if (o) openCommande(o); }));
   $$('tr[data-id] select').forEach((s) => (s.onchange = async () => { if (s.value === 'annulee' && !confirm('Annuler la commande ? Les pièces seront remises en stock.')) { await load(); return; } try { await api('commande-statut', { id: Number(s.closest('tr').dataset.id), statut: s.value }); await load(); } catch (e) { alert(e.message); } }));
+}
+
+/** Détail d'une commande (15/12/2026) : fenêtre ouverte en cliquant sur la ligne */
+function openCommande(o) {
+  const prod = (slug) => D.produits.find((p) => p.slug === slug);
+  const a = o.adresse || {}, c = o.client || {}, k = o.cadeau || {};
+  const mails = (D.emails || []).filter((m) => m.ref === o.numero || String(m.sujet || '').includes(o.numero));
+  const ligne = (l) => { const p = prod(l.slug); const img = p?.images?.[0]?.src;
+    return `<tr><td style="width:64px">${img ? `<img class="th" src="/${esc(img)}" alt="">` : ''}</td><td><b>${esc(l.nom)}</b>${p ? `<br><small style="color:var(--gris)">${esc(p.ref)}</small>` : ''}</td><td class="num">${chf(l.prix)}</td><td class="num">×${l.qty}</td><td class="num"><b>${chf(l.prix * l.qty)}</b></td></tr>`; };
+  const dlg = document.createElement('dialog');
+  dlg.innerHTML = `<form method="dialog" class="cmd-detail">
+    <div class="barre" style="margin:0"><h2 style="font-size:1.9rem;margin:0">Commande ${esc(o.numero)}</h2><span class="pill ${o.statut === 'annulee' ? 'ko' : o.statut === 'en_attente_paiement' ? 'wait' : 'ok'}">${esc(STATUTS[o.statut] || o.statut)}</span></div>
+    <p class="aide" style="margin:.2rem 0 1rem">Passée le ${dt(o.createdAt)}${o.updatedAt && o.updatedAt !== o.createdAt ? ` · mise à jour le ${dt(o.updatedAt)}` : ''} · paiement : ${esc(o.paiement || '—')}</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem">
+      <div><h3 style="font-size:1.1rem;margin:0 0 .3rem">Cliente</h3><p style="margin:0;line-height:1.6"><b>${esc(c.prenom)} ${esc(c.nom)}</b>${c.email ? `<br><a class="lien" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Votre commande MAGALAÏ ' + o.numero)}">${esc(c.email)}</a>` : ''}${c.tel ? `<br><a class="lien" href="tel:${esc(String(c.tel).replace(/\s/g, ''))}">${esc(c.tel)}</a>` : ''}</p></div>
+      <div><h3 style="font-size:1.1rem;margin:0 0 .3rem">Livraison</h3><p style="margin:0;line-height:1.6">${esc(a.rue)}${a.complement ? `<br>${esc(a.complement)}` : ''}<br>${esc(a.npa)} ${esc(a.ville)}${a.pays ? `<br>${esc(a.pays)}` : ''}<br><small>Mode : <b>${esc(o.livraison)}</b>${o.livraison === 'express' ? ' ⚡' : ''}</small></p></div>
+    </div>
+    ${k.actif ? `<div class="note" style="margin-top:1rem"><b>🎁 Cadeau</b>${k.de ? ` — de la part de <b>${esc(k.de)}</b>` : ''}${k.message ? `<br><span style="white-space:pre-line">« ${esc(k.message)} »</span>` : '<br><small>Sans message.</small>'}</div>` : ''}
+    ${o.note ? `<div class="note" style="margin-top:1rem"><b>Note de la cliente :</b><br><span style="white-space:pre-line">${esc(o.note)}</span></div>` : ''}
+    <h3 style="font-size:1.1rem;margin:1.2rem 0 .3rem">Pièces</h3>
+    <table><thead><tr><th></th><th>Pièce</th><th class="num">Prix</th><th class="num">Qté</th><th class="num">Total</th></tr></thead><tbody>${o.lignes.map(ligne).join('')}</tbody>
+      <tfoot>
+        <tr><td colspan="4" class="num">Sous-total</td><td class="num">${chf(o.sousTotal)}</td></tr>
+        ${o.ecrins ? `<tr><td colspan="4" class="num">Écrins cadeau (${o.ecrins} × ${chf(o.ecrinPrix)})</td><td class="num">${chf(o.ecrins * o.ecrinPrix)}</td></tr>` : ''}
+        <tr><td colspan="4" class="num">Livraison (${esc(o.livraison)})</td><td class="num">${Number(o.frais) ? chf(o.frais) : 'offerte'}</td></tr>
+        <tr><td colspan="4" class="num"><b>Total</b></td><td class="num"><b>${chf(o.total)}</b></td></tr>
+      </tfoot></table>
+    ${mails.length ? `<h3 style="font-size:1.1rem;margin:1.2rem 0 .3rem">E-mails liés</h3><table><tbody>${mails.map((m) => `<tr><td>${dt(m.created_at)}</td><td>${esc(m.sujet)}</td><td>${esc(m.destinataire)}</td><td><span class="pill ${m.statut === 'envoye' ? 'ok' : m.statut === 'erreur' ? 'ko' : 'wait'}">${esc(m.statut)}</span></td></tr>`).join('')}</tbody></table>` : ''}
+    <div class="champ" style="margin-top:1.2rem;max-width:22rem"><label for="cd-statut">Statut</label><select id="cd-statut">${Object.entries(STATUTS).map(([s, l]) => `<option value="${s}" ${o.statut === s ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <p class="err" id="cd-err" style="color:#a3231f;margin:.3rem 0"></p>
+    <div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn contour" id="cd-imprimer">Imprimer</button><button class="btn" value="fermer">Fermer</button></div>
+  </form>`;
+  document.body.append(dlg); dlg.showModal();
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });   // clic à côté = fermer
+  $('#cd-imprimer', dlg).onclick = () => window.print();
+  $('#cd-statut', dlg).onchange = async (e) => {
+    const statut = e.target.value; const err = $('#cd-err', dlg); err.textContent = '';
+    if (statut === 'annulee' && !confirm('Annuler la commande ? Les pièces seront remises en stock.')) { e.target.value = o.statut; return; }
+    try { await api('commande-statut', { id: o.id, statut }); dlg.close(); await load(); } catch (er) { err.textContent = er.message; e.target.value = o.statut; }
+  };
 }
 
 // ------------------------------------------------------------------ alertes + e-mails

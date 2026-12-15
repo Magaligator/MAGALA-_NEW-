@@ -129,7 +129,8 @@ export function updateEvent(id, f, actor) {
 function sharedAvailability(d, eventId) {
   const rows = d.prepare(`SELECT p.ref AS sku, p.stock AS pool,
       COALESCE((SELECT SUM(ri.qty) FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = :e AND ri.sku = p.ref AND r.state = 'active'), 0) AS reserved,
-      COALESCE((SELECT SUM(ri.qty) FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = :e AND ri.sku = p.ref AND r.pay_state = 'paid'), 0) AS sold
+      COALESCE((SELECT SUM(ri.qty) FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = :e AND ri.sku = p.ref AND r.pay_state = 'paid'), 0)
+        + COALESCE((SELECT a.qty FROM event_sold_adjust a WHERE a.event_id = :e AND a.sku = p.ref), 0) AS sold   -- + corrections manuelles (16/12/2026)
     FROM produits p WHERE p.actif = 1`).all({ e: eventId });
   const m = new Map();
   for (const r of rows) m.set(r.sku, { allocated: r.pool + r.sold, sold: r.sold, reserved: r.reserved, physical: r.pool, available: Math.max(0, r.pool - r.reserved) });
@@ -199,6 +200,55 @@ export function setAllocation(id, sku, qty, actor) {
     d.prepare('INSERT INTO event_inventory (event_id, sku, allocated) VALUES (?,?,?) ON CONFLICT(event_id, sku) DO UPDATE SET allocated = excluded.allocated').run(id, sku, target);
     audit(d, asStaff(actor), 'stock.allocate', 'sku', null, { sku, from: inv.allocated, to: target }, id); signal('stock', id);
     return availabilityMap(d, id).get(sku);
+  });
+}
+/** Onglet Stock (16/12/2026) : « Boutique » (pièces mises en vente pour la soirée, vendues comprises) et « Vendues » modifiables.
+ *  Disponibles = Boutique − Vendues − réservées. Corriger « Vendues » ne crée AUCUN paiement (la vente de secours, elle, en crée un).
+ *  Stock lié : le stock du site devient Boutique − Vendues. Lot séparé : allocation et vendues du lot (le stock réel n'est touché qu'en mode réel). */
+export function setStockSoiree(id, sku, { boutique = null, vendues = null } = {}, actor) {
+  return tx((d) => {
+    const ev = mustEvent(d, id); if (ev.status !== 'open') throw new EventError('bad_state', 'L’événement doit être ouvert pour corriger le stock');
+    const p = productBySku(d, sku); if (!p) throw new EventError('unknown_sku', 'SKU inconnu', { status: 404 });
+    const a = availabilityMap(d, id).get(sku) || { allocated: 0, sold: 0, reserved: 0 };
+    const payees = d.prepare("SELECT COALESCE(SUM(ri.qty), 0) AS n FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = ? AND ri.sku = ? AND r.pay_state = 'paid'").get(id, sku).n;
+    const B = boutique == null || boutique === '' ? a.allocated : Math.floor(Number(boutique));
+    const V = vendues == null || vendues === '' ? a.sold : Math.floor(Number(vendues));
+    if (!(B >= 0) || !(V >= 0)) throw new EventError('invalid', 'Quantité invalide', { status: 422 });
+    if (V < payees) throw new EventError('below_paid', `« Vendues » ne peut pas descendre sous ${payees} : ${payees} pièce(s) payée(s) à la caisse. Pour annuler une vente, faites un remboursement.`, { details: { min: payees } });
+    if (B < V + a.reserved) throw new EventError('below_committed', `« Boutique » ne peut pas être inférieur à ${V + a.reserved} (vendues${a.reserved ? ` + ${a.reserved} retenue(s) par une commande en cours` : ''})`, { details: { min: V + a.reserved } });
+    const iso = new Date().toISOString();
+    if (ev.stock_mode === 'shared') {
+      d.prepare('INSERT INTO event_sold_adjust (event_id, sku, qty) VALUES (?,?,?) ON CONFLICT(event_id, sku) DO UPDATE SET qty = excluded.qty').run(id, sku, V - payees);
+      const pool = B - V; const delta = pool - p.stock;   // le stock du site = ce qui reste à vendre
+      if (delta) {
+        d.prepare('UPDATE produits SET stock = ?, updated_at = ? WHERE ref = ?').run(pool, iso, sku);
+        d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) VALUES (?,?,?,?,?,?)').run(p.slug, delta, pool, 'correction stock vente privée', ev.slug, iso);
+      }
+    } else {
+      const inv = d.prepare('SELECT allocated, sold FROM event_inventory WHERE event_id = ? AND sku = ?').get(id, sku) || { allocated: 0, sold: 0 };
+      const delta = B - inv.allocated;
+      if (ev.mode === 'live' && delta !== 0) {
+        if (delta > 0 && p.stock < delta) throw new EventError('web_stock_short', `Stock de la boutique en ligne insuffisant (${p.stock} pièce(s))`, { details: { webStock: p.stock } });
+        d.prepare('UPDATE produits SET stock = stock - ?, updated_at = ? WHERE ref = ?').run(delta, iso, sku);
+        d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) SELECT slug, ?, stock, ?, ?, ? FROM produits WHERE ref = ?').run(-delta, 'ajustement allocation', ev.slug, iso, sku);
+      }
+      d.prepare('INSERT INTO event_inventory (event_id, sku, allocated, sold) VALUES (?,?,?,?) ON CONFLICT(event_id, sku) DO UPDATE SET allocated = excluded.allocated, sold = excluded.sold').run(id, sku, B, V);
+    }
+    audit(d, asStaff(actor), 'stock.correct', 'sku', null, { sku, boutique: [a.allocated, B], vendues: [a.sold, V] }, id); signal('stock', id);
+    return availabilityMap(d, id).get(sku);
+  });
+}
+/** Prix de vente (16/12/2026) : un seul prix par pièce, pour la boutique en ligne ET la vente privée.
+ *  Les commandes déjà validées gardent le prix enregistré au moment de la commande. */
+export function setPrix(sku, prix, actor) {
+  return tx((d) => {
+    const p = productBySku(d, sku); if (!p) throw new EventError('unknown_sku', 'SKU inconnu', { status: 404 });
+    const v = Math.round(Number(String(prix).replace(',', '.')) * 100) / 100;
+    if (!(v > 0 && v <= 100000)) throw new EventError('invalid_price', 'Prix invalide', { status: 422 });
+    d.prepare('UPDATE produits SET prix = ?, updated_at = ? WHERE ref = ?').run(v, new Date().toISOString(), sku);
+    const ev = currentEvent(d);
+    audit(d, asStaff(actor), 'price.update', 'sku', null, { sku, from: p.prix, to: v }, ev?.id ?? null); signal('stock', ev?.id ?? null);
+    return v;
   });
 }
 export function closeEvent(id, actor, { force = false } = {}) {
