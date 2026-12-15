@@ -47,7 +47,9 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   // 15/12/2026 : « Cléopatre et Nefertiti » (BO-L013, 2 paires) séparées en deux fiches — Néfertiti sans ligne de listing propre, 1 paire chacune
   const nefertiti = cat.produits.find((p) => p.slug === 'nefertiti'); assert.equal(nefertiti.refListing, null);
   assert.equal(cat.produits.find((p) => p.slug === 'cleopatre').refListing, 'BO-L013');
-  assert.equal(liees.reduce((s, p) => s + p.stock, 0) + argentee.stock + nefertiti.stock, 193);
+  // 15/12/2026 : Jackie (MG-060, nouvelle pièce hors listing, 1 paire provisoire) ajoutée → 194 unités en catalogue
+  const jackie = cat.produits.find((p) => p.slug === 'jackie'); assert.equal(jackie.refListing, null); assert.equal(jackie.ref, 'MG-060');
+  assert.equal(liees.reduce((s, p) => s + p.stock, 0) + argentee.stock + nefertiti.stock + jackie.stock, 194);
   assert.equal(cat.produits.find((p) => p.slug === 'jessica').stock, 4);
   const alana = cat.produits.find((p) => p.slug === 'alana'); assert.equal(alana.ref, 'MG-001'); assert.equal(alana.stock, 6); assert.equal(alana.refListing, 'BO-L002');
   assert.equal(cat.produits.find((p) => p.slug === 'hermes').ref, 'MG-021');
@@ -65,8 +67,8 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   // 10/12/2026 au soir : Fifi (= Christiane) et Ornella retirées, Reyhan mise en ligne avec ses photos → 47
   // 10/12/2026, 22 h : toutes en vente sauf Fifi, Ornella (retirées) et Daniela argentée (fusionnée) → 55
   // 11/12/2026 : Rose, Nadine, Tecla et Solange retirées à sa demande → 51
-  // 15/12/2026 : Cléopâtre et Néfertiti séparées en deux fiches → 52
-  assert.equal(cat.produits.filter((p) => p.actif).length, 52);
+  // 15/12/2026 : Cléopâtre et Néfertiti séparées en deux fiches → 52 ; Jackie ajoutée → 53
+  assert.equal(cat.produits.filter((p) => p.actif).length, 53);
   assert.deepEqual(cat.produits.filter((p) => !p.actif).map((p) => p.slug).sort(), ['daniela-argentee', 'fifi', 'nadine', 'ornella', 'rose', 'solange', 'tecla']);
 });
 

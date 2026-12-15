@@ -2378,7 +2378,7 @@
     {
       "ref": "MG-043",
       "slug": "agnie",
-      "nom": "Agnie",
+      "nom": "Annie",
       "nomSource": "Agnie (Tantine)",
       "collection": "nomades",
       "type": "puces",
@@ -3114,6 +3114,63 @@
         "relecture"
       ],
       "images": []
+    },
+    {
+      "ref": "MG-060",
+      "slug": "jackie",
+      "nom": "Jackie",
+      "nomSource": "Jackie",
+      "collection": "eclatantes",
+      "type": null,
+      "prix": 100,
+      "stock": 1,
+      "nouveau": true,
+      "vedette": false,
+      "actif": true,
+      "ordre": 60,
+      "provisoire": true,
+      "matiere": null,
+      "pierre": null,
+      "finition": "dorée",
+      "couleurs": [
+        "rose"
+      ],
+      "occasions": [],
+      "description": "Des créoles bombées à la finition dorée, dont le volume généreux capte la lumière à chaque mouvement. De délicates touches roses s'enroulent autour de la courbe, comme des pétales posés sur le bijou. Un modèle franc et joyeux, qui donne du relief à une tenue simple ou réveille un look neutre.",
+      "personnalite": "Un éclat rose, sans retenue.",
+      "dimensions": null,
+      "poids": null,
+      "fermoir": null,
+      "details": "Créoles bombées, finition dorée, touches roses",
+      "refListing": null,
+      "aValider": [
+        "prix",
+        "stock",
+        "collection",
+        "matière"
+      ],
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/ivoire/jackie/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/jackie/vue-1.webp"
+        },
+        {
+          "id": "vue-2",
+          "label": "Vue 2",
+          "src": "assets/img/ivoire/jackie/vue-2.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/jackie/porte-1.webp"
+        }
+      ]
     }
   ],
   "_comment": "Prénoms et catégories : ta liste (Liste et nom boucles_d_oreilles.xlsx). Prix, stocks, textes et photos : provisoires."
