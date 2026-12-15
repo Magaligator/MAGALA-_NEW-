@@ -192,12 +192,12 @@ function viewCommandes() {
 }
 
 /** Détail d'une commande (15/12/2026) : fenêtre ouverte en cliquant sur la ligne */
-function openCommande(o) {
+function openCommande(o, info = '') {
   const prod = (slug) => D.produits.find((p) => p.slug === slug);
   const a = o.adresse || {}, c = o.client || {}, k = o.cadeau || {};
   const mails = (D.emails || []).filter((m) => m.ref === o.numero || String(m.sujet || '').includes(o.numero));
   const ligne = (l) => { const p = prod(l.slug); const img = p?.images?.[0]?.src;
-    return `<tr><td style="width:64px">${img ? `<img class="th" src="/${esc(img)}" alt="">` : ''}</td><td><b>${esc(l.nom)}</b>${p ? `<br><small style="color:var(--gris)">${esc(p.ref)}</small>` : ''}</td><td class="num">${chf(l.prix)}</td><td class="num">×${l.qty}</td><td class="num"><b>${chf(l.prix * l.qty)}</b></td></tr>`; };
+    return `<tr><td style="width:64px">${img ? `<img class="th" src="/${esc(img)}" alt="">` : ''}</td><td><b>${esc(l.nom)}</b>${p ? `<br><small style="color:var(--gris)">${esc(p.ref)}</small>` : ''}</td><td class="num">${chf(l.prix)}</td><td class="num">×${l.qty}</td><td class="num"><b>${chf(l.prix * l.qty)}</b></td><td class="no-print">${o.statut !== 'annulee' && l.id ? `<button type="button" class="btn contour petit" data-remplacer="${l.id}">Remplacer</button>` : ''}</td></tr>`; };
   const dlg = document.createElement('dialog');
   dlg.innerHTML = `<form method="dialog" class="cmd-detail">
     <div class="barre" style="margin:0"><h2 style="font-size:1.9rem;margin:0">Commande ${esc(o.numero)}</h2><span class="pill ${o.statut === 'annulee' ? 'ko' : o.statut === 'en_attente_paiement' ? 'wait' : 'ok'}">${esc(STATUTS[o.statut] || o.statut)}</span></div>
@@ -208,8 +208,9 @@ function openCommande(o) {
     </div>
     ${k.actif ? `<div class="note" style="margin-top:1rem"><b>🎁 Cadeau</b>${k.de ? ` — de la part de <b>${esc(k.de)}</b>` : ''}${k.message ? `<br><span style="white-space:pre-line">« ${esc(k.message)} »</span>` : '<br><small>Sans message.</small>'}</div>` : ''}
     ${o.note ? `<div class="note" style="margin-top:1rem"><b>Note de la cliente :</b><br><span style="white-space:pre-line">${esc(o.note)}</span></div>` : ''}
+    ${info ? `<div class="note" style="margin-top:1rem;border-color:#1f7a3a"><b>✓</b> ${esc(info)}</div>` : ''}
     <h3 style="font-size:1.1rem;margin:1.2rem 0 .3rem">Pièces</h3>
-    <table><thead><tr><th></th><th>Pièce</th><th class="num">Prix</th><th class="num">Qté</th><th class="num">Total</th></tr></thead><tbody>${o.lignes.map(ligne).join('')}</tbody>
+    <table><thead><tr><th></th><th>Pièce</th><th class="num">Prix</th><th class="num">Qté</th><th class="num">Total</th><th class="no-print"></th></tr></thead><tbody>${o.lignes.map(ligne).join('')}</tbody>
       <tfoot>
         <tr><td colspan="4" class="num">Sous-total</td><td class="num">${chf(o.sousTotal)}</td></tr>
         ${o.ecrins ? `<tr><td colspan="4" class="num">Écrins cadeau (${o.ecrins} × ${chf(o.ecrinPrix)})</td><td class="num">${chf(o.ecrins * o.ecrinPrix)}</td></tr>` : ''}
@@ -217,6 +218,7 @@ function openCommande(o) {
         <tr><td colspan="4" class="num"><b>Total</b></td><td class="num"><b>${chf(o.total)}</b></td></tr>
       </tfoot></table>
     ${mails.length ? `<h3 style="font-size:1.1rem;margin:1.2rem 0 .3rem">E-mails liés</h3><table><tbody>${mails.map((m) => `<tr><td>${dt(m.created_at)}</td><td>${esc(m.sujet)}</td><td>${esc(m.destinataire)}</td><td><span class="pill ${m.statut === 'envoye' ? 'ok' : m.statut === 'erreur' ? 'ko' : 'wait'}">${esc(m.statut)}</span></td></tr>`).join('')}</tbody></table>` : ''}
+    <div id="cd-remplacer" class="no-print"></div>
     <div class="champ" style="margin-top:1.2rem;max-width:22rem"><label for="cd-statut">Statut</label><select id="cd-statut">${Object.entries(STATUTS).map(([s, l]) => `<option value="${s}" ${o.statut === s ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <p class="err" id="cd-err" style="color:#a3231f;margin:.3rem 0"></p>
     <div style="display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn contour" id="cd-imprimer">Imprimer</button><button class="btn" value="fermer">Fermer</button></div>
@@ -225,6 +227,31 @@ function openCommande(o) {
   dlg.addEventListener('close', () => dlg.remove());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });   // clic à côté = fermer
   $('#cd-imprimer', dlg).onclick = () => window.print();
+  // 15/12/2026 : « Remplacer » une pièce de la commande (pièce, prix de la ligne, quantité) — le stock, le sous-total et le total suivent
+  $$('[data-remplacer]', dlg).forEach((bt) => (bt.onclick = () => {
+    const l = o.lignes.find((x) => x.id === Number(bt.dataset.remplacer)); if (!l) return;
+    const pieces = [...D.produits].filter((p) => p.actif !== false).sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+    const zone = $('#cd-remplacer', dlg);
+    zone.innerHTML = `<div class="note" style="margin-top:1rem"><b>Remplacer « ${esc(l.nom)} » (×${l.qty}, ${chf(l.prix)})</b>
+      <div class="champ" style="margin-top:.6rem"><label for="rp-slug">Nouvelle pièce</label><select id="rp-slug">${pieces.map((p) => `<option value="${esc(p.slug)}" data-prix="${Number(p.prix).toFixed(2)}">${esc(p.nom)} — ${chf(p.prix)} · ${p.stock} en stock</option>`).join('')}</select></div>
+      <div class="champ"><label for="rp-prix">Prix de cette ligne (CHF, par pièce)</label><input id="rp-prix" inputmode="decimal" autocomplete="off" style="max-width:10rem"><small class="aide">Ce prix ne vaut que pour cette commande : le prix de la boutique ne change pas.</small></div>
+      ${l.qty > 1 ? `<div class="champ"><label for="rp-qty">Nombre de pièces remplacées</label><input id="rp-qty" type="number" min="1" max="${l.qty}" value="${l.qty}" style="max-width:6rem"></div>` : ''}
+      <p class="aide" style="margin:.4rem 0">L’ancienne pièce est remise en stock, la nouvelle en est retirée ; le sous-total et le total sont recalculés. Les frais de livraison restent ceux de la commande.</p>
+      <p class="err" id="rp-err" style="color:#a3231f;margin:.3rem 0"></p>
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap"><button type="button" class="btn" id="rp-go">Remplacer</button><button type="button" class="btn contour" id="rp-annuler">Annuler</button></div></div>`;
+    const sel = $('#rp-slug', dlg); const prixIn = $('#rp-prix', dlg); const maj = () => { prixIn.value = (sel.selectedOptions[0]?.dataset.prix || '').replace('.', ','); }; sel.onchange = maj; maj();
+    $('#rp-annuler', dlg).onclick = () => { zone.innerHTML = ''; };
+    $('#rp-go', dlg).onclick = async () => {
+      const err = $('#rp-err', dlg); err.textContent = ''; if (!prixIn.value.trim()) { prixIn.focus(); return; }
+      try {
+        const r = await api('commande-ligne', { id: o.id, ligneId: l.id, slug: sel.value, prix: prixIn.value.trim(), qty: $('#rp-qty', dlg) ? Number($('#rp-qty', dlg).value) : l.qty });
+        const diff = Math.round((r.totalTo - r.totalFrom) * 100) / 100; const ancien = o.statut === 'en_attente_paiement';
+        const msg = `Pièce remplacée. Total de la commande : ${chf(r.totalFrom)} → ${chf(r.totalTo)}${diff ? (diff > 0 ? ` — ${ancien ? 'à régler' : 'à encaisser'} en plus : ${chf(diff)}` : ` — ${ancien ? 'en moins à régler' : 'à rendre à la cliente'} : ${chf(-diff)}`) : ''}.`;
+        dlg.close(); await load(); const neuf = D.commandes.find((x) => x.id === o.id); if (neuf) openCommande(neuf, msg);
+      } catch (er) { err.textContent = er.message; }
+    };
+    zone.scrollIntoView({ block: 'nearest' });
+  }));
   $('#cd-statut', dlg).onchange = async (e) => {
     const statut = e.target.value; const err = $('#cd-err', dlg); err.textContent = '';
     if (statut === 'annulee' && !confirm('Annuler la commande ? Les pièces seront remises en stock.')) { e.target.value = o.statut; return; }

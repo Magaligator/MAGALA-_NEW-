@@ -91,7 +91,7 @@ test('Express : commande avant midi (réglage, aperçu statique, fiche produit, 
 
 test('15/12 : /admin → Commandes, clic sur une ligne = fenêtre de détail', () => {
   const js = rd('public/assets/js/admin.js');
-  assert.match(js, /function openCommande\(o\)/);
+  assert.match(js, /function openCommande\(o(, info = '')?\)/);
   assert.match(js, /tr\.cmd-ligne'\)\.forEach\(\(tr\) => \(tr\.onclick/);
   assert.match(js, /closest\('select, a'\)/, 'le menu de statut de la ligne n’ouvre pas la fenêtre');
   for (const t of ['Cliente', 'Livraison', 'Pièces', 'Sous-total', 'Écrins cadeau', 'E-mails liés', 'Imprimer']) assert.ok(js.includes(t), t);

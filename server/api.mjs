@@ -248,6 +248,12 @@ async function handleAdmin(req, res, url, route) {
     for (const slug of new Set(r.restock)) { const p = db.getProduct(slug); const q = r.commande.lignes.filter((l) => l.slug === slug).reduce((n, l) => n + l.qty, 0); afterStockChange(slug, p.stock - q, p.stock); }   // une création peut avoir plusieurs lignes (couleurs)
     return json(res, 200, { commande: r.commande });
   }
+  if (route === 'POST /api/admin/commande-ligne') {   // 15/12/2026 : remplacer une pièce dans une commande (stock, sous-total et total suivent)
+    const b = await readJson(req);
+    const r = db.replaceOrderLine(Number(b.id), { ligneId: b.ligneId, slug: String(b.slug || ''), prix: b.prix, qty: b.qty });
+    for (const s of r.stocks) afterStockChange(s.slug, s.avant, s.apres);
+    return json(res, 200, { commande: r.commande, totalFrom: r.totalFrom, totalTo: r.totalTo });
+  }
   if (route === 'POST /api/admin/image') {
     // corps : { slug, nom: 'ensemble.webp', data: base64 } — l'admin redimensionne l'image avant l'envoi
     const b = await readJson(req, 8_000_000);

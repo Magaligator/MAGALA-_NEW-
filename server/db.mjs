@@ -319,7 +319,7 @@ function rowToOrder(r, lignes) {
 export function getOrder(id) {
   const r = getDb().prepare('SELECT * FROM commandes WHERE id = ?').get(id);
   if (!r) return null;
-  return rowToOrder(r, getDb().prepare('SELECT slug, nom, prix, qty FROM commande_lignes WHERE commande_id = ?').all(id));
+  return rowToOrder(r, getDb().prepare('SELECT id, slug, nom, prix, qty FROM commande_lignes WHERE commande_id = ?').all(id));
 }
 export function getOrderByNumero(numero) {
   const r = getDb().prepare('SELECT id FROM commandes WHERE numero = ?').get(numero);
@@ -327,6 +327,45 @@ export function getOrderByNumero(numero) {
 }
 export function listOrders(limit = 200) {
   return getDb().prepare('SELECT id FROM commandes ORDER BY id DESC LIMIT ?').all(limit).map((r) => getOrder(r.id));
+}
+
+/** Remplace une pièce dans une commande de la boutique (15/12/2026) : la cliente repart avec une autre pièce, éventuellement à un autre prix (ex. Aliah → Hermesa à CHF 69).
+ *  Le stock suit (l'ancienne pièce est rendue, la nouvelle retirée) ; sous-total et total sont recalculés. Les frais de livraison et les écrins restent
+ *  ceux de la commande (montants convenus avec la cliente). Le prix de la boutique n'est jamais modifié : le prix saisi ne vaut que pour cette ligne. */
+export function replaceOrderLine(id, { ligneId, slug, prix = null, qty = null } = {}) {
+  const d = getDb(); d.exec('BEGIN IMMEDIATE');
+  try {
+    const o = getOrder(id); if (!o) throw new OrderError('Commande introuvable', { status: 404, code: 'introuvable' });
+    if (o.statut === 'annulee') throw new OrderError('Commande annulée : réactivez-la d’abord (changez son statut)', { status: 409, code: 'annulee' });
+    const l = d.prepare('SELECT * FROM commande_lignes WHERE id = ? AND commande_id = ?').get(Number(ligneId), id); if (!l) throw new OrderError('Ligne de commande introuvable', { status: 404, code: 'ligne' });
+    const p = d.prepare('SELECT * FROM produits WHERE slug = ? AND actif = 1').get(String(slug)); if (!p) throw new OrderError('Pièce inconnue ou retirée de la vente', { status: 404, code: 'piece' });
+    const n = qty == null || qty === '' ? l.qty : Math.floor(Number(qty));
+    if (!(n >= 1 && n <= l.qty)) throw new OrderError(`Quantité : de 1 à ${l.qty}`, { code: 'qty' });
+    const nouveauPrix = prix == null || prix === '' ? p.prix : Math.round(Number(String(prix).replace(',', '.')) * 100) / 100;
+    if (!(nouveauPrix > 0 && nouveauPrix <= 100000)) throw new OrderError('Prix invalide', { code: 'prix' });
+    const meme = p.slug === l.slug;
+    if (meme && nouveauPrix === l.prix) throw new OrderError('Rien à changer : choisissez une autre pièce ou un autre prix', { code: 'inchange' });
+    if (meme && n !== l.qty) throw new OrderError('Pour une même pièce, modifiez toute la ligne', { code: 'qty' });
+    const stocks = [];
+    if (!meme) {
+      const dispo = p.stock - (heldMap(d).get(p.ref) || 0);   // pièces retenues par la vente privée : indisponibles
+      if (dispo < n) throw new OrderError(`Stock insuffisant pour ${p.nom} : ${Math.max(0, dispo)} disponible(s)`, { status: 409, code: 'stock' });
+      const nv = adjustStock(p.slug, -n, 'remplacement dans une commande', o.numero); stocks.push({ slug: p.slug, ...nv });
+      if (d.prepare('SELECT 1 FROM produits WHERE slug = ?').get(l.slug)) { const an = adjustStock(l.slug, n, 'remplacement dans une commande', o.numero); stocks.push({ slug: l.slug, ...an }); }
+    }
+    const fin = p.finition && d.prepare('SELECT COUNT(*) AS c FROM produits WHERE lower(nom) = lower(?) AND actif = 1').get(p.nom).c > 1 ? String(p.finition).toLowerCase().replace(/^doré$/, 'dorée').replace(/^argenté$/, 'argentée') : '';
+    const nom = fin ? `${p.nom} (${fin})` : p.nom;
+    if (n === l.qty) d.prepare('UPDATE commande_lignes SET slug = ?, nom = ?, prix = ? WHERE id = ?').run(p.slug, nom, nouveauPrix, l.id);
+    else {
+      d.prepare('UPDATE commande_lignes SET qty = qty - ? WHERE id = ?').run(n, l.id);
+      d.prepare('INSERT INTO commande_lignes (commande_id, slug, nom, prix, qty) VALUES (?,?,?,?,?)').run(id, p.slug, nom, nouveauPrix, n);
+    }
+    const sous = Math.round(d.prepare('SELECT SUM(prix * qty) AS s FROM commande_lignes WHERE commande_id = ?').get(id).s * 100) / 100;
+    const total = Math.round((sous + (o.frais || 0) + (o.ecrins || 0) * (o.ecrinPrix || 0)) * 100) / 100;
+    d.prepare('UPDATE commandes SET sous_total = ?, total = ?, updated_at = ? WHERE id = ?').run(sous, total, now(), id);
+    d.exec('COMMIT');
+    return { commande: getOrder(id), totalFrom: o.total, totalTo: total, stocks, de: { slug: l.slug, nom: l.nom, prix: l.prix }, vers: { slug: p.slug, nom, prix: nouveauPrix }, qty: n };
+  } catch (e) { try { d.exec('ROLLBACK'); } catch { /* */ } throw e; }
 }
 
 export const ORDER_STATUTS = ['en_attente_paiement', 'payee', 'preparation', 'expediee', 'livree', 'annulee'];
