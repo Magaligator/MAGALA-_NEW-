@@ -115,7 +115,9 @@ function stockHtml() {
     ? O.products.map((p) => { const v = alloc[p.sku] ?? p.webStock; return `<tr class="${p.webStock === 0 ? 'zero' : ''}"><td class="st-mini">${esc(p.sku)}</td><td>${esc(p.name)}${p.provisoire ? ' ' + chip('photo provisoire', 'gris') : ''}</td><td class="num">${prixInput({ ...p, priceCents: p.priceCents })}</td><td class="num">${p.webStock}</td><td class="num"><input type="number" min="0" max="${p.webStock}" value="${v}" data-alloc="${esc(p.sku)}" aria-label="Allocation ${esc(p.name)}"></td></tr>`; }).join('')
     : stockRows(open);
   const head = draft ? '<tr><th>SKU</th><th>Création</th><th class="num">Prix de vente</th><th class="num">Stock boutique</th><th class="num">À allouer à l’événement</th></tr>' : STOCK_HEAD;
-  return `<section class="st-section"><h3>Stock de l’événement ${O.settings?.mode === 'rehearsal' ? chip('répétition', 'or') : ''}</h3>
+  const nbEcarts = open ? O.stock.filter((s) => s.webStock !== Math.max(0, s.allocated - s.sold)).length : 0;
+  const lier = open && O.settings?.mode === 'rehearsal' ? `<div class="st-bandeau or" style="margin:.2rem 0 .8rem">Cette répétition a son <b>propre stock</b> : il n’est <b>pas</b> celui de la boutique en ligne. ${nbEcarts ? `${nbEcarts} pièce(s) ont un stock différent.` : 'Les chiffres sont identiques pour l’instant.'} <button class="st-btn petit" data-act="link-stock">Lier le stock à la boutique</button></div>` : '';
+  return `<section class="st-section"><h3>Stock de l’événement ${O.settings?.mode === 'rehearsal' ? chip('répétition', 'or') : ''}</h3>${lier}
     ${draft ? '<p class="aide" style="margin:.2rem 0 .8rem;color:var(--gris)">À l’ouverture (mode réel), les unités allouées sont <b>retirées du stock de la boutique en ligne</b> et rendues à la clôture.</p>' : STOCK_AIDE(open)}
     ${draft ? `<div class="st-ligne-btn" style="margin-bottom:.8rem"><button class="st-btn petit contour" data-act="alloc-all">Tout allouer (stock boutique)</button><button class="st-btn petit contour" data-act="alloc-none">Tout à zéro</button></div>` : ''}
     <div class="st-table-wrap"><table class="st-table"><thead>${head}</thead><tbody>${rows}</tbody></table></div></section>`;
@@ -324,6 +326,12 @@ root.addEventListener('click', async (e) => {
   else if (a === 'inv-resend') await act('admin/invoice/resend', { id: Number(b.dataset.id) }, 'Facture renvoyée par e-mail (même numéro).');
   else if (a === 'inv-wa') { const r = await act('admin/invoice/whatsapp', { id: Number(b.dataset.id) }, '', { reload: false }); if (r?.link) dialog(`<h3>Facture ${esc(r.number)} par WhatsApp</h3><p style="margin:0">Le message contient le lien sécurisé vers la facture PDF. WhatsApp s’ouvre avec le message prêt : il reste à l’envoyer.</p><div class="st-ligne-btn"><a class="st-btn ok" href="${esc(r.link)}" target="_blank" rel="noopener" data-close>Ouvrir WhatsApp</a><button class="st-btn contour" data-close>Fermer</button></div>`); }
   else if (a === 'restock') await act('admin/restock', { id: Number(b.dataset.id) }, 'Articles remis en stock.');
+  else if (a === 'link-stock') {
+    const n = O.stock.filter((s) => s.webStock !== Math.max(0, s.allocated - s.sold)).length;
+    confirmDialog('Lier le stock à la boutique ?', `Le stock de cette répétition (« Boutique » − « Vendues ») devient le stock de la boutique en ligne${n ? ` : ${n} pièce(s) changent dans la boutique` : ''}. Ensuite, corriger le stock ici le corrige dans la boutique, et inversement. Les ventes d’essai baissent alors le vrai stock jusqu’à « Effacer les données de la répétition ».`, 'Lier le stock', async () => {
+      const r = await act('admin/link-stock', { id: O.event.id }, ''); if (r) { succes = `Stock lié à la boutique${r.changed ? ` : ${r.changed} pièce(s) mises à jour dans la boutique en ligne` : ' (aucune différence à corriger)'}.`; render(); }
+ }, { danger: false });
+  }
   else if (a === 'new-rehearsal') {
     const now = Date.now(); const reel = O.events.find((e) => e.mode === 'live' && e.status !== 'closed');   // la répétition affiche la vraie date de l'événement (11 décembre), pas celle d'aujourd'hui
     await act('admin/event/create', { name: 'Répétition générale', slug: `repetition-${now}`, venue: reel?.venue || O.event?.venue || '', startsAt: reel?.startsAt ?? now, endsAt: reel?.endsAt ?? now + 6 * 3600000, mode: 'rehearsal', stockMode: 'shared' }, 'Répétition créée (brouillon) : son stock est celui de la boutique. Ouvrez-la.');

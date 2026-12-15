@@ -240,6 +240,32 @@ export function setStockSoiree(id, sku, { boutique = null, vendues = null } = {}
     return availabilityMap(d, id).get(sku);
   });
 }
+/** Répétition ouverte en lot séparé → stock LIÉ à la boutique (15/12/2026) : le stock de la répétition (Boutique − Vendues) devient le stock réel de la boutique,
+ *  puis les deux ne font plus qu'un (corriger l'un corrige l'autre). Réservé aux répétitions : le stock d'une répétition n'a jamais été retiré de la boutique,
+ *  alors qu'un événement réel en lot séparé a mis des pièces de côté (les convertir effacerait le stock en ligne). */
+export function linkRehearsalStock(id, actor) {
+  return tx((d) => {
+    const ev = mustEvent(d, id);
+    if (ev.mode !== 'rehearsal') throw new EventError('not_rehearsal', 'Réservé aux répétitions', { status: 409 });
+    if (ev.stock_mode === 'shared') throw new EventError('already_shared', 'Le stock est déjà lié à la boutique', { status: 409 });
+    if (ev.status !== 'open') throw new EventError('bad_state', 'La répétition doit être ouverte', { status: 409 });
+    const iso = new Date().toISOString(); const changes = [];
+    for (const i of d.prepare('SELECT sku, allocated, sold FROM event_inventory WHERE event_id = ?').all(id)) {
+      const p = d.prepare('SELECT slug, stock FROM produits WHERE ref = ? AND actif = 1').get(i.sku); if (!p) continue;
+      const pool = Math.max(0, i.allocated - i.sold);
+      const payees = d.prepare("SELECT COALESCE(SUM(ri.qty), 0) AS n FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = ? AND ri.sku = ? AND r.pay_state = 'paid'").get(id, i.sku).n;
+      d.prepare('INSERT INTO event_sold_adjust (event_id, sku, qty) VALUES (?,?,?) ON CONFLICT(event_id, sku) DO UPDATE SET qty = excluded.qty').run(id, i.sku, i.sold - payees);   // « Vendues » reste ce qu'elle était
+      if (pool !== p.stock) {
+        d.prepare('UPDATE produits SET stock = ?, updated_at = ? WHERE ref = ?').run(pool, iso, i.sku);
+        d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) VALUES (?,?,?,?,?,?)').run(p.slug, pool - p.stock, pool, 'stock de la répétition → boutique', ev.slug, iso);
+        changes.push({ sku: i.sku, from: p.stock, to: pool });
+      }
+    }
+    d.prepare("UPDATE events SET stock_mode = 'shared' WHERE id = ?").run(id);
+    audit(d, asStaff(actor), 'stock.link_rehearsal', 'event', id, { changed: changes.length, changes: changes.slice(0, 80) }, id); signal('stock', id); signal('event', id);
+    return { changed: changes.length, changes };
+  });
+}
 /** Prix de vente (16/12/2026) : un seul prix par pièce, pour la boutique en ligne ET la vente privée.
  *  Les commandes déjà validées gardent le prix enregistré au moment de la commande. */
 export function setPrix(sku, prix, actor) {
