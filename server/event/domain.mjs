@@ -96,7 +96,8 @@ export function createEvent(f, actor) {
   return tx((d) => {
     const slug = String(f.slug || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-') || `evenement-${nowMs()}`;
     const mode = f.mode === 'rehearsal' ? 'rehearsal' : 'live';
-    const stockMode = mode === 'rehearsal' ? 'isolated' : (f.stockMode === 'isolated' ? 'isolated' : 'shared');   // répétition : jamais le stock réel
+    // 15/12/2026 : à sa demande, une répétition créée depuis l'administration partage le stock de la boutique (stockMode 'shared') ; sans ce choix explicite elle reste en lot séparé
+    const stockMode = mode === 'rehearsal' ? (f.stockMode === 'shared' ? 'shared' : 'isolated') : (f.stockMode === 'isolated' ? 'isolated' : 'shared');
     const r = d.prepare('INSERT INTO events (slug, name, venue, starts_at, ends_at, mode, stock_mode, status, hold_minutes, reminder_minutes, extension_minutes, max_extensions, help_option, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(slug, String(f.name || 'Vente privée MAGALAÏ').slice(0, 80), String(f.venue || '').slice(0, 120), Number(f.startsAt), Number(f.endsAt), mode, stockMode, 'draft',
         Number(f.holdMinutes || 45), Number(f.reminderMinutes || 35), Number(f.extensionMinutes ?? 15), Number(f.maxExtensions ?? 1), f.helpOption === false ? 0 : 1, nowMs());
@@ -213,10 +214,10 @@ export function setStockSoiree(id, sku, { boutique = null, vendues = null } = {}
     const payees = d.prepare("SELECT COALESCE(SUM(ri.qty), 0) AS n FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = ? AND ri.sku = ? AND r.pay_state = 'paid'").get(id, sku).n;
     const V = vendues == null || vendues === '' ? a.sold : Math.floor(Number(vendues));
     // 15/12/2026 : seule « Vendues » est saisie → « Boutique » est relevé automatiquement s'il ne suffit plus (vendues + retenues)
-    const B = boutique == null || boutique === '' ? Math.max(a.allocated, V + a.reserved) : Math.floor(Number(boutique));
+    const B = boutique == null || boutique === '' ? Math.max(a.allocated, V) : Math.floor(Number(boutique));   // 15/12 soir : seule « Vendues » saisie → « Boutique » suit pour rester ≥ Vendues
     if (!(B >= 0) || !(V >= 0)) throw new EventError('invalid', 'Quantité invalide', { status: 422 });
     // 15/12/2026 : « Vendues » peut descendre jusqu'à 0, même sous les ventes payées à la caisse : la saisie de l'administratrice fait foi (correction manuelle, journalisée)
-    if (B < V + a.reserved) throw new EventError('below_committed', `« Boutique » ne peut pas être inférieur à ${V + a.reserved} (${V} vendue(s)${a.reserved ? ` + ${a.reserved} dans une commande en cours, pas encore payée` : ''})`, { details: { min: V + a.reserved } });
+    if (B < V) throw new EventError('below_sold', `« Boutique » ne peut pas être inférieur à « Vendues » (${V})`, { details: { min: V } });   // 15/12 soir : les commandes en cours ne bloquent plus la saisie (elle fait foi)
     const iso = new Date().toISOString();
     if (ev.stock_mode === 'shared') {
       d.prepare('INSERT INTO event_sold_adjust (event_id, sku, qty) VALUES (?,?,?) ON CONFLICT(event_id, sku) DO UPDATE SET qty = excluded.qty').run(id, sku, V - payees);
@@ -277,10 +278,17 @@ export function closeEvent(id, actor, { force = false } = {}) {
     return { returned };
   });
 }
-/** Répétition générale : efface toutes les données de test (le stock réel n'a jamais été touché) */
+/** Répétition générale : efface toutes les données de test. Lot séparé : le stock réel n'a jamais été touché ; stock lié (15/12/2026) : les pièces des ventes de test sont remises dans le stock de la boutique */
 export function resetRehearsal(id, actor) {
   return tx((d) => {
     const ev = mustEvent(d, id); if (ev.mode !== 'rehearsal') throw new EventError('not_rehearsal', 'Réservé aux répétitions');
+    if (ev.stock_mode === 'shared') {   // les ventes de test ont baissé le vrai stock : on le rend (payées, ou remboursées dont la remise en stock n'a pas eu lieu)
+      const iso = new Date().toISOString();
+      for (const r of d.prepare("SELECT ri.sku, SUM(ri.qty) AS n FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = ? AND (r.pay_state = 'paid' OR (r.pay_state = 'refunded' AND r.restock_pending = 1)) GROUP BY ri.sku").all(id)) {
+        d.prepare('UPDATE produits SET stock = stock + ?, updated_at = ? WHERE ref = ?').run(r.n, iso, r.sku);
+        d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) SELECT slug, ?, stock, ?, ?, ? FROM produits WHERE ref = ?').run(r.n, 'effacement répétition (ventes de test rendues)', ev.slug, iso, r.sku);
+      }
+    }
     d.prepare('DELETE FROM notifications WHERE reservation_id IN (SELECT id FROM reservations WHERE event_id = ?)').run(id);
     d.prepare('DELETE FROM payments WHERE reservation_id IN (SELECT id FROM reservations WHERE event_id = ?)').run(id);
     d.prepare('DELETE FROM reservation_items WHERE reservation_id IN (SELECT id FROM reservations WHERE event_id = ?)').run(id);

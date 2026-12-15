@@ -17,10 +17,12 @@ const reserve = (prenom, slug, qty = 1) => D.createReservation({ firstName: pren
 const res = (id) => db.getDb().prepare('SELECT * FROM reservations WHERE id = ?').get(id);
 const pay = (id, method = 'cash') => { D.startCashin(id, caisse); return D.confirmPayment({ id, method, amountCents: res(id).total_cents, idemKey: key() }, caisse); };
 
-test('un événement réel est en stock lié par défaut ; une répétition reste TOUJOURS isolée (jamais le stock réel)', () => {
+test('un événement réel est en stock lié par défaut ; une répétition est en lot séparé par défaut, ou en stock lié si on le demande (15/12)', () => {
   assert.equal(db.getDb().prepare('SELECT stock_mode FROM events WHERE id = ?').get(evId).stock_mode, 'shared');
   const rep = D.createEvent({ name: 'Répétition', slug: 'rep-test', startsAt: T0, endsAt: T0 + MIN, mode: 'rehearsal', stockMode: 'shared' }, admin);
-  assert.equal(db.getDb().prepare('SELECT stock_mode FROM events WHERE id = ?').get(rep).stock_mode, 'isolated');
+  assert.equal(db.getDb().prepare('SELECT stock_mode FROM events WHERE id = ?').get(rep).stock_mode, 'shared');   // 15/12/2026 : une répétition peut partager le stock de la boutique (choix de la gérante)
+  const repSep = D.createEvent({ name: 'Répétition séparée', slug: 'rep-sep', startsAt: T0, endsAt: T0 + MIN, mode: 'rehearsal' }, admin);   // sans choix explicite : lot séparé
+  assert.equal(db.getDb().prepare('SELECT stock_mode FROM events WHERE id = ?').get(repSep).stock_mode, 'isolated');
   const sep = D.createEvent({ name: 'Séparé', slug: 'sep-test', startsAt: T0, endsAt: T0 + MIN, mode: 'live', stockMode: 'isolated' }, admin);   // choix explicite d'un lot séparé
   assert.equal(db.getDb().prepare('SELECT stock_mode FROM events WHERE id = ?').get(sep).stock_mode, 'isolated');
   D.updateEvent(sep, { stockMode: 'shared' }, admin); assert.equal(db.getDb().prepare('SELECT stock_mode FROM events WHERE id = ?').get(sep).stock_mode, 'shared');   // modifiable avant l'ouverture

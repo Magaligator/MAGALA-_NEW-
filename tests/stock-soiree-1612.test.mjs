@@ -27,7 +27,9 @@ test('stock lié : « Vendues » +1 → disponibles −1, stock du site −1, au
   assert.deepEqual([av(ev, 'nala').allocated, av(ev, 'nala').sold, av(ev, 'nala').available, stock('nala')], [7, 1, 6, 6]);
   // une vente payée à la caisse ne peut pas être « dé-vendue » ici
   const r = D.createReservation({ firstName: 'Léa', timing: 'later', method: 'card', items: [{ sku: ref('nala'), qty: 1 }], idemKey: key() });
-  assert.throws(() => D.setStockSoiree(ev, ref('nala'), { boutique: 1 }, admin), (e) => e.code === 'below_committed');   // 1 vendue + 1 retenue
+  D.setStockSoiree(ev, ref('nala'), { boutique: 1 }, admin);   // 15/12 soir : 1 vendue + 1 en commande → accepté (sa saisie fait foi), plus rien de disponible
+  assert.deepEqual([av(ev, 'nala').allocated, av(ev, 'nala').sold, av(ev, 'nala').reserved, stock('nala')], [1, 1, 1, 0]);
+  D.setStockSoiree(ev, ref('nala'), { boutique: 7 }, admin);   // on remet le stock avant d'encaisser la commande
   D.startCashin(r.reservationId, admin); D.confirmPayment({ id: r.reservationId, method: 'cash', amountCents: res(r.reservationId).total_cents, idemKey: key() }, admin);
   assert.equal(av(ev, 'nala').sold, 2);
   D.setStockSoiree(ev, ref('nala'), { vendues: 1 }, admin);   // on retire la correction manuelle : reste la vente payée
@@ -46,7 +48,7 @@ test('lot séparé (répétition) : « Boutique » = allocation, « Vendues » =
   D.setStockSoiree(ev, ref('lucie'), { boutique: 4 }, admin);
   D.setStockSoiree(ev, ref('lucie'), { vendues: 3 }, admin);
   assert.deepEqual([av(ev, 'lucie').allocated, av(ev, 'lucie').sold, av(ev, 'lucie').available], [4, 3, 1]);
-  assert.throws(() => D.setStockSoiree(ev, ref('lucie'), { boutique: 2 }, admin), (e) => e.code === 'below_committed');
+  assert.throws(() => D.setStockSoiree(ev, ref('lucie'), { boutique: 2 }, admin), (e) => e.code === 'below_sold');   // jamais moins que les vendues
   assert.equal(stock('lucie'), avant, 'répétition : stock réel intact');
   D.closeEvent(ev, admin, { force: true });
 });
@@ -91,19 +93,21 @@ test('15/12 : prix modifié → date du dernier changement (✓ vert) ; rien si 
   assert.ok(readFileSync(new URL('../public/assets/js/event/admin.js', import.meta.url), 'utf8').includes('✓ modifié le'));
 });
 
-test('15/12 : ajouter une vente quand « Boutique » est juste (pièce retenue) → « Boutique » relevé automatiquement', () => {
+test('15/12 soir : « Boutique » 1 et « Vendues » 1 acceptés même avec une commande en cours (Aliah) ; plus de relèvement automatique', () => {
   const ouvert = db.getDb().prepare("SELECT id FROM events WHERE status = 'open'").get(); if (ouvert) D.closeEvent(ouvert.id, admin, { force: true });   // un seul événement ouvert à la fois
   const ev = D.createEvent({ name: 'Répétition 2', slug: 'rep2-1612', startsAt: T0, endsAt: T0 + 3 * 3600000, mode: 'rehearsal' }, admin); D.openEvent(ev, admin);
-  D.setStockSoiree(ev, ref('lucie'), { boutique: 1, vendues: 0 }, admin);
+  D.setStockSoiree(ev, ref('lucie'), { boutique: 2, vendues: 1 }, admin);
   D.createReservation({ firstName: 'Ana', timing: 'later', method: 'card', items: [{ sku: ref('lucie'), qty: 1 }], idemKey: key() });
-  assert.deepEqual([av(ev, 'lucie').allocated, av(ev, 'lucie').reserved, av(ev, 'lucie').available], [1, 1, 0]);
-  D.setStockSoiree(ev, ref('lucie'), { vendues: 1 }, admin);   // refusé avant le correctif (below_committed)
-  assert.deepEqual([av(ev, 'lucie').allocated, av(ev, 'lucie').sold, av(ev, 'lucie').available], [2, 1, 0]);
-  D.setStockSoiree(ev, ref('lucie'), { vendues: 3 }, admin);
-  assert.deepEqual([av(ev, 'lucie').allocated, av(ev, 'lucie').sold], [4, 3]);
-  assert.throws(() => D.setStockSoiree(ev, ref('lucie'), { boutique: 2 }, admin), (e) => e.code === 'below_committed');   // « Boutique » saisi trop bas : refusé, message sur la ligne
+  assert.deepEqual([av(ev, 'lucie').allocated, av(ev, 'lucie').sold, av(ev, 'lucie').reserved, av(ev, 'lucie').available], [2, 1, 1, 0]);
+  D.setStockSoiree(ev, ref('lucie'), { boutique: 1 }, admin);   // refusé avant ce correctif (une commande en cours retenait la pièce)
+  assert.deepEqual([av(ev, 'lucie').allocated, av(ev, 'lucie').sold, av(ev, 'lucie').reserved], [1, 1, 1]);
+  assert.equal(Math.max(0, av(ev, 'lucie').allocated - av(ev, 'lucie').sold), 0, 'Disponibles = Boutique − Vendues = 0');
+  D.setStockSoiree(ev, ref('lucie'), { vendues: 3 }, admin);   // « Vendues » seule : « Boutique » suit, sans ajouter les commandes en cours
+  assert.deepEqual([av(ev, 'lucie').allocated, av(ev, 'lucie').sold], [3, 3]);
+  assert.throws(() => D.setStockSoiree(ev, ref('lucie'), { boutique: 2 }, admin), (e) => e.code === 'below_sold');
   const js = readFileSync(new URL('../public/assets/js/event/admin.js', import.meta.url), 'utf8');
   assert.ok(js.includes('st-ligne-msg'), 'message affiché sur la ligne modifiée');
+  assert.ok(js.includes('s.reserved > dispo') && js.includes('pas assez en stock'), 'avertissement seulement en cas de conflit réel');
   D.closeEvent(ev, admin, { force: true });
 });
 
@@ -122,4 +126,35 @@ test('15/12 soir : Agnie devient Annie (slug et référence gardés) ; Jackie aj
   const jackie = cat.produits.find((p) => p.slug === 'jackie'); assert.equal(jackie.nom, 'Jackie'); assert.equal(jackie.actif, true);
   assert.deepEqual(jackie.images.map((i) => i.id), ['ensemble', 'vue-1', 'vue-2', 'porte-1']);
   for (const im of jackie.images) for (const f of [im.src, im.src.replace('.webp', '-480.webp')]) assert.ok(existsSync(new URL('../public/' + f, import.meta.url)), f);
+});
+
+test('15/12 soir : répétition en stock lié — Stock de l’événement ↔ stock de la boutique dans les deux sens ; effacement rend les ventes de test', () => {
+  const ouvert = db.getDb().prepare("SELECT id FROM events WHERE status = 'open'").get(); if (ouvert) D.closeEvent(ouvert.id, admin, { force: true });
+  const ev = D.createEvent({ name: 'Répétition liée', slug: 'rep-liee-1612', startsAt: T0, endsAt: T0 + 3 * 3600000, mode: 'rehearsal', stockMode: 'shared' }, admin);
+  assert.equal(db.getDb().prepare('SELECT stock_mode FROM events WHERE id = ?').get(ev).stock_mode, 'shared');
+  D.openEvent(ev, admin);
+  const avant = stock('nala');                                   // 5
+  // vente privée → boutique : « Boutique » 5→4 avec « Vendues » 0 retire une pièce du vrai stock
+  D.setStockSoiree(ev, ref('nala'), { boutique: avant - 1 }, admin);
+  assert.equal(stock('nala'), avant - 1, 'stock de la boutique baissé');
+  // boutique → vente privée : le stock du site est corrigé (admin boutique) et l'onglet Stock le montre aussitôt
+  db.getDb().prepare('UPDATE produits SET stock = ? WHERE ref = ?').run(avant + 2, ref('nala'));
+  assert.deepEqual([av(ev, 'nala').allocated, av(ev, 'nala').sold, av(ev, 'nala').available], [avant + 2, 0, avant + 2]);
+  // « Vendues » 1 → le stock du site baisse d'une pièce
+  D.setStockSoiree(ev, ref('nala'), { vendues: 1 }, admin);
+  assert.equal(stock('nala'), avant + 1);
+  // une vente de test à la caisse baisse le vrai stock ; l'effacement de la répétition le rend (la correction « Vendues » reste)
+  const r = D.createReservation({ firstName: 'Essai', timing: 'later', method: 'card', items: [{ sku: ref('nala'), qty: 2 }], idemKey: key() });
+  D.startCashin(r.reservationId, admin); D.confirmPayment({ id: r.reservationId, method: 'cash', amountCents: res(r.reservationId).total_cents, idemKey: key() }, admin);
+  assert.equal(stock('nala'), avant - 1, 'la vente de test a baissé le vrai stock');
+  D.resetRehearsal(ev, admin);
+  assert.equal(stock('nala'), avant + 1, 'ventes de test rendues au stock de la boutique');
+  assert.equal(db.getDb().prepare('SELECT COUNT(*) AS n FROM reservations WHERE event_id = ?').get(ev).n, 0);
+  // une ancienne répétition en lot séparé n'est pas affectée (stock réel jamais touché)
+  D.closeEvent(ev, admin, { force: true });
+  const sep = D.createEvent({ name: 'Répétition séparée', slug: 'rep-sep-1612', startsAt: T0, endsAt: T0 + 3 * 3600000, mode: 'rehearsal' }, admin); D.openEvent(sep, admin);
+  const s0 = stock('nala'); D.setStockSoiree(sep, ref('nala'), { boutique: 1 }, admin); assert.equal(stock('nala'), s0, 'lot séparé : stock réel intact');
+  D.closeEvent(sep, admin, { force: true });
+  const js = readFileSync(new URL('../public/assets/js/event/admin.js', import.meta.url), 'utf8');
+  assert.ok(js.includes("mode: 'rehearsal', stockMode: 'shared'"), 'la répétition créée depuis l’administration partage le stock');
 });
