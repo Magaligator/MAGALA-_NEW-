@@ -137,6 +137,8 @@ function sharedAvailability(d, eventId) {
   for (const r of rows) m.set(r.sku, { allocated: r.pool + r.sold, sold: r.sold, reserved: r.reserved, physical: r.pool, available: Math.max(0, r.pool - r.reserved) });
   return m;
 }
+/** Une pièce figure au catalogue de l'événement : lot séparé = seulement si allouée ; stock lié = toutes les pièces actives, même épuisées */
+const inEvent = (ev, a) => !!a && (ev?.stock_mode === 'shared' || a.allocated > 0);
 export function availabilityMap(d, eventId) {
   if (eventRow(d, eventId)?.stock_mode === 'shared') return sharedAvailability(d, eventId);
   const rows = d.prepare(`SELECT i.sku, i.allocated, i.sold,
@@ -339,7 +341,7 @@ export function availability() {
   if (!ev || ev.status === 'draft') return { event: publicEvent(ev), available: {}, rev: revOf(ev, []) };
   expireDue();
   const av = availabilityMap(d, ev.id); const hide = (p) => p.provisoire && !showProvisionalImages(ev);
-  const rows = d.prepare('SELECT ref, prix, images, provisoire FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all().filter((p) => (av.get(p.ref)?.allocated || 0) > 0).map((p) => [p.ref, cents(p.prix), hide(p) ? 0 : (imgOf(p) ? 1 : 0)]);
+  const rows = d.prepare('SELECT ref, prix, images, provisoire FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all().filter((p) => inEvent(ev, av.get(p.ref))).map((p) => [p.ref, cents(p.prix), hide(p) ? 0 : (imgOf(p) ? 1 : 0)]);
   const available = {}; for (const [sku] of rows) available[sku] = av.get(sku).available;
   return { event: publicEvent(ev), available, rev: revOf(ev, rows) };
 }
@@ -350,7 +352,7 @@ export function eventCatalogue(showProvisional) {
   const rows = d.prepare('SELECT ref, slug, nom, collection, type, prix, images, provisoire, couleurs, matiere, pierre, description, finition FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all();
   const products = [];
   for (const p of rows) {
-    const a = av.get(p.ref); if (!a || a.allocated === 0) continue;
+    const a = av.get(p.ref); if (!inEvent(ev, a)) continue;   // stock lié : une pièce épuisée reste affichée « épuisée » (16/12/2026)
     const hide = p.provisoire && !showProvisional;
     products.push({ sku: p.ref, slug: p.slug, nom: p.nom, finition: finitionDistincte(d, p), collection: p.collection, type: p.type, priceCents: cents(p.prix), matiere: p.matiere, pierre: p.pierre, description: p.description,
       image: hide ? null : imgOf(p), teintes: teintesSoiree(p, hide), available: a.available });
