@@ -38,7 +38,7 @@ test('répétition en lot séparé ouverte → lier : le stock de la répétitio
 
 test('écran : bandeau et bouton « Lier le stock à la boutique » + route', () => {
   const js = readFileSync(new URL('../public/assets/js/event/admin.js', import.meta.url), 'utf8');
-  for (const t of ['data-act="link-stock"', 'Lier le stock à la boutique', "'admin/link-stock'"]) assert.ok(js.includes(t), t);
+  for (const t of ['data-act="link-stock"', 'Lier le stock à la boutique', "'admin/link-stock'", 'boutique en ligne ${s.webStock} → <b>']) assert.ok(js.includes(t), t);
   assert.ok(readFileSync(new URL('../server/event/api.mjs', import.meta.url), 'utf8').includes("'POST admin/link-stock'"));
 });
 

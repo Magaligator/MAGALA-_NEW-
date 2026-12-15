@@ -327,10 +327,11 @@ root.addEventListener('click', async (e) => {
   else if (a === 'inv-wa') { const r = await act('admin/invoice/whatsapp', { id: Number(b.dataset.id) }, '', { reload: false }); if (r?.link) dialog(`<h3>Facture ${esc(r.number)} par WhatsApp</h3><p style="margin:0">Le message contient le lien sécurisé vers la facture PDF. WhatsApp s’ouvre avec le message prêt : il reste à l’envoyer.</p><div class="st-ligne-btn"><a class="st-btn ok" href="${esc(r.link)}" target="_blank" rel="noopener" data-close>Ouvrir WhatsApp</a><button class="st-btn contour" data-close>Fermer</button></div>`); }
   else if (a === 'restock') await act('admin/restock', { id: Number(b.dataset.id) }, 'Articles remis en stock.');
   else if (a === 'link-stock') {
-    const n = O.stock.filter((s) => s.webStock !== Math.max(0, s.allocated - s.sold)).length;
+    const diff = O.stock.filter((s) => s.webStock !== Math.max(0, s.allocated - s.sold)); const n = diff.length;
+    const liste = n ? `<ul style="margin:.8rem 0;padding:0;list-style:none;max-height:14rem;overflow:auto">${diff.map((s) => `<li style="display:flex;justify-content:space-between;gap:1rem;padding:.25rem 0;border-bottom:1px solid #e6dccb"><span>${esc(s.name)}</span><span>boutique en ligne ${s.webStock} → <b>${Math.max(0, s.allocated - s.sold)}</b></span></li>`).join('')}</ul>` : '';
     confirmDialog('Lier le stock à la boutique ?', `Le stock de cette répétition (« Boutique » − « Vendues ») devient le stock de la boutique en ligne${n ? ` : ${n} pièce(s) changent dans la boutique` : ''}. Ensuite, corriger le stock ici le corrige dans la boutique, et inversement. Les ventes d’essai baissent alors le vrai stock jusqu’à « Effacer les données de la répétition ».`, 'Lier le stock', async () => {
       const r = await act('admin/link-stock', { id: O.event.id }, ''); if (r) { succes = `Stock lié à la boutique${r.changed ? ` : ${r.changed} pièce(s) mises à jour dans la boutique en ligne` : ' (aucune différence à corriger)'}.`; render(); }
- }, { danger: false });
+ }, { danger: false, extra: liste });
   }
   else if (a === 'new-rehearsal') {
     const now = Date.now(); const reel = O.events.find((e) => e.mode === 'live' && e.status !== 'closed');   // la répétition affiche la vraie date de l'événement (11 décembre), pas celle d'aujourd'hui
