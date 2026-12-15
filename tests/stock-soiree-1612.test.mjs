@@ -106,3 +106,10 @@ test('15/12 : ajouter une vente quand « Boutique » est juste (pièce retenue) 
   assert.ok(js.includes('st-ligne-msg'), 'message affiché sur la ligne modifiée');
   D.closeEvent(ev, admin, { force: true });
 });
+
+test('15/12 : onglet Stock — retenues ni affichées ni déduites (Disponibles = Boutique − Vendues)', () => {
+  const js = readFileSync(new URL('../public/assets/js/event/admin.js', import.meta.url), 'utf8');
+  assert.ok(js.includes('const dispo = Math.max(0, s.allocated - s.sold)'));
+  assert.doesNotMatch(js, /retenue\(s\)<\/small>/);
+  assert.ok(js.includes('<b>Disponibles</b> = Boutique − Vendues.'));
+});

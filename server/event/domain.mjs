@@ -216,7 +216,7 @@ export function setStockSoiree(id, sku, { boutique = null, vendues = null } = {}
     const B = boutique == null || boutique === '' ? Math.max(a.allocated, V + a.reserved) : Math.floor(Number(boutique));
     if (!(B >= 0) || !(V >= 0)) throw new EventError('invalid', 'Quantité invalide', { status: 422 });
     // 15/12/2026 : « Vendues » peut descendre jusqu'à 0, même sous les ventes payées à la caisse : la saisie de l'administratrice fait foi (correction manuelle, journalisée)
-    if (B < V + a.reserved) throw new EventError('below_committed', `« Boutique » ne peut pas être inférieur à ${V + a.reserved} (vendues${a.reserved ? ` + ${a.reserved} retenue(s) par une commande en cours` : ''})`, { details: { min: V + a.reserved } });
+    if (B < V + a.reserved) throw new EventError('below_committed', `« Boutique » ne peut pas être inférieur à ${V + a.reserved} (${V} vendue(s)${a.reserved ? ` + ${a.reserved} dans une commande en cours, pas encore payée` : ''})`, { details: { min: V + a.reserved } });
     const iso = new Date().toISOString();
     if (ev.stock_mode === 'shared') {
       d.prepare('INSERT INTO event_sold_adjust (event_id, sku, qty) VALUES (?,?,?) ON CONFLICT(event_id, sku) DO UPDATE SET qty = excluded.qty').run(id, sku, V - payees);
