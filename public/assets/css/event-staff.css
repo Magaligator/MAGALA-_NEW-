@@ -302,3 +302,4 @@ body.st { overflow-y: auto; background: #F3EFE8; color: var(--encre); font-size:
 .vt-ligne .teintes { flex: 0 0 auto; flex-wrap: nowrap; margin: 0; gap: .4rem; }
 .st-table .st-prix { white-space: nowrap; } .st-table .st-prix input[type=number] { width: 96px; }   /* 16/12/2026 : prix de vente modifiable */
 .st-table .st-prix-ok { display: inline-block; margin-top: .25rem; color: #1f7a3a; font-size: .78rem; font-weight: 600; white-space: nowrap; }   /* 15/12/2026 : prix modifié */
+.st-table .st-ligne-msg { display: inline-block; margin-top: .25rem; font-size: .8rem; font-weight: 600; max-width: 22ch; text-align: right; } .st-table .st-ligne-msg.ok { color: #1f7a3a; } .st-table .st-ligne-msg.err { color: #a3231f; }   /* 15/12/2026 */

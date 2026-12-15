@@ -90,3 +90,19 @@ test('15/12 : prix modifié → date du dernier changement (✓ vert) ; rien si 
   assert.ok(readFileSync(new URL('../public/assets/js/admin.js', import.meta.url), 'utf8').includes('✓ modifié le'));
   assert.ok(readFileSync(new URL('../public/assets/js/event/admin.js', import.meta.url), 'utf8').includes('✓ modifié le'));
 });
+
+test('15/12 : ajouter une vente quand « Boutique » est juste (pièce retenue) → « Boutique » relevé automatiquement', () => {
+  const ouvert = db.getDb().prepare("SELECT id FROM events WHERE status = 'open'").get(); if (ouvert) D.closeEvent(ouvert.id, admin, { force: true });   // un seul événement ouvert à la fois
+  const ev = D.createEvent({ name: 'Répétition 2', slug: 'rep2-1612', startsAt: T0, endsAt: T0 + 3 * 3600000, mode: 'rehearsal' }, admin); D.openEvent(ev, admin);
+  D.setStockSoiree(ev, ref('lucie'), { boutique: 1, vendues: 0 }, admin);
+  D.createReservation({ firstName: 'Ana', timing: 'later', method: 'card', items: [{ sku: ref('lucie'), qty: 1 }], idemKey: key() });
+  assert.deepEqual([av(ev, 'lucie').allocated, av(ev, 'lucie').reserved, av(ev, 'lucie').available], [1, 1, 0]);
+  D.setStockSoiree(ev, ref('lucie'), { vendues: 1 }, admin);   // refusé avant le correctif (below_committed)
+  assert.deepEqual([av(ev, 'lucie').allocated, av(ev, 'lucie').sold, av(ev, 'lucie').available], [2, 1, 0]);
+  D.setStockSoiree(ev, ref('lucie'), { vendues: 3 }, admin);
+  assert.deepEqual([av(ev, 'lucie').allocated, av(ev, 'lucie').sold], [4, 3]);
+  assert.throws(() => D.setStockSoiree(ev, ref('lucie'), { boutique: 2 }, admin), (e) => e.code === 'below_committed');   // « Boutique » saisi trop bas : refusé, message sur la ligne
+  const js = readFileSync(new URL('../public/assets/js/event/admin.js', import.meta.url), 'utf8');
+  assert.ok(js.includes('st-ligne-msg'), 'message affiché sur la ligne modifiée');
+  D.closeEvent(ev, admin, { force: true });
+});

@@ -29,6 +29,7 @@ async function load(withJournal = false) {
   } catch (e) { if (handle401(e)) return; message = e instanceof ApiError && e.code === 'network' ? 'Réseau indisponible.' : e.message; }
   render();
 }
+let ligneSku = null;   // 15/12/2026 : ligne du tableau Stock qui vient d'être modifiée (message affiché sur la ligne)
 async function act(path, body = {}, ok = '', { reload = true } = {}) {
   message = ''; succes = '';
   try { const r = await api(path, { method: 'POST', body, staff: true }); succes = ok; if (reload) await load(tab === 'journal'); else render(); return r; }
@@ -95,7 +96,7 @@ function stockRows(edit) {
     <td class="num">${prixInput(s)}</td>
     <td class="num">${edit ? `<input type="number" min="${s.sold + s.reserved}" value="${s.allocated}" data-boutique="${esc(s.sku)}" aria-label="Boutique ${esc(s.name)}">` : s.allocated}</td>
     <td class="num">${edit ? `<input type="number" min="0" value="${s.sold}" data-vendues="${esc(s.sku)}" aria-label="Vendues ${esc(s.name)}">` : s.sold}</td>
-    <td class="num"><b>${s.available}</b>${s.reserved ? `<br><small style="color:var(--gris)">${s.reserved} retenue(s)</small>` : ''}</td></tr>`).join('');
+    <td class="num"><b>${s.available}</b>${s.reserved ? `<br><small style="color:var(--gris)">${s.reserved} retenue(s)</small>` : ''}${s.sku === ligneSku && (message || succes) ? `<br><small class="st-ligne-msg ${message ? 'err' : 'ok'}" role="${message ? 'alert' : 'status'}">${message ? esc(message) : '✓ enregistré'}</small>` : ''}</td></tr>`).join('');
 }
 const STOCK_HEAD = '<tr><th>SKU</th><th>Création</th><th class="num">Prix de vente</th><th class="num">Boutique</th><th class="num">Vendues</th><th class="num">Disponibles</th></tr>';
 const STOCK_AIDE = (edit) => `<p class="aide" style="margin:.2rem 0 .8rem;color:var(--gris)"><b>Boutique</b> = pièces mises en vente pour la soirée (vendues comprises) · <b>Disponibles</b> = Boutique − Vendues − pièces retenues par une commande en cours. ${edit ? 'Les chiffres se corrigent directement dans le tableau. Corriger « Vendues » (jusqu’à 0) ne crée ni n’annule <b>aucun paiement</b> : c’est votre saisie qui fait foi (pour une vente payée hors plateforme : Outils &amp; secours → vente de secours).' : 'Les corrections de stock sont possibles quand l’événement est ouvert.'} Le <b>prix de vente</b> est celui de la boutique en ligne et de la vente privée : le modifier ici le change partout (les commandes déjà validées gardent leur prix).</p>`;
@@ -316,8 +317,9 @@ root.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.dataset.alloc) alloc[t.dataset.alloc] = Math.max(0, Math.floor(Number(t.value) || 0));
   else if (t.dataset.setalloc) await act('admin/allocate', { sku: t.dataset.setalloc, qty: Number(t.value) }, `Allocation de ${t.dataset.setalloc} mise à jour.`);
-  else if (t.dataset.boutique) await act('admin/stock-soiree', { sku: t.dataset.boutique, boutique: Number(t.value) }, `${t.dataset.boutique} : « Boutique » corrigé.`);
-  else if (t.dataset.vendues) await act('admin/stock-soiree', { sku: t.dataset.vendues, vendues: Number(t.value) }, `${t.dataset.vendues} : « Vendues » corrigé (aucun paiement créé).`);
+  else if (t.dataset.boutique || t.dataset.vendues || t.dataset.prix) ligneSku = t.dataset.boutique || t.dataset.vendues || t.dataset.prix;
+  if (t.dataset.boutique) await act('admin/stock-soiree', { sku: t.dataset.boutique, boutique: Number(t.value) }, `${t.dataset.boutique} : « Boutique » corrigé.`);
+  else if (t.dataset.vendues) await act('admin/stock-soiree', { sku: t.dataset.vendues, vendues: Number(t.value) }, `${t.dataset.vendues} : « Vendues » enregistré (aucun paiement créé).`);
   else if (t.dataset.prix) await act('admin/prix', { sku: t.dataset.prix, prix: t.value }, `${t.dataset.prix} : prix de vente mis à jour (boutique en ligne et vente privée).`);
   else if (t.id === 'qr-url') { qrUrl = t.value.trim(); render(); }
 });

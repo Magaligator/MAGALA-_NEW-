@@ -211,8 +211,9 @@ export function setStockSoiree(id, sku, { boutique = null, vendues = null } = {}
     const p = productBySku(d, sku); if (!p) throw new EventError('unknown_sku', 'SKU inconnu', { status: 404 });
     const a = availabilityMap(d, id).get(sku) || { allocated: 0, sold: 0, reserved: 0 };
     const payees = d.prepare("SELECT COALESCE(SUM(ri.qty), 0) AS n FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = ? AND ri.sku = ? AND r.pay_state = 'paid'").get(id, sku).n;
-    const B = boutique == null || boutique === '' ? a.allocated : Math.floor(Number(boutique));
     const V = vendues == null || vendues === '' ? a.sold : Math.floor(Number(vendues));
+    // 15/12/2026 : seule « Vendues » est saisie → « Boutique » est relevé automatiquement s'il ne suffit plus (vendues + retenues)
+    const B = boutique == null || boutique === '' ? Math.max(a.allocated, V + a.reserved) : Math.floor(Number(boutique));
     if (!(B >= 0) || !(V >= 0)) throw new EventError('invalid', 'Quantité invalide', { status: 422 });
     // 15/12/2026 : « Vendues » peut descendre jusqu'à 0, même sous les ventes payées à la caisse : la saisie de l'administratrice fait foi (correction manuelle, journalisée)
     if (B < V + a.reserved) throw new EventError('below_committed', `« Boutique » ne peut pas être inférieur à ${V + a.reserved} (vendues${a.reserved ? ` + ${a.reserved} retenue(s) par une commande en cours` : ''})`, { details: { min: V + a.reserved } });
