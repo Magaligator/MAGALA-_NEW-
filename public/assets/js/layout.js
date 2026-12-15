@@ -67,7 +67,6 @@ function header(active) {
   <button class="icon-btn burger" id="btn-menu" aria-label="Ouvrir le menu">${icon('menu')}</button>
   <a class="logo" href="${urlPage('index')}" aria-label="MAGALAÏ — accueil">${logoSvg()}</a>
   <div class="actions">
-    <a class="vp-pill" href="${venteUrl()}">Vente privée</a>
     <button class="icon-btn" id="btn-search" aria-label="Rechercher">${icon('search')}</button>
     <a class="icon-btn" href="${urlBoutique({ favoris: 1 })}" aria-label="Mes favoris">${icon('heart')}<span class="badge-n" id="n-favs" hidden>0</span></a>
     <button class="icon-btn" id="btn-cart" aria-label="Ouvrir le panier">${icon('bag')}<span class="badge-n" id="n-cart" hidden>0</span></button>
@@ -104,7 +103,7 @@ function tiroir() {
   <aside class="tiroir" id="tiroir" aria-label="Panier" aria-hidden="true"><div class="tiroir-tete velours"><h2>Mon panier</h2><button class="icon-btn" data-close aria-label="Fermer le panier">${icon('close')}</button></div>
     <div class="tiroir-corps" id="tiroir-corps"></div><div class="tiroir-pied" id="tiroir-pied"></div></aside>
   <div class="menu-mobile" id="menu-mobile" aria-hidden="true"><div style="display:flex;justify-content:space-between;align-items:center"><a class="logo" href="${urlPage('index')}" style="width:150px">${logoSvg()}</a><button class="icon-btn" data-close-menu aria-label="Fermer le menu">${icon('close')}</button></div>
-    <nav><a href="${urlPage('boutique')}">Boutique</a>${S.collections().map((c) => `<a class="mm-sub" href="${urlCollection(c.id)}">${esc(c.nom)}<small>${esc(c.accroche)}</small></a>`).join('')}<a class="mm-sub" href="${urlBoutique({ tri: 'nouveautes' })}">Nouveautés</a><a href="${urlPage('occasions')}">Occasions spéciales</a><a href="${urlPage('livraison')}">Livraison</a><a href="${urlPage('histoire')}">Histoire</a><a class="mm-vp" href="${venteUrl()}">Vente privée</a><a href="${urlPage('contact')}">Contact</a></nav></div>
+    <nav><a href="${urlPage('boutique')}">Boutique</a>${S.collections().map((c) => `<a class="mm-sub" href="${urlCollection(c.id)}">${esc(c.nom)}<small>${esc(c.accroche)}</small></a>`).join('')}<a class="mm-sub" href="${urlBoutique({ tri: 'nouveautes' })}">Nouveautés</a><a href="${urlPage('occasions')}">Occasions spéciales</a><a href="${urlPage('livraison')}">Livraison</a><a href="${urlPage('histoire')}">Histoire</a><a href="${urlPage('contact')}">Contact</a></nav></div>
   <div class="recherche" id="recherche" aria-hidden="true" role="dialog" aria-label="Recherche"><div class="recherche-in">
     <div class="recherche-haut"><span class="kicker">Rechercher</span><button class="icon-btn" data-close-search aria-label="Fermer la recherche">${icon('close')}</button></div>
     <form class="champ-recherche" id="form-recherche" role="search">${icon('search')}<input id="champ-q" type="search" placeholder="Un prénom, « zircon vert », « soirée »…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher une boucle d’oreilles"></form>
