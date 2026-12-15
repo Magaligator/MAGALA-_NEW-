@@ -67,3 +67,23 @@ test('écrans : colonnes demandées, champs modifiables, prix modifiable dans /a
   const adm = readFileSync(new URL('../public/assets/js/admin.js', import.meta.url), 'utf8');
   assert.ok(adm.includes("api('prix', { slug, prix: px.value })"));
 });
+
+test('/admin → Pièces : tri (ordre du site, prénom A→Z / Z→A, référence, collection), choix gardé', () => {
+  const adm = readFileSync(new URL('../public/assets/js/admin.js', import.meta.url), 'utf8');
+  assert.match(adm, /const TRIS = \{ site: 'Ordre du site', az: 'Prénom A → Z', za: 'Prénom Z → A'/);
+  assert.ok(adm.includes("<tbody>${piecesTriees().map((p) =>"), 'la liste utilise le tri choisi');
+  assert.ok(adm.includes("localStorage.setItem('mg-admin-tri', triPieces)"));
+});
+
+test('15/12 : prix modifié → date du dernier changement (✓ vert) ; rien si le prix est inchangé ; jamais dans l’API publique', async () => {
+  assert.equal(db.getProduct('lucie').prixModifieLe, null);
+  D.setPrix(ref('lucie'), db.getProduct('lucie').prix, admin);
+  assert.equal(db.getProduct('lucie').prixModifieLe, null, 'même prix : pas de date');
+  D.setPrix(ref('lucie'), 61, admin);
+  const date = db.getProduct('lucie').prixModifieLe; assert.ok(date && Date.now() - Date.parse(date) < 60000);
+  assert.equal(D.overview().stock.find((s) => s.sku === ref('lucie'))?.priceChangedAt ?? date, date);
+  const { publicProduct } = await import('../server/catalogue.mjs');
+  assert.ok(!('prixModifieLe' in publicProduct(db.getProduct('lucie'))));
+  assert.ok(readFileSync(new URL('../public/assets/js/admin.js', import.meta.url), 'utf8').includes('✓ modifié le'));
+  assert.ok(readFileSync(new URL('../public/assets/js/event/admin.js', import.meta.url), 'utf8').includes('✓ modifié le'));
+});

@@ -198,7 +198,8 @@ async function handleAdmin(req, res, url, route) {
     if (!prev && db.getProduct(slug)) return json(res, 409, { erreur: 'Un produit porte déjà ce prénom.' });
     const saved = db.upsertProduct({ ...b, slug }, { keepStock: false });
     if (prev && prev.stock !== saved.stock) afterStockChange(slug, prev.stock, saved.stock);
-    return json(res, 200, { produit: { ...saved, nomSvg: nomSvg(saved.nom) } });
+    if (prev && Number(prev.prix) !== Number(saved.prix)) db.marquerPrixModifie(slug);
+    return json(res, 200, { produit: { ...db.getProduct(slug), nomSvg: nomSvg(saved.nom) } });
   }
   if (route === 'POST /api/admin/prix') {   // 16/12/2026 : prix modifiable dans la liste (même prix pour la vente privée)
     const b = await readJson(req);
@@ -206,7 +207,7 @@ async function handleAdmin(req, res, url, route) {
     if (!prev) return json(res, 404, { erreur: 'Produit introuvable' });
     const v = Math.round(Number(String(b.prix).replace(',', '.')) * 100) / 100;
     if (!(v > 0 && v <= 100000)) return json(res, 422, { erreur: 'Prix invalide' });
-    db.getDb().prepare('UPDATE produits SET prix = ?, updated_at = ? WHERE slug = ?').run(v, new Date().toISOString(), prev.slug);
+    if (Number(prev.prix) !== v) { db.getDb().prepare('UPDATE produits SET prix = ?, updated_at = ? WHERE slug = ?').run(v, new Date().toISOString(), prev.slug); db.marquerPrixModifie(prev.slug); }
     return json(res, 200, { produit: db.getProduct(prev.slug) });
   }
   if (route === 'POST /api/admin/stock') {

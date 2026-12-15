@@ -301,3 +301,4 @@ body.st { overflow-y: auto; background: #F3EFE8; color: var(--encre); font-size:
 .vt-ligne > b { flex: 1 1 auto; min-width: 0; }
 .vt-ligne .teintes { flex: 0 0 auto; flex-wrap: nowrap; margin: 0; gap: .4rem; }
 .st-table .st-prix { white-space: nowrap; } .st-table .st-prix input[type=number] { width: 96px; }   /* 16/12/2026 : prix de vente modifiable */
+.st-table .st-prix-ok { display: inline-block; margin-top: .25rem; color: #1f7a3a; font-size: .78rem; font-weight: 600; white-space: nowrap; }   /* 15/12/2026 : prix modifié */

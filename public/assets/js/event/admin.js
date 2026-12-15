@@ -89,7 +89,7 @@ function revenueTable(rev) {
 
 const prixVente = (c) => (c == null ? '—' : chf(c));   // colonne « Prix de vente » (prix de la boutique, celui facturé en soirée)
 /** 16/12/2026 : colonnes SKU · Création · Prix de vente (modifiable) · Boutique (modifiable) · Vendues (modifiable) · Disponibles */
-const prixInput = (s) => (s.priceCents == null ? '—' : `<span class="st-prix">CHF <input type="number" min="0.05" step="0.05" value="${(s.priceCents / 100).toFixed(2)}" data-prix="${esc(s.sku)}" aria-label="Prix de vente de ${esc(s.name)}"></span>`);
+const prixInput = (s) => (s.priceCents == null ? '—' : `<span class="st-prix">CHF <input type="number" min="0.05" step="0.05" value="${(s.priceCents / 100).toFixed(2)}" data-prix="${esc(s.sku)}" aria-label="Prix de vente de ${esc(s.name)}"></span>${s.priceChangedAt ? `<br><span class="st-prix-ok" title="Prix modifié le ${new Date(s.priceChangedAt).toLocaleString('fr-CH', { dateStyle: 'short', timeStyle: 'short' })}">✓ modifié le ${new Date(s.priceChangedAt).toLocaleString('fr-CH', { dateStyle: 'short', timeStyle: 'short' })}</span>` : ''}`);
 function stockRows(edit) {
   return O.stock.map((s) => `<tr class="${s.available === 0 ? 'zero' : s.available === 1 ? 'bas' : ''}"><td class="st-mini">${esc(s.sku)}</td><td>${esc(s.name)}</td>
     <td class="num">${prixInput(s)}</td>

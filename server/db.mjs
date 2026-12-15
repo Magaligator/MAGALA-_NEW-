@@ -60,7 +60,7 @@ export function openDb(file = config.dbFile) {
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');   // un outil en ligne de commande lancé pendant que le serveur écrit attend (au lieu d'échouer)
   db.exec(SCHEMA);
   const cols = db.prepare('PRAGMA table_info(produits)').all().map((c) => c.name);
-  for (const [c, def] of [['nom_source', 'TEXT'], ['provisoire', 'INTEGER NOT NULL DEFAULT 0'], ['ref_listing', 'TEXT'], ['finition', 'TEXT'], ['details', 'TEXT'], ['a_valider', 'TEXT']]) if (!cols.includes(c)) db.exec(`ALTER TABLE produits ADD COLUMN ${c} ${def}`);
+  for (const [c, def] of [['nom_source', 'TEXT'], ['provisoire', 'INTEGER NOT NULL DEFAULT 0'], ['ref_listing', 'TEXT'], ['finition', 'TEXT'], ['details', 'TEXT'], ['a_valider', 'TEXT'], ['prix_modifie_le', 'TEXT']]) if (!cols.includes(c)) db.exec(`ALTER TABLE produits ADD COLUMN ${c} ${def}`);
   const colsC = db.prepare('PRAGMA table_info(commandes)').all().map((c) => c.name);
   for (const [c, def] of [['ecrins', 'INTEGER NOT NULL DEFAULT 0'], ['ecrin_prix', 'REAL NOT NULL DEFAULT 0']]) if (!colsC.includes(c)) db.exec(`ALTER TABLE commandes ADD COLUMN ${c} ${def}`);
   applyMigrations(db);   // migrations versionnées (module événement, etc.)
@@ -80,7 +80,7 @@ export function rowToProduct(r) {
     description: r.description, personnalite: r.personnalite,
     dimensions: r.dimensions, poids: r.poids, fermoir: r.fermoir, images: P(r.images, []), updatedAt: r.updated_at,
     nomSource: r.nom_source, provisoire: !!r.provisoire,
-    finition: r.finition, details: r.details, refListing: r.ref_listing, aValider: P(r.a_valider, []),
+    finition: r.finition, details: r.details, refListing: r.ref_listing, aValider: P(r.a_valider, []), prixModifieLe: r.prix_modifie_le || null,
   };
 }
 
@@ -135,6 +135,8 @@ export function upsertProduct(p, { keepStock = false } = {}) {
   return getProduct(slug);
 }
 
+/** Prix modifié (15/12/2026) : date du dernier changement, affichée « ✓ » en vert dans l'administration */
+export function marquerPrixModifie(slug) { getDb().prepare('UPDATE produits SET prix_modifie_le = ? WHERE slug = ?').run(now(), slug); }
 export function deleteProduct(slug) { getDb().prepare('DELETE FROM produits WHERE slug = ?').run(slug); }
 
 /** Ajuste le stock (delta peut être négatif) ; journalise. Renvoie { avant, apres }. */

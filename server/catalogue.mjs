@@ -16,7 +16,7 @@ export function nomSvg(nom) {
 
 /** Ajoute le dessin du prénom ; retire tout champ interne éventuel (prix d'achat…) */
 export function publicProduct(p) {
-  const { cout, notes_internes, nomSource, provisoire, aValider, refListing, ...rest } = p;
+  const { cout, notes_internes, nomSource, provisoire, aValider, refListing, prixModifieLe, ...rest } = p;   // prixModifieLe : admin seulement
   return { ...rest, nomSvg: nomSvg(p.nom) };
 }
 

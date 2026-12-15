@@ -245,7 +245,9 @@ export function setPrix(sku, prix, actor) {
     const p = productBySku(d, sku); if (!p) throw new EventError('unknown_sku', 'SKU inconnu', { status: 404 });
     const v = Math.round(Number(String(prix).replace(',', '.')) * 100) / 100;
     if (!(v > 0 && v <= 100000)) throw new EventError('invalid_price', 'Prix invalide', { status: 422 });
-    d.prepare('UPDATE produits SET prix = ?, updated_at = ? WHERE ref = ?').run(v, new Date().toISOString(), sku);
+    if (Number(p.prix) === v) return v;   // inchangé : pas de nouvelle date
+    const iso = new Date().toISOString();
+    d.prepare('UPDATE produits SET prix = ?, updated_at = ?, prix_modifie_le = ? WHERE ref = ?').run(v, iso, iso, sku);
     const ev = currentEvent(d);
     audit(d, asStaff(actor), 'price.update', 'sku', null, { sku, from: p.prix, to: v }, ev?.id ?? null); signal('stock', ev?.id ?? null);
     return v;
@@ -853,8 +855,8 @@ export function overview() {
     const t = nowMs(); expireInTx(d, t);
     const ev = currentEvent(d); if (!ev) return { event: publicEvent(null), events: [] };
     const av = availabilityMap(d, ev.id);
-    const names = new Map(d.prepare('SELECT ref, nom, stock, prix FROM produits').all().map((p) => [p.ref, p]));
-    const stock = [...av.entries()].map(([sku, a]) => ({ sku, name: names.get(sku)?.nom || sku, webStock: names.get(sku)?.stock ?? 0, priceCents: names.has(sku) ? cents(names.get(sku).prix) : null, ...a })).sort((x, y) => x.sku.localeCompare(y.sku));
+    const names = new Map(d.prepare('SELECT ref, nom, stock, prix, prix_modifie_le FROM produits').all().map((p) => [p.ref, p]));
+    const stock = [...av.entries()].map(([sku, a]) => ({ sku, name: names.get(sku)?.nom || sku, webStock: names.get(sku)?.stock ?? 0, priceCents: names.has(sku) ? cents(names.get(sku).prix) : null, priceChangedAt: names.get(sku)?.prix_modifie_le || null, ...a })).sort((x, y) => x.sku.localeCompare(y.sku));
     const counts = d.prepare('SELECT state, COUNT(*) AS n FROM reservations WHERE event_id = ? GROUP BY state').all(ev.id);
     const rev = d.prepare(`SELECT p.method, SUM(p.amount_cents) AS cents, COUNT(*) AS n FROM payments p JOIN reservations r ON r.id = p.reservation_id WHERE r.event_id = ? AND p.status = 'paid' GROUP BY p.method`).all(ev.id);
     const refunded = d.prepare(`SELECT COALESCE(SUM(p.amount_cents),0) AS cents, COUNT(*) AS n FROM payments p JOIN reservations r ON r.id = p.reservation_id WHERE r.event_id = ? AND p.status = 'refunded'`).get(ev.id);
@@ -879,7 +881,7 @@ export function overview() {
       stock: { references: prodAll.length, units: prodAll.reduce((s, p) => s + p.stock, 0), out: prodAll.filter((p) => p.stock <= 0).map((p) => p.nom), low: prodAll.filter((p) => p.stock > 0 && p.stock <= 2).map((p) => ({ nom: p.nom, stock: p.stock })) },
     };
     const events = d.prepare('SELECT id, name, slug, mode, stock_mode AS stockMode, status, starts_at AS startsAt, ends_at AS endsAt, venue, closed_at AS closedAt FROM events ORDER BY id').all();
-    const products = d.prepare('SELECT ref AS sku, nom AS name, collection, stock AS webStock, provisoire, prix FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all().map(({ prix, ...p }) => ({ ...p, priceCents: cents(prix) }));   // planification de l’allocation avant l’ouverture
+    const products = d.prepare('SELECT ref AS sku, nom AS name, collection, stock AS webStock, provisoire, prix, prix_modifie_le FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all().map(({ prix, prix_modifie_le: m, ...p }) => ({ ...p, priceCents: cents(prix), priceChangedAt: m || null }));   // planification de l’allocation avant l’ouverture
     return { events, products, event: publicEvent(ev, t), settings: { ...settingsOf(ev), slug: ev.slug, holdMinutes: ev.hold_minutes, reminderMinutes: ev.reminder_minutes, extensionMinutes: ev.extension_minutes, maxExtensions: ev.max_extensions, helpOption: !!ev.help_option, cashinAlertMinutes: ev.cashin_alert_minutes, pickupZones: JSON.parse(ev.pickup_zones), status: ev.status, mode: ev.mode, stockMode: ev.stock_mode },
       shop, stock, counts: Object.fromEntries(counts.map((c) => [c.state, c.n])), revenue: { byMethod: rev, totalCents: rev.reduce((s, x) => s + x.cents, 0), refunded }, alerts,
       reservations: all.map((r) => staffView(r, items.get(r.id), ev, t)) };
