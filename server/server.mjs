@@ -14,7 +14,7 @@ import { publicProduct, nomSvg, OCCASIONS } from './catalogue.mjs';
 import * as seo from './seo.mjs';
 import { handleEventApi } from './event/api.mjs';
 import { ensureDefaultEvent, expireDue, eventBySlug } from './event/domain.mjs';
-import { purgeExpiredSessions } from './event/auth.mjs';
+import { purgeExpiredSessions, accesSecours } from './event/auth.mjs';
 import { guestOf } from './event/guest.mjs';
 import { getDb } from './db.mjs';
 
@@ -191,6 +191,7 @@ export async function start({ port = config.port, host = config.host, quiet = fa
   openDb();
   const seeded = seedIfEmpty(); seedGalerieIfEmpty(); startNotifier();   // messages automatiques de la vente privée (« paquet prêt » à 10 min)
   ensureDefaultEvent();
+  try { accesSecours(); } catch (e) { console.error('[accès de secours]', e.message); }   // 15/12/2026 : mot de passe admin perdu
   const server = createServer();
   // expiration des réservations calculée par le serveur (même navigateur fermé) + contrôle transactionnel à chaque opération
   const everyMs = Math.max(5, Number(process.env.EVENT_EXPIRY_INTERVAL_SECONDS) || 15) * 1000;

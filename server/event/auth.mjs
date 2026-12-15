@@ -57,6 +57,20 @@ export function updateStaff(id, { displayName, roles, active, password }, actor)
   audit(d, { type: 'staff', id: actor?.id, name: actor?.display_name }, 'staff.update', 'staff', id, { roles: rl, active: !!nextActive, passwordChanged: !!password });
   return true;
 }
+/** Accès de secours (15/12/2026) : ACCES_SECOURS=identifiant:motdepasse dans le .env du serveur.
+ *  Au démarrage, ce compte est créé avec tous les rôles, ou bien réactivé, débloqué et son mot de passe remplacé.
+ *  Sans effet si le mot de passe est déjà le bon (un redémarrage ne déconnecte personne). À retirer du .env une fois connectée. */
+export function accesSecours(val = process.env.ACCES_SECOURS) {
+  const m = /^\s*([A-Za-z0-9._-]{3,30})\s*:\s*(\S.*?)\s*$/.exec(String(val || '').replace(/^["']|["']$/g, ''));
+  if (!m) { if (val) console.error('[accès de secours] format attendu : ACCES_SECOURS=identifiant:motdepasse'); return null; }
+  const username = m[1].toLowerCase(), password = m[2], actor = { id: null, display_name: 'accès de secours (.env)' };
+  const u = getDb().prepare('SELECT * FROM staff_users WHERE username = ?').get(username);
+  if (u && u.active && verifyPassword(password, u.password_hash) && ROLES.every((r) => parseRoles(u.roles).includes(r))) return username;
+  if (u) updateStaff(u.id, { roles: ROLES, active: true, password }, actor);
+  else createStaff({ username, displayName: username, roles: ROLES, password }, actor);
+  console.log(`[accès de secours] compte « ${username} » prêt (tous les rôles). Retirez ACCES_SECOURS du .env une fois connectée.`);
+  return username;
+}
 export const listStaff = () => getDb().prepare('SELECT * FROM staff_users ORDER BY id').all().map(publicUser);
 
 /** Connexion : retourne { cookie, user } ou lève une erreur générique (pas d'indice sur l'existence du compte) */
