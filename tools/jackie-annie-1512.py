@@ -32,7 +32,7 @@ P['agnie']['nom'] = 'Annie'
 if 'jackie' not in P:
     assert all(p['ref'] != 'MG-060' for p in cat['produits']), 'MG-060 déjà pris'
     cat['produits'].append({
-        'ref': 'MG-060', 'slug': 'jackie', 'nom': 'Jackie', 'nomSource': 'Jackie', 'collection': 'eclatantes', 'type': None,
+        'ref': 'MG-060', 'slug': 'jackie', 'nom': 'Jackie', 'nomSource': 'Jackie', 'collection': 'essentielles', 'type': None,
         'prix': 100, 'stock': 1, 'nouveau': True, 'vedette': False, 'actif': True, 'ordre': len(cat['produits']) + 1, 'provisoire': True,
         'matiere': None, 'pierre': None, 'finition': 'dorée', 'couleurs': ['rose'], 'occasions': [],
         'description': "Des créoles bombées à la finition dorée, dont le volume généreux capte la lumière à chaque mouvement. De délicates touches roses s'enroulent autour de la courbe, comme des pétales posés sur le bijou. Un modèle franc et joyeux, qui donne du relief à une tenue simple ou réveille un look neutre.",

@@ -31,7 +31,7 @@ test('10/12 au soir : Fifi → Christiane (Fifi et Ornella retirées) ; Reyhan e
   assert.ok(!existsSync(path.join(ROOT, 'public/assets/img/ivoire/fifi')) && !existsSync(path.join(ROOT, 'public/assets/img/produits/ornella')));
   const r = get('reyhan'); assert.equal(r.actif, true); assert.equal(r.stock, 1); assert.ok(!r.aValider.includes('photo'));
   assert.deepEqual(r.images.map((i) => i.id), ['ensemble', 'vue-1', 'porte-1']); assert.ok(!existsSync(path.join(ROOT, 'public/assets/img/produits/reyhan')));
-  const k = get('kathy'); assert.equal(k.collection, 'essentielles'); assert.deepEqual(k.images.map((i) => i.id), ['ensemble', 'porte-1']);
+  const k = get('kathy'); assert.equal(k.collection, 'audacieuses'); assert.deepEqual(k.images.map((i) => i.id), ['ensemble', 'porte-1']);
   assert.match(readFileSync(path.join(ROOT, 'server/server.mjs'), 'utf8'), /fifi: 'christiane'/);
 });
 
