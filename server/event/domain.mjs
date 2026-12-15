@@ -486,9 +486,9 @@ export function createReservation(input) {
 // ------------------------------------------------------------------ vues
 function itemsOf(d, ids) {
   const m = new Map(); if (!ids.length) return m;
-  for (const i of d.prepare(`SELECT reservation_id, sku, name, collection, unit_cents, qty, image, couleur FROM reservation_items WHERE reservation_id IN (${ids.map(() => '?').join(',')}) ORDER BY id`).all(...ids)) {
+  for (const i of d.prepare(`SELECT id, reservation_id, sku, name, collection, unit_cents, qty, image, couleur FROM reservation_items WHERE reservation_id IN (${ids.map(() => '?').join(',')}) ORDER BY id`).all(...ids)) {
     if (!m.has(i.reservation_id)) m.set(i.reservation_id, []);
-    m.get(i.reservation_id).push({ sku: i.sku, name: i.name, collection: i.collection, unitCents: i.unit_cents, qty: i.qty, image: i.image, couleur: i.couleur || null });
+    m.get(i.reservation_id).push({ id: i.id, sku: i.sku, name: i.name, collection: i.collection, unitCents: i.unit_cents, qty: i.qty, image: i.image, couleur: i.couleur || null });
   }
   return m;
 }
@@ -810,6 +810,62 @@ export function refund(id, reason, actor) {
     d.prepare("UPDATE reservations SET pay_state = 'refunded', prep_state = ?, restock_pending = 1, version = version + 1 WHERE id = ?").run(prep, id);
     audit(d, asStaff(actor), 'payment.refund', 'reservation', id, { ref: r.ref, reason }, r.event_id); signal(prep === 'return_required' && prep !== r.prep_state ? 'return_required' : 'reservation', id);
     return true;
+  });
+}
+/** Remplacement d'une pièce dans une commande (15/12/2026) : la cliente repart avec une autre pièce, éventuellement à un autre prix (ex. Aliah → Hermesa à CHF 69).
+ *  Commande payée : le stock suit (l'ancienne pièce est rendue, la nouvelle retirée), le total et le paiement enregistré sont recalculés (la facture est régénérée par l'API).
+ *  Commande en cours (non payée) : seuls les articles et le total changent (la pièce est retenue par la réservation).
+ *  Le prix de la boutique n'est jamais modifié : le prix saisi ne vaut que pour cette ligne. */
+export function replaceItem(id, { itemId, sku, prix = null, qty = null, reason = '' } = {}, actor) {
+  return tx((d) => {
+    const t = nowMs(); const r = d.prepare('SELECT * FROM reservations WHERE id = ?').get(id); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
+    if (r.pay_state === 'in_progress') throw new EventError('cashin_in_progress', 'Un encaissement est en cours : confirmez-le ou annulez-le à la caisse d’abord', { status: 409 });
+    const payee = r.pay_state === 'paid'; const enCours = r.state === 'active' && r.pay_state === 'unpaid';
+    if (!payee && !enCours) throw new EventError('not_editable', 'Cette commande ne peut plus être modifiée (annulée, expirée ou remboursée)', { status: 409 });
+    if (r.restock_pending) throw new EventError('not_editable', 'Un remboursement attend son contrôle physique', { status: 409 });
+    const ev = mustEvent(d, r.event_id);
+    const item = d.prepare('SELECT * FROM reservation_items WHERE id = ? AND reservation_id = ?').get(Number(itemId), id); if (!item) throw new EventError('unknown_item', 'Ligne de commande introuvable', { status: 404 });
+    const p = productBySku(d, String(sku)); if (!p || !p.actif) throw new EventError('unknown_sku', 'Pièce inconnue', { status: 404 });
+    const n = qty == null || qty === '' ? item.qty : Math.floor(Number(qty));
+    if (!(n >= 1 && n <= item.qty)) throw new EventError('invalid', `Quantité : de 1 à ${item.qty}`, { status: 422 });
+    const unit = prix == null || prix === '' ? cents(p.prix) : Math.round(Number(String(prix).replace(',', '.')) * 100);
+    if (!(unit > 0 && unit <= 10000000)) throw new EventError('invalid_price', 'Prix invalide', { status: 422 });
+    const memePiece = p.ref === item.sku;
+    if (memePiece && unit === item.unit_cents) throw new EventError('no_change', 'Rien à changer : choisissez une autre pièce ou un autre prix', { status: 422 });
+    if (memePiece && n !== item.qty) throw new EventError('invalid', 'Pour une même pièce, modifiez toute la ligne', { status: 422 });
+    const iso = new Date(t).toISOString(); const old = d.prepare('SELECT ref, slug, nom, stock FROM produits WHERE ref = ?').get(item.sku);
+    if (!memePiece) {
+      if (payee) {
+        if (ev.stock_mode === 'shared') {          // stock lié : une seule source de vérité, la boutique
+          if (p.stock < n) throw new EventError('stock_short', `Stock insuffisant pour ${p.nom} : ${p.stock} en stock`, { status: 409, details: { stock: p.stock } });
+          d.prepare('UPDATE produits SET stock = stock - ?, updated_at = ? WHERE ref = ?').run(n, iso, p.ref);
+          d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) SELECT slug, ?, stock, ?, ?, ? FROM produits WHERE ref = ?').run(-n, 'remplacement dans une commande', `${ev.slug}:${r.ref}`, iso, p.ref);
+          if (old) {
+            d.prepare('UPDATE produits SET stock = stock + ?, updated_at = ? WHERE ref = ?').run(n, iso, old.ref);
+            d.prepare('INSERT INTO mouvements_stock (slug, delta, stock_apres, raison, ref, created_at) SELECT slug, ?, stock, ?, ?, ? FROM produits WHERE ref = ?').run(n, 'remplacement dans une commande', `${ev.slug}:${r.ref}`, iso, old.ref);
+          }
+        } else {                                   // lot séparé : l'événement doit être ouvert (sinon le stock non vendu est déjà reparti à la boutique)
+          if (ev.status !== 'open') throw new EventError('bad_state', 'Événement clôturé en lot séparé : corrigez le stock à la main dans l’administration de la boutique', { status: 409 });
+          const u = d.prepare('UPDATE event_inventory SET sold = sold + ? WHERE event_id = ? AND sku = ? AND allocated - sold >= ?').run(n, r.event_id, p.ref, n);
+          if (!u.changes) throw new EventError('stock_short', `Stock insuffisant pour ${p.nom} dans le lot de l’événement`, { status: 409 });
+          d.prepare('UPDATE event_inventory SET sold = MAX(0, sold - ?) WHERE event_id = ? AND sku = ?').run(n, r.event_id, item.sku);
+        }
+      } else {
+        const a = availabilityMap(d, r.event_id).get(p.ref); if (!a || a.available < n) throw new EventError('stock_short', `${p.nom} n’est plus disponible en ${n} exemplaire(s)`, { status: 409 });
+      }
+    }
+    const nouveau = { sku: p.ref, name: p.nomComplet, collection: p.collection, unit_cents: unit, image: p.provisoire && !showProvisionalImages(ev) ? null : imgOf(p) };
+    if (n === item.qty) d.prepare('UPDATE reservation_items SET sku = ?, name = ?, collection = ?, unit_cents = ?, image = ?, couleur = NULL WHERE id = ?').run(nouveau.sku, nouveau.name, nouveau.collection, nouveau.unit_cents, nouveau.image, item.id);
+    else {                                          // une partie seulement de la ligne est remplacée
+      d.prepare('UPDATE reservation_items SET qty = qty - ? WHERE id = ?').run(n, item.id);
+      d.prepare('INSERT INTO reservation_items (reservation_id, sku, name, collection, unit_cents, qty, image) VALUES (?,?,?,?,?,?,?)').run(id, nouveau.sku, nouveau.name, nouveau.collection, nouveau.unit_cents, n, nouveau.image);
+    }
+    const totalFrom = r.total_cents; const totalTo = d.prepare('SELECT COALESCE(SUM(unit_cents * qty), 0) AS s FROM reservation_items WHERE reservation_id = ?').get(id).s;
+    d.prepare('UPDATE reservations SET total_cents = ?, version = version + 1 WHERE id = ?').run(totalTo, id);
+    if (payee) d.prepare("UPDATE payments SET amount_cents = ? WHERE reservation_id = ? AND status = 'paid'").run(totalTo, id);
+    audit(d, asStaff(actor), 'order.replace_item', 'reservation', id, { ref: r.ref, from: { sku: item.sku, name: item.name, unitCents: item.unit_cents }, to: { sku: p.ref, name: p.nomComplet, unitCents: unit }, qty: n, totalFrom, totalTo, paid: payee, motif: String(reason || '').slice(0, 120) }, r.event_id);
+    signal('stock', r.event_id);
+    return { reservation: staffView(d.prepare('SELECT * FROM reservations WHERE id = ?').get(id), itemsOf(d, [id]).get(id), ev, t), totalFrom, totalTo };
   });
 }
 export function restockAfterRefund(id, actor) {

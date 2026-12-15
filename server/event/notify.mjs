@@ -276,6 +276,13 @@ export function issueInvoice(id) {
   });
   return d.prepare('SELECT * FROM invoices WHERE reservation_id = ?').get(r.id);
 }
+/** Régénère le PDF d'une facture déjà émise après une correction de commande (même numéro, même lien sécurisé) ; false s'il n'y en a pas encore */
+export function refreshInvoice(id) {
+  const d = getDb(); const r = rowOf(Number(id)); if (!r) return false; const ex = d.prepare('SELECT 1 FROM invoices WHERE reservation_id = ?').get(r.id); if (!ex) return false;
+  const inv = buildInvoice({ r, items: itemsOf(r.id), pay: payRow(r.id), ev: evOf(r) });
+  D.tx((dd) => { dd.prepare('UPDATE invoices SET pdf = ? WHERE reservation_id = ?').run(inv.pdf(), r.id); D.audit(dd, { type: 'system', name: 'système' }, 'invoice.refresh', 'reservation', r.id, { ref: r.ref, number: inv.number, totalCents: inv.totalCents }, r.event_id); });
+  return true;
+}
 /** PDF par lien sécurisé (cliente) : jeton imprévisible, jamais listé ; seul son condensé est en base */
 export function invoiceByToken(tok) {
   if (!/^[A-Za-z0-9_-]{32}$/.test(String(tok || ''))) return null;

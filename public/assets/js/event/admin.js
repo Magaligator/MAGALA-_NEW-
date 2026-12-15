@@ -239,7 +239,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dlg.hid
 
 function detail(id) {
   const r = O.reservations.find((x) => x.id === id); if (!r) return;
-  const peutAnnuler = r.state === 'active'; const peutRembourser = r.payState === 'paid'; const peutProlonger = r.state === 'active' && r.payState === 'unpaid' && r.extendedCount < r.maxExtensions;
+  const peutAnnuler = r.state === 'active'; const peutRembourser = r.payState === 'paid'; const peutRemplacer = (r.payState === 'paid' || (r.state === 'active' && r.payState === 'unpaid')) && !r.restockPending && r.items?.some((i) => i.id); const peutProlonger = r.state === 'active' && r.payState === 'unpaid' && r.extendedCount < r.maxExtensions;
   dialog(`<h3>${esc(r.firstName)} · <span class="st-mini">${esc(r.ref)}</span></h3>${chipsHtml(r)}
     <p style="margin:0">Créée à ${heure(r.createdAt)} · ${r.expiresAt ? `à récupérer avant ${heure(r.expiresAt)}` : r.state === 'active' ? 'en préparation (pas d’échéance avant « prête »)' : ''}${r.extendedCount ? ' (prolongée)' : ''}</p>
     ${r.payment ? `<div class="st-bandeau vert">${r.payState === 'refunded' ? 'Remboursée' : 'Payée'} — ${chf(r.payment.amountCents)} · ${METHODE[r.payment.method]} · ${heure(r.payment.at)} · ${esc(r.payment.operator || '')}${r.payment.reference ? ' · réf. ' + esc(r.payment.reference) : ''}</div>` : ''}
@@ -248,9 +248,29 @@ function detail(id) {
     <div class="st-ligne-btn">${peutProlonger ? `<button class="st-btn contour" data-d="extend" data-id="${r.id}">Prolonger de ${r.extensionMinutes} min</button>` : ''}
       ${peutAnnuler ? `<button class="st-btn danger" data-d="cancel" data-id="${r.id}">${r.payState === 'in_progress' ? 'Annuler (forcer)' : 'Annuler la réservation'}</button>` : ''}
       ${peutRembourser ? `<button class="st-btn danger" data-d="refund" data-id="${r.id}">Rembourser (procédure distincte)</button>` : ''}
+      ${peutRemplacer ? `<button class="st-btn contour" data-d="replace" data-id="${r.id}">Remplacer une pièce</button>` : ''}
       ${r.restockPending ? `<button class="st-btn" data-d="restock" data-id="${r.id}">Remettre en stock (après contrôle physique)</button><button class="st-btn danger" data-d="writeoff" data-id="${r.id}">Ne pas remettre en stock (écart constaté)</button>` : ''}
       <button class="st-btn contour" data-close>Fermer</button></div>
     ${peutRembourser ? '<p class="aide" style="color:var(--gris);margin:0">Le remboursement n’est pas versé par ce système : effectuez-le par le moyen d’origine. Le stock n’est <b>pas</b> remis automatiquement : contrôlez physiquement les articles, puis utilisez « Remettre en stock ».</p>' : ''}`);
+}
+/** 15/12/2026 : « Remplacer une pièce » dans une commande (vente privée) — pièce, prix de la ligne, quantité ; le stock et le total suivent */
+function remplacerDialog(id) {
+  const r = O.reservations.find((x) => x.id === id); if (!r) return;
+  const pieces = (O.stock?.length ? O.stock : O.products || []).filter((p) => p.priceCents != null);
+  const dispo = (p) => (p.available != null ? p.available : p.webStock);
+  const items = r.items.filter((i) => i.id);
+  dialog(`<h3>Remplacer une pièce · ${esc(r.firstName)} <span class="st-mini">${esc(r.ref)}</span></h3>
+    <div class="st-champ"><label for="rp-item">Pièce à remplacer</label><select id="rp-item">${items.map((i) => `<option value="${i.id}" data-qty="${i.qty}">${esc(i.name)} × ${i.qty} — ${chf(i.unitCents)}</option>`).join('')}</select></div>
+    <div class="st-champ"><label for="rp-sku">Nouvelle pièce</label><select id="rp-sku">${[...pieces].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map((p) => `<option value="${esc(p.sku)}" data-prix="${(p.priceCents / 100).toFixed(2)}">${esc(p.name)} — ${chf(p.priceCents)} · ${dispo(p)} en stock</option>`).join('')}</select></div>
+    <div class="st-champ"><label for="rp-prix">Prix de cette ligne (CHF, par pièce)</label><input id="rp-prix" inputmode="decimal" autocomplete="off"><small class="aide" style="color:var(--gris)">Ce prix ne vaut que pour cette commande : le prix de la boutique ne change pas.</small></div>
+    <div class="st-champ"><label for="rp-qty">Nombre de pièces remplacées</label><input id="rp-qty" type="number" min="1" value="1"></div>
+    <div class="st-champ"><label for="rp-motif">Motif (journalisé)</label><input id="rp-motif" maxlength="100" placeholder="Ex. la cliente a préféré les Hermesa"></div>
+    <p class="aide" style="color:var(--gris);margin:0">${r.payState === 'paid' ? 'Commande payée : l’ancienne pièce est remise dans le stock de la boutique, la nouvelle en est retirée ; le total, le paiement enregistré et la facture sont mis à jour.' : 'Commande en cours : seuls les articles et le total changent (la pièce est retenue par la réservation).'}</p>
+    <div class="st-ligne-btn"><button class="st-btn" data-d="replace-go" data-id="${id}">Remplacer</button><button class="st-btn contour" data-close>Annuler</button></div>`);
+  const synchro = () => { const o = $('#rp-sku').selectedOptions[0]; $('#rp-prix').value = (o?.dataset.prix || '').replace('.', ','); const q = Number($('#rp-item').selectedOptions[0]?.dataset.qty || 1); $('#rp-qty').max = q; $('#rp-qty').value = q; };
+  $('#rp-sku').addEventListener('change', () => { const o = $('#rp-sku').selectedOptions[0]; $('#rp-prix').value = (o?.dataset.prix || '').replace('.', ','); });
+  $('#rp-item').addEventListener('change', () => { const q = Number($('#rp-item').selectedOptions[0]?.dataset.qty || 1); $('#rp-qty').max = q; $('#rp-qty').value = q; });
+  synchro();
 }
 dlg.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-d]'); if (!b) return; const id = Number(b.dataset.id); const motif = ($('#motif')?.value || '').trim();
@@ -258,6 +278,14 @@ dlg.addEventListener('click', async (e) => {
   else if (b.dataset.d === 'cancel') { if (!motif) { $('#motif').focus(); return; } const r = O.reservations.find((x) => x.id === id); close(); await act('admin/cancel', { id, reason: motif, force: r?.payState === 'in_progress' }, 'Réservation annulée.'); }
   else if (b.dataset.d === 'refund') { if (!motif) { $('#motif').focus(); return; } close(); await act('admin/refund', { id, reason: motif }, 'Remboursement enregistré. Le stock reste à contrôler avant remise en vente.'); }
   else if (b.dataset.d === 'restock') { close(); await act('admin/restock', { id }, 'Articles remis en stock.'); }
+  else if (b.dataset.d === 'replace') remplacerDialog(id);
+  else if (b.dataset.d === 'replace-go') {
+    const itemId = Number($('#rp-item').value); const sku = $('#rp-sku').value; const prix = $('#rp-prix').value.trim(); const qty = Number($('#rp-qty').value || 1);
+    if (!prix) { $('#rp-prix').focus(); return; }
+    close(); const out = await act('admin/replace-item', { id, itemId, sku, prix, qty, reason: ($('#rp-motif')?.value || '').trim() }, '');
+    if (out) { const diff = out.totalTo - out.totalFrom; const payee = O.reservations.find((x) => x.id === id)?.payState === 'paid';
+      succes = `Pièce remplacée. Total de la commande : ${chf(out.totalFrom)} → ${chf(out.totalTo)}${diff && payee ? (diff > 0 ? ` — à encaisser en plus : ${chf(diff)}` : ` — à rendre à la cliente : ${chf(-diff)}`) : ''}${out.invoiceRefreshed ? ' · facture mise à jour (même lien)' : ''}.`; render(); }
+  }
   else if (b.dataset.d === 'writeoff') { if (!motif) { $('#motif').focus(); return; } close(); await act('admin/restock', { id, restock: false, note: motif }, 'Écart constaté : les articles ne sont pas remis en stock (journalisé).'); }
 });
 
