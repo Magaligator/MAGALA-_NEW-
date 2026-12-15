@@ -21,7 +21,8 @@ console.log('Sauvegarde :', backup);
 
 process.env.DB_FILE = FILE;
 const db = await import('../server/db.mjs');
-const avant = db.getDb().prepare('SELECT slug FROM produits').all().map((r) => r.slug);
+const anciens = new Map(db.getDb().prepare('SELECT slug, prix FROM produits').all().map((r) => [r.slug, r.prix]));   // 15/12/2026 : le prix saisi dans /admin fait foi, jamais écrasé par le catalogue
+const avant = [...anciens.keys()];
 const slugs = new Set(cat.produits.map((p) => p.slug));
 let maj = 0, neuves = 0, retirees = 0, i = 0;
 for (const s of avant) if (!slugs.has(s)) { db.deleteProduct(s); retirees++; }
@@ -29,7 +30,7 @@ db.getDb().exec("UPDATE produits SET ref = 'tmp-' || slug");   // libère les r�
 for (const p of cat.produits) {
   i++;
   const existe = avant.includes(p.slug);
-  db.upsertProduct(p, { keepStock: true });
+  db.upsertProduct(existe && anciens.get(p.slug) > 0 ? { ...p, prix: anciens.get(p.slug) } : p, { keepStock: true });
   db.getDb().prepare('UPDATE produits SET ordre = ? WHERE slug = ?').run(i, p.slug);
   existe ? maj++ : neuves++;
 }
