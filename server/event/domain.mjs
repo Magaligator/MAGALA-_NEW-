@@ -803,8 +803,8 @@ export function overview() {
     const t = nowMs(); expireInTx(d, t);
     const ev = currentEvent(d); if (!ev) return { event: publicEvent(null), events: [] };
     const av = availabilityMap(d, ev.id);
-    const names = new Map(d.prepare('SELECT ref, nom, stock FROM produits').all().map((p) => [p.ref, p]));
-    const stock = [...av.entries()].map(([sku, a]) => ({ sku, name: names.get(sku)?.nom || sku, webStock: names.get(sku)?.stock ?? 0, ...a })).sort((x, y) => x.sku.localeCompare(y.sku));
+    const names = new Map(d.prepare('SELECT ref, nom, stock, prix FROM produits').all().map((p) => [p.ref, p]));
+    const stock = [...av.entries()].map(([sku, a]) => ({ sku, name: names.get(sku)?.nom || sku, webStock: names.get(sku)?.stock ?? 0, priceCents: names.has(sku) ? cents(names.get(sku).prix) : null, ...a })).sort((x, y) => x.sku.localeCompare(y.sku));
     const counts = d.prepare('SELECT state, COUNT(*) AS n FROM reservations WHERE event_id = ? GROUP BY state').all(ev.id);
     const rev = d.prepare(`SELECT p.method, SUM(p.amount_cents) AS cents, COUNT(*) AS n FROM payments p JOIN reservations r ON r.id = p.reservation_id WHERE r.event_id = ? AND p.status = 'paid' GROUP BY p.method`).all(ev.id);
     const refunded = d.prepare(`SELECT COALESCE(SUM(p.amount_cents),0) AS cents, COUNT(*) AS n FROM payments p JOIN reservations r ON r.id = p.reservation_id WHERE r.event_id = ? AND p.status = 'refunded'`).get(ev.id);
@@ -829,7 +829,7 @@ export function overview() {
       stock: { references: prodAll.length, units: prodAll.reduce((s, p) => s + p.stock, 0), out: prodAll.filter((p) => p.stock <= 0).map((p) => p.nom), low: prodAll.filter((p) => p.stock > 0 && p.stock <= 2).map((p) => ({ nom: p.nom, stock: p.stock })) },
     };
     const events = d.prepare('SELECT id, name, slug, mode, stock_mode AS stockMode, status, starts_at AS startsAt, ends_at AS endsAt, venue, closed_at AS closedAt FROM events ORDER BY id').all();
-    const products = d.prepare('SELECT ref AS sku, nom AS name, collection, stock AS webStock, provisoire FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all();   // planification de l’allocation avant l’ouverture
+    const products = d.prepare('SELECT ref AS sku, nom AS name, collection, stock AS webStock, provisoire, prix FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all().map(({ prix, ...p }) => ({ ...p, priceCents: cents(prix) }));   // planification de l’allocation avant l’ouverture
     return { events, products, event: publicEvent(ev, t), settings: { ...settingsOf(ev), slug: ev.slug, holdMinutes: ev.hold_minutes, reminderMinutes: ev.reminder_minutes, extensionMinutes: ev.extension_minutes, maxExtensions: ev.max_extensions, helpOption: !!ev.help_option, cashinAlertMinutes: ev.cashin_alert_minutes, pickupZones: JSON.parse(ev.pickup_zones), status: ev.status, mode: ev.mode, stockMode: ev.stock_mode },
       shop, stock, counts: Object.fromEntries(counts.map((c) => [c.state, c.n])), revenue: { byMethod: rev, totalCents: rev.reduce((s, x) => s + x.cents, 0), refunded }, alerts,
       reservations: all.map((r) => staffView(r, items.get(r.id), ev, t)) };
