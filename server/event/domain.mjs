@@ -203,7 +203,7 @@ export function setAllocation(id, sku, qty, actor) {
   });
 }
 /** Onglet Stock (16/12/2026) : « Boutique » (pièces mises en vente pour la soirée, vendues comprises) et « Vendues » modifiables.
- *  Disponibles = Boutique − Vendues − réservées. Corriger « Vendues » ne crée AUCUN paiement (la vente de secours, elle, en crée un).
+ *  Disponibles = Boutique − Vendues − réservées. Corriger « Vendues » ne crée ni n'annule AUCUN paiement (la vente de secours, elle, en crée un) ; 0 est permis.
  *  Stock lié : le stock du site devient Boutique − Vendues. Lot séparé : allocation et vendues du lot (le stock réel n'est touché qu'en mode réel). */
 export function setStockSoiree(id, sku, { boutique = null, vendues = null } = {}, actor) {
   return tx((d) => {
@@ -214,7 +214,7 @@ export function setStockSoiree(id, sku, { boutique = null, vendues = null } = {}
     const B = boutique == null || boutique === '' ? a.allocated : Math.floor(Number(boutique));
     const V = vendues == null || vendues === '' ? a.sold : Math.floor(Number(vendues));
     if (!(B >= 0) || !(V >= 0)) throw new EventError('invalid', 'Quantité invalide', { status: 422 });
-    if (V < payees) throw new EventError('below_paid', `« Vendues » ne peut pas descendre sous ${payees} : ${payees} pièce(s) payée(s) à la caisse. Pour annuler une vente, faites un remboursement.`, { details: { min: payees } });
+    // 15/12/2026 : « Vendues » peut descendre jusqu'à 0, même sous les ventes payées à la caisse : la saisie de l'administratrice fait foi (correction manuelle, journalisée)
     if (B < V + a.reserved) throw new EventError('below_committed', `« Boutique » ne peut pas être inférieur à ${V + a.reserved} (vendues${a.reserved ? ` + ${a.reserved} retenue(s) par une commande en cours` : ''})`, { details: { min: V + a.reserved } });
     const iso = new Date().toISOString();
     if (ev.stock_mode === 'shared') {

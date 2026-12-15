@@ -30,9 +30,12 @@ test('stock lié : « Vendues » +1 → disponibles −1, stock du site −1, au
   assert.throws(() => D.setStockSoiree(ev, ref('nala'), { boutique: 1 }, admin), (e) => e.code === 'below_committed');   // 1 vendue + 1 retenue
   D.startCashin(r.reservationId, admin); D.confirmPayment({ id: r.reservationId, method: 'cash', amountCents: res(r.reservationId).total_cents, idemKey: key() }, admin);
   assert.equal(av(ev, 'nala').sold, 2);
-  assert.throws(() => D.setStockSoiree(ev, ref('nala'), { vendues: 0 }, admin), (e) => e.code === 'below_paid');
   D.setStockSoiree(ev, ref('nala'), { vendues: 1 }, admin);   // on retire la correction manuelle : reste la vente payée
   assert.deepEqual([av(ev, 'nala').sold, av(ev, 'nala').allocated, stock('nala')], [1, 7, 6]);
+  // 15/12 : elle fait foi — « Vendues » à 0 même avec une vente payée (aucun paiement annulé)
+  D.setStockSoiree(ev, ref('nala'), { vendues: 0 }, admin);
+  assert.deepEqual([av(ev, 'nala').sold, av(ev, 'nala').available, stock('nala')], [0, 7, 7]);
+  assert.equal(db.getDb().prepare("SELECT COUNT(*) AS n FROM payments WHERE status = 'paid'").get().n, 1, 'le paiement reste enregistré');
   D.closeEvent(ev, admin, { force: true });
 });
 
