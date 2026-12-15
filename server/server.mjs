@@ -51,7 +51,7 @@ function renderPage(file, meta, ssr = {}, { base = false } = {}) {
 }
 
 /** Pièces renommées par Magali (07/12/2026) : l'ancienne adresse renvoie vers la nouvelle (301). */
-export const PRENOMS_RENOMMES = Object.freeze({ nat: 'seli', patricia: 'nathalie', fifi: 'christiane' });   // 10/12 : Fifi = Christiane
+export const PRENOMS_RENOMMES = Object.freeze({ nat: 'seli', patricia: 'nathalie', fifi: 'christiane', 'cleopatre-et-nefertiti': 'cleopatre' });   // 15/12 : Cléopâtre et Néfertiti séparées   // 10/12 : Fifi = Christiane
 function redirect(res, to, code = 301) { res.writeHead(code, { Location: to, 'Cache-Control': 'public, max-age=3600' }); res.end(); }
 /** Site de DÉMONSTRATION (Render, SITE_DEMO=1) : jamais indexé, bandeau visible sur chaque page, page des liens /demo. */
 const SITE_DEMO = process.env.SITE_DEMO === '1';

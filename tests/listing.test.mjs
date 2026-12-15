@@ -44,12 +44,15 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   // Daniela (BO-L018) : deux finitions depuis le 07/12/2026, réunies sur une seule fiche le 10/12 (stock de l'argentée reporté sur Daniela)
   const argentee = cat.produits.find((p) => p.slug === 'daniela-argentee'); assert.equal(argentee.refListing, null);
   // 11/12/2026 : une paire de Jessica retirée du stock à sa demande (5 → 4) → 193 unités en catalogue sur les 194 du listing
-  assert.equal(liees.reduce((s, p) => s + p.stock, 0) + argentee.stock, 193);
+  // 15/12/2026 : « Cléopatre et Nefertiti » (BO-L013, 2 paires) séparées en deux fiches — Néfertiti sans ligne de listing propre, 1 paire chacune
+  const nefertiti = cat.produits.find((p) => p.slug === 'nefertiti'); assert.equal(nefertiti.refListing, null);
+  assert.equal(cat.produits.find((p) => p.slug === 'cleopatre').refListing, 'BO-L013');
+  assert.equal(liees.reduce((s, p) => s + p.stock, 0) + argentee.stock + nefertiti.stock, 193);
   assert.equal(cat.produits.find((p) => p.slug === 'jessica').stock, 4);
   const alana = cat.produits.find((p) => p.slug === 'alana'); assert.equal(alana.ref, 'MG-001'); assert.equal(alana.stock, 6); assert.equal(alana.refListing, 'BO-L002');
   assert.equal(cat.produits.find((p) => p.slug === 'hermes').ref, 'MG-021');
   // Elisabeth et Nayla : prix provisoires (110 / 90 ; Lilianne 75 / Rochelle 85 ajoutées le même jour) posés le 05/12/2026 à sa demande, mises en vente
-  const nouveaux = cat.produits.filter((p) => /^MG-(049|05\d)$/.test(p.ref) && !['elisabeth', 'nayla', 'lilianne', 'rochelle', 'daniela-argentee', 'rose'].includes(p.slug));
+  const nouveaux = cat.produits.filter((p) => /^MG-(049|05\d)$/.test(p.ref) && !['elisabeth', 'nayla', 'lilianne', 'rochelle', 'daniela-argentee', 'rose', 'nefertiti'].includes(p.slug));
   assert.equal(nouveaux.length, 4);   // Rose retirée du site le 11/12/2026
   assert.equal(cat.produits.find((p) => p.slug === 'rose').actif, false);
   // 10/12/2026, 22 h : toutes les pièces en vente à sa demande, prix manquants = CHF 100 PROVISOIRE (toujours « prix à valider »)
@@ -62,7 +65,8 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   // 10/12/2026 au soir : Fifi (= Christiane) et Ornella retirées, Reyhan mise en ligne avec ses photos → 47
   // 10/12/2026, 22 h : toutes en vente sauf Fifi, Ornella (retirées) et Daniela argentée (fusionnée) → 55
   // 11/12/2026 : Rose, Nadine, Tecla et Solange retirées à sa demande → 51
-  assert.equal(cat.produits.filter((p) => p.actif).length, 51);
+  // 15/12/2026 : Cléopâtre et Néfertiti séparées en deux fiches → 52
+  assert.equal(cat.produits.filter((p) => p.actif).length, 52);
   assert.deepEqual(cat.produits.filter((p) => !p.actif).map((p) => p.slug).sort(), ['daniela-argentee', 'fifi', 'nadine', 'ornella', 'rose', 'solange', 'tecla']);
 });
 
