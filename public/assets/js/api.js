@@ -1,5 +1,7 @@
 // Accès aux données : serveur (/api) en priorité, sinon catalogue statique (aperçu sans serveur)
 export const ROOT = new URL('../../', import.meta.url).href;          // racine du site, quel que soit le dossier d'hébergement
+/** Langue de la page (« fr » par défaut ; « en » ou « de » sous /en et /de) — lue dans <html lang> posé par le serveur */
+export const LANG = (() => { const l = ((typeof document !== 'undefined' && document.documentElement.lang) || 'fr').slice(0, 2).toLowerCase(); return l === 'en' || l === 'de' ? l : 'fr'; })();
 export const asset = (p) => (/^(https?:|data:|blob:|\/)/.test(p) ? p : ROOT + p);
 
 const FALLBACK_EXTRA = {

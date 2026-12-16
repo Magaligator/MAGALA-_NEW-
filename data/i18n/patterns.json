@@ -1,0 +1,290 @@
+{
+ "en": [
+  [
+   "^1 pièce$",
+   "1 piece"
+  ],
+  [
+   "^(\\d+) pièces?$",
+   "$1 pieces"
+  ],
+  [
+   "^Plus que (\\d+) exemplaires?$",
+   "Only $1 left"
+  ],
+  [
+   "^Plus que (\\d+)$",
+   "Only $1 left"
+  ],
+  [
+   "^Ajouter (.+) aux favoris$",
+   "Add $1 to favourites"
+  ],
+  [
+   "^Retirer (.+) des favoris$",
+   "Remove $1 from favourites"
+  ],
+  [
+   "^Boucles d[’'']oreilles (.+?), (Les [^,—]+?) — (.+)$",
+   "$1 earrings, $2 — {3}"
+  ],
+  [
+   "^Boucles d[’']oreilles ([A-ZÉ][^ ,—]*(?: et [A-ZÉ][^ ,—]*)?)$",
+   "$1 earrings"
+  ],
+  [
+   "^(.+), (Les [^,—]+) — boucles d[’']oreilles portées$",
+   "$1, $2 — earrings, worn"
+  ],
+  [
+   "^(.+) : boucles d[’']oreilles \\| MAGALAÏ$",
+   "$1: earrings | MAGALAÏ"
+  ],
+  [
+   "^(.+) : boucles d[’']oreilles (.+) \\| MAGALAÏ$",
+   "$1: {2} earrings | MAGALAÏ"
+  ],
+  [
+   "^(.+) — boucles d[’']oreilles \\| MAGALAÏ$",
+   "$1 — earrings | MAGALAÏ"
+  ],
+  [
+   "^(.+) — boucles d[’']oreilles$",
+   "$1 — earrings"
+  ],
+  [
+   "^— boucles d[’']oreilles (.+)$",
+   "— {1} earrings"
+  ],
+  [
+   "^Photos de (.+)$",
+   "Photos of $1"
+  ],
+  [
+   "^Vues de (.+)$",
+   "Views of $1"
+  ],
+  [
+   "^Vue (\\d+)$",
+   "View $1"
+  ],
+  [
+   "^Agrandir la photo : (.+)$",
+   "Enlarge photo: {1}"
+  ],
+  [
+   "^Agrandir : (.+)$",
+   "Enlarge: {1}"
+  ],
+  [
+   "^Portée — (.+)$",
+   "Worn — {1}"
+  ],
+  [
+   "^Couleur : (.+)$",
+   "Colour: {1}"
+  ],
+  [
+   "^(.+) — soirée de lancement MAGALAÏ$",
+   "{1} — MAGALAÏ launch evening"
+  ],
+  [
+   "^Écrin cadeau × (\\d+)$",
+   "Gift box × $1"
+  ],
+  [
+   "^Confirmer la commande — (.+)$",
+   "Confirm the order — $1"
+  ],
+  [
+   "^(.+) a rejoint votre panier$",
+   "$1 has joined your cart"
+  ],
+  [
+   "^(\\d+) déjà dans votre panier\\.$",
+   "$1 already in your cart."
+  ],
+  [
+   "^(\\d+) dans votre panier\\.$",
+   "$1 in your cart."
+  ],
+  [
+   "^(.+) \\((\\d+) sur (\\d+)\\)$",
+   "{1} ($2 of $3)"
+  ],
+  [
+   "^Demain, (.+)$",
+   "Tomorrow, {1}"
+  ],
+  [
+   "^Reçue (.+)$",
+   "Delivery {1}"
+  ],
+  [
+   "^(.+) \\(ouvrés\\)$",
+   "{1} (working days)"
+  ],
+  [
+   "^Découvrir (\\S+)$",
+   "Discover $1"
+  ],
+  [
+   "^Livraison (Express|Rapide|Standard)$",
+   "{1} delivery"
+  ],
+  [
+   "^« (.+) »$",
+   "“{1}”"
+  ],
+  [
+   "^(.+) — boucles d[’']oreilles · (.+) \\| MAGALAÏ$",
+   "$1 — earrings · {2} | MAGALAÏ"
+  ],
+  [
+   "^— boucles d[’']oreilles(.*)$",
+   "— earrings{1}"
+  ]
+ ],
+ "de": [
+  [
+   "^(\\d+) pièces?$",
+   "$1 Stück"
+  ],
+  [
+   "^Plus que (\\d+) exemplaires?$",
+   "Nur noch $1 Stück"
+  ],
+  [
+   "^Plus que (\\d+)$",
+   "Nur noch $1"
+  ],
+  [
+   "^Ajouter (.+) aux favoris$",
+   "$1 zu den Favoriten hinzufügen"
+  ],
+  [
+   "^Retirer (.+) des favoris$",
+   "$1 aus den Favoriten entfernen"
+  ],
+  [
+   "^Boucles d[’'']oreilles (.+?), (Les [^,—]+?) — (.+)$",
+   "Ohrringe $1, $2 — {3}"
+  ],
+  [
+   "^Boucles d[’']oreilles ([A-ZÉ][^ ,—]*(?: et [A-ZÉ][^ ,—]*)?)$",
+   "Ohrringe $1"
+  ],
+  [
+   "^(.+), (Les [^,—]+) — boucles d[’']oreilles portées$",
+   "$1, $2 — Ohrringe, getragen"
+  ],
+  [
+   "^(.+) : boucles d[’']oreilles \\| MAGALAÏ$",
+   "$1: Ohrringe | MAGALAÏ"
+  ],
+  [
+   "^(.+) : boucles d[’']oreilles (.+) \\| MAGALAÏ$",
+   "$1: Ohrringe, {2} | MAGALAÏ"
+  ],
+  [
+   "^(.+) — boucles d[’']oreilles \\| MAGALAÏ$",
+   "$1 — Ohrringe | MAGALAÏ"
+  ],
+  [
+   "^(.+) — boucles d[’']oreilles$",
+   "$1 — Ohrringe"
+  ],
+  [
+   "^— boucles d[’']oreilles (.+)$",
+   "— Ohrringe, {1}"
+  ],
+  [
+   "^Photos de (.+)$",
+   "Fotos von $1"
+  ],
+  [
+   "^Vues de (.+)$",
+   "Ansichten von $1"
+  ],
+  [
+   "^Vue (\\d+)$",
+   "Ansicht $1"
+  ],
+  [
+   "^Agrandir la photo : (.+)$",
+   "Foto vergrößern: {1}"
+  ],
+  [
+   "^Agrandir : (.+)$",
+   "Vergrößern: {1}"
+  ],
+  [
+   "^Portée — (.+)$",
+   "Getragen — {1}"
+  ],
+  [
+   "^Couleur : (.+)$",
+   "Farbe: {1}"
+  ],
+  [
+   "^(.+) — soirée de lancement MAGALAÏ$",
+   "{1} — MAGALAÏ-Launch-Abend"
+  ],
+  [
+   "^Écrin cadeau × (\\d+)$",
+   "Geschenkschachtel × $1"
+  ],
+  [
+   "^Confirmer la commande — (.+)$",
+   "Bestellung bestätigen — $1"
+  ],
+  [
+   "^(.+) a rejoint votre panier$",
+   "$1 liegt in Ihrem Warenkorb"
+  ],
+  [
+   "^(\\d+) déjà dans votre panier\\.$",
+   "$1 bereits in Ihrem Warenkorb."
+  ],
+  [
+   "^(\\d+) dans votre panier\\.$",
+   "$1 in Ihrem Warenkorb."
+  ],
+  [
+   "^(.+) \\((\\d+) sur (\\d+)\\)$",
+   "{1} ($2 von $3)"
+  ],
+  [
+   "^Demain, (.+)$",
+   "Morgen, {1}"
+  ],
+  [
+   "^Reçue (.+)$",
+   "Lieferung {1}"
+  ],
+  [
+   "^(.+) \\(ouvrés\\)$",
+   "{1} (Werktage)"
+  ],
+  [
+   "^Découvrir (\\S+)$",
+   "$1 entdecken"
+  ],
+  [
+   "^Livraison (Express|Rapide|Standard)$",
+   "{1}-Lieferung"
+  ],
+  [
+   "^« (.+) »$",
+   "„{1}“"
+  ],
+  [
+   "^(.+) — boucles d[’']oreilles · (.+) \\| MAGALAÏ$",
+   "$1 — Ohrringe · {2} | MAGALAÏ"
+  ],
+  [
+   "^— boucles d[’']oreilles(.*)$",
+   "— Ohrringe{1}"
+  ]
+ ]
+}

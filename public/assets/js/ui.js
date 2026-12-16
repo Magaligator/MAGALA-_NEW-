@@ -1,5 +1,6 @@
 // Outils d'interface partagés : URLs, prix, prénoms Brown Sugar, cartes produit, toasts, apparitions
-import { ROOT, asset, mode } from './api.js';
+import { ROOT, asset, mode, LANG } from './api.js';
+const PRE = LANG === 'fr' ? '' : LANG + '/';   // /en/… et /de/… : les liens restent dans la langue de la page
 import { icon } from './icons.js';
 import { collection, isFav, img } from './store.js';
 
@@ -8,9 +9,9 @@ export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 // ---- URLs (le même code marche avec le serveur et en aperçu statique)
-export const urlPage = (name, qs = '') => (name === 'index' ? ROOT + qs : `${ROOT}${name}${mode() === 'serveur' ? '' : '.html'}${qs}`);
-export const urlProduit = (slug) => (mode() === 'serveur' ? `${ROOT}produit/${slug}` : `${ROOT}produit.html?p=${slug}`);
-export const urlCollection = (id) => (mode() === 'serveur' ? `${ROOT}boutique/${id}` : `${ROOT}boutique.html?collection=${id}`);
+export const urlPage = (name, qs = '') => (name === 'index' ? ROOT + (LANG === 'fr' ? '' : LANG) + qs : `${ROOT}${PRE}${name}${mode() === 'serveur' ? '' : '.html'}${qs}`);
+export const urlProduit = (slug) => (mode() === 'serveur' ? `${ROOT}${PRE}produit/${slug}` : `${ROOT}produit.html?p=${slug}`);
+export const urlCollection = (id) => (mode() === 'serveur' ? `${ROOT}${PRE}boutique/${id}` : `${ROOT}boutique.html?collection=${id}`);
 export const urlBoutique = (params = {}) => {
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null && v !== false)).toString();
   return urlPage('boutique', q ? '?' + q : '');

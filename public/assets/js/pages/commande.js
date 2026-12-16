@@ -17,6 +17,17 @@ function vide() {
   wrap.innerHTML = `<div class="aucun"><span class="italique">Votre panier est vide</span><p>Choisissez d’abord une ou plusieurs pièces.</p><a class="btn" href="${urlPage('boutique')}">Découvrir la boutique</a></div>`;
 }
 
+const ZONES = ['1201', '1202', '1203', '1204', '1205', '1206', '1207', '1208', '1212', '1223', '1227'];   // repli : la liste du serveur (catalogue.livraison[express].zones) prime
+const zonesExpress = () => S.livraisons().find((m) => m.id === 'express')?.zones || ZONES;
+const devisHref = (npa = '', ville = '') => `mailto:info@magalai.ch?subject=${encodeURIComponent('Devis livraison Express')}&body=${encodeURIComponent(`Bonjour, je souhaite un devis pour une livraison Express à l’adresse suivante : ${npa} ${ville}`.trim())}`;
+/** Express : la zone est vérifiée dès la saisie du NPA (même règle que le serveur) ; hors zone, on propose le devis de livraison */
+function verifZone() {
+  const e = $('#err-livraison'); if (!e) return true;
+  const npa = ($('#npa')?.value || '').replace(/\s/g, ''); const pays = $('#pays')?.value || 'Suisse';
+  const hors = livraison === 'express' && (npa.length >= 4 || pays !== 'Suisse') && (pays !== 'Suisse' || !zonesExpress().includes(npa));
+  e.innerHTML = hors ? `L’Express est réservé à Genève (NPA ${zonesExpress().join(', ')}). Pour cette adresse, <a class="lien" style="display:inline" href="${devisHref(npa, $('#ville')?.value || '')}">demandez un devis de livraison</a> ou choisissez Rapide ou Standard.` : '';
+  return !hors;
+}
 function recap() {
   const lines = S.cartLines(); const sub = S.cartSubtotal(); const sh = S.shipping(livraison, sub); const nEc = S.ecrins(); const tEc = S.ecrinsTotal();
   $('#recap').innerHTML = `<h2>Récapitulatif</h2>
@@ -51,6 +62,7 @@ function render() {
       <div class="champ"><label for="pays">Pays</label><select id="pays" autocomplete="country-name"><option>Suisse</option><option>France</option><option>Liechtenstein</option></select></div></section>
     <section class="etape"><h2><b>03</b> Livraison</h2>
       <div class="liv-choix" role="radiogroup" aria-label="Mode de livraison">${L.map((m) => { const sh = S.shipping(m.id); return `<label class="liv-carte${m.vedette ? ' vedette' : ''}">${m.vedette ? '<span class="ruban">Le jour même</span>' : ''}<input type="radio" name="livraison" value="${m.id}" ${m.id === livraison ? 'checked' : ''}>${icon(iconeLiv[m.id] || 'truck')}<span><b>${esc(m.nom)} · ${esc(m.delai)}</b><small>${esc(m.note || '')}</small></span><span class="px" data-px="${m.id}">${sh.frais ? moneyExact(sh.frais) : 'Offerte'}</span></label>`; }).join('')}</div>
+      <p class="aide" style="margin:.8rem 0 0">Express (CHF 15, le jour même) : Genève, NPA <b>${zonesExpress().join(', ').replace('1203, 1204, 1205, 1206, 1207, 1208', '1203 à 1208')}</b>. Autre adresse : <a class="lien" style="display:inline" href="${devisHref()}">demandez un devis de livraison</a>.</p>
       <p class="err" id="err-livraison" role="alert" style="color:#a5221f;margin:.5rem 0 0"></p></section>
     <section class="etape"><h2><b>04</b> Un cadeau ?</h2>
       <div class="ecrin-choix"><div><b>Écrin cadeau MAGALAÏ</b><small>${moneyExact(S.ecrinPrix())} l’écrin — écrin texturé et pochette en velours. Un écrin par paire au maximum.</small></div><div class="qte-mini" role="group" aria-label="Quantité d’écrins cadeau"><button type="button" data-ecrin="-1" aria-label="Retirer un écrin cadeau">−</button><span id="ecrin-n" aria-live="polite">${S.ecrins()}</span><button type="button" data-ecrin="1" aria-label="Ajouter un écrin cadeau">+</button></div></div>
@@ -69,7 +81,8 @@ function render() {
 }
 
 function bind() {
-  $$('input[name="livraison"]').forEach((r) => r.addEventListener('change', () => { livraison = r.value; sessionStorage.setItem('mg.liv', livraison); recap(); }));
+  $$('input[name="livraison"]').forEach((r) => r.addEventListener('change', () => { livraison = r.value; sessionStorage.setItem('mg.liv', livraison); recap(); verifZone(); }));
+  $('#npa').addEventListener('input', verifZone); $('#pays').addEventListener('change', verifZone);
   const cad = $('#cadeau'); $('#cadeau-actif').addEventListener('change', (e) => { cad.classList.toggle('on', e.target.checked); S.setCadeau({ actif: e.target.checked }); });
   $('#cadeau-msg').addEventListener('input', (e) => S.setCadeau({ message: e.target.value })); $('#cadeau-de').addEventListener('input', (e) => S.setCadeau({ de: e.target.value }));
   S.on('cart', () => { if (!S.cartCount()) vide(); else { recap(); const n = $('#ecrin-n'); if (n) n.textContent = S.ecrins(); } });
@@ -95,6 +108,7 @@ async function submit(e) {
   if (!v('rue')) local.rue = 'Adresse requise'; if (!v('npa')) local.npa = 'NPA requis'; if (!v('ville')) local.ville = 'Ville requise';
   if ((livraison === 'express' || livraison === 'rapide') && v('tel').replace(/\D/g, '').length < 9) local.tel = 'Téléphone requis pour la livraison Express / Rapide';
   erreurs(local); $('#err-global').textContent = '';
+  if (!verifZone()) { $('#err-global').textContent = 'Cette adresse est hors de la zone Express : demandez un devis de livraison ou choisissez un autre mode.'; return; }
   if (Object.keys(local).length) { $('#err-global').textContent = 'Merci de compléter les champs en rouge.'; return; }
   const btn = $('#btn-confirmer'); btn.disabled = true; btn.textContent = 'Enregistrement…';
   const g = S.state.cadeau;

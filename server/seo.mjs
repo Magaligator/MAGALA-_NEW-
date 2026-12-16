@@ -1,7 +1,8 @@
 // MAGALAÏ — SEO : balises <head> par page, données structurées (JSON-LD), rendu serveur du contenu clé,
 // sitemap.xml, robots.txt, llms.txt, manifest. Tout est généré à partir du catalogue (aucune saisie à refaire).
 import { config, SHOP } from './config.mjs';
-import { nomSvg } from './catalogue.mjs';
+import { nomSvg, matierePublique } from './catalogue.mjs';
+import { translatorFor, withLang, LANGS } from './i18n.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,10 +24,10 @@ const colName = (cat, id) => cat.collections.find((c) => c.id === id)?.nom || id
 
 // mots-clés par collection (titres / descriptions) — modifiables dans data/catalogue.json (champs seoTitre, seoDescription)
 const COL_SEO = {
-  essentielles: { kw: 'boucles d’oreilles du quotidien', desc: 'Boucles d’oreilles faciles à porter au quotidien, petites ou grandes, pour le travail comme pour les sorties : la collection Les Essentiels de MAGALAÏ. Express le jour même.' },
-  eclatantes: { kw: 'boucles d’oreilles zircon', desc: 'Boucles d’oreilles ornées de zircons et de pierres scintillantes, pour les occasions où l’on souhaite briller : les Éclatantes MAGALAÏ. Écrin cadeau 2.90 CHF, Express le jour même.' },
-  precieuses: { kw: 'boucles d’oreilles argent & plaqué or', desc: 'Boucles d’oreilles en argent, plaqué or 14 k, plaqué or rose 14 k ou rhodié : la gamme Précieuses MAGALAÏ, pour une élégance raffinée. Écrin cadeau en option.' },
-  audacieuses: { kw: 'boucles d’oreilles audacieuses', desc: 'Boucles d’oreilles audacieuses : volumes sculptés, ajours, dorures franches. La collection Audacieuses MAGALAÏ, pour celles qui osent. Écrin cadeau 2.90 CHF, Express le jour même.' },
+  essentielles: { kw: 'boucles d’oreilles du quotidien', desc: 'Boucles d’oreilles faciles à porter au quotidien, petites ou grandes, du travail aux sorties : Les Essentiels MAGALAÏ. Express le jour même.' },
+  eclatantes: { kw: 'boucles d’oreilles zircon', desc: 'Boucles d’oreilles ornées de zircons et de pierres scintillantes pour briller en soirée : Les Éclatantes MAGALAÏ. Écrin cadeau, Express le jour même.' },
+  precieuses: { kw: 'boucles d’oreilles argent & or', desc: 'Boucles d’oreilles en argent, plaqué or 14 k, plaqué or rose 14 k ou rhodié : la gamme Précieuses MAGALAÏ, pour une élégance raffinée. Écrin cadeau en option.' },
+  audacieuses: { kw: 'boucles d’oreilles audacieuses', desc: 'Boucles d’oreilles audacieuses : volumes sculptés, ajours, dorures franches. Les Audacieuses MAGALAÏ, pour celles qui osent. Express le jour même.' },
   nomades: { kw: 'boucles d’oreilles africaines', desc: 'Boucles d’oreilles aux influences africaines, bohèmes ou venues d’ailleurs, sophistiquées et décontractées : la collection Nomades MAGALAÏ raconte d’où l’on vient.' },
 };
 
@@ -44,7 +45,7 @@ export function organizationLd() {
     '@context': 'https://schema.org', '@type': 'OnlineStore', '@id': ORG_ID(), name: 'MAGALAÏ', alternateName: 'Magalaï',
     url: abs('/'), logo: abs('/assets/img/logo/logo-square.png'), image: abs('/assets/img/og/default.jpg'),
     slogan: 'Every earring tells her story', description: 'Boutique de boucles d’oreilles fantaisies et précieuses : Essentiels, Éclatantes (zircon), Précieuses (argent, plaqué or 14 k), Audacieuses et Nomades (pièces africaines).',
-    email: c.email, telephone: c.tel.replace(/\s/g, ''), priceRange: 'CHF 25 – CHF 140', currenciesAccepted: 'CHF', areaServed: { '@type': 'Country', name: 'Suisse' },
+    email: c.email, telephone: c.tel.replace(/\s/g, ''), priceRange: 'CHF 25 – CHF 140', currenciesAccepted: 'CHF', areaServed: [{ '@type': 'Country', name: 'Suisse' }, { '@type': 'City', name: 'Genève' }], address: { '@type': 'PostalAddress', addressLocality: 'Genève', addressRegion: 'GE', addressCountry: 'CH' },
     sameAs: [`https://www.instagram.com/${c.instagram}`],
     contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer service', email: c.email, telephone: c.tel.replace(/\s/g, ''), availableLanguage: ['fr', 'en'], areaServed: 'CH' }],
   };
@@ -76,7 +77,7 @@ export function productLd(p, cat, ogImage) {
   return {
     '@context': 'https://schema.org', '@type': 'Product', '@id': url + '#product', name: `${p.nom} — boucles d’oreilles`, url, sku: p.ref, mpn: p.ref,
     description: `${p.description} ${p.personnalite || ''}`.trim(), image: images, category: 'Boucles d’oreilles', brand: { '@type': 'Brand', name: 'MAGALAÏ' },
-    ...(p.matiere ? { material: p.matiere } : {}), ...(p.couleurs?.length ? { color: p.couleurs.join(', ') } : {}),
+    ...(matierePublique(p.matiere) ? { material: matierePublique(p.matiere) } : {}), ...(p.couleurs?.length ? { color: p.couleurs.join(', ') } : {}),
     isPartOf: { '@type': 'CollectionPage', name: colName(cat, p.collection), url: abs(`/boutique/${p.collection}`) },
     offers: {
       '@type': 'Offer', url, priceCurrency: 'CHF', price: Number(p.prix).toFixed(2), priceValidUntil: until.toISOString().slice(0, 10),
@@ -102,15 +103,15 @@ export function ogImageFor(kind, id, product) {
 }
 
 /** Retourne { title, description, path, robots, ogImage, ogType, ld:[], ssr:{} } pour une route */
-export function metaFor(route, ctx) {
+function metaForFr(route, ctx) {
   const { cat, query = new URLSearchParams() } = ctx;
   const filtered = NOINDEX_PARAMS.some((k) => query.has(k));
   const base = { robots: 'index, follow, max-image-preview:large, max-snippet:-1', ogType: 'website', ld: [] };
   const crumbs = (...rest) => breadcrumbLd([['Accueil', '/'], ...rest]);
   switch (route.page) {
     case 'home':
-      return { ...base, path: '/', title: 'La Maison de MAGALAÏ | Boucles d’oreilles zircon, argent & plaqué or',
-        description: 'Boucles d’oreilles MAGALAÏ : Essentiels, Éclatantes (zircon), Précieuses (argent, plaqué or), Audacieuses, Nomades. Écrin cadeau, Express le jour même.',
+      return { ...base, path: '/', title: 'La Maison de MAGALAÏ | Boucles d’oreilles zircon et argent',
+        description: 'Boucles d’oreilles MAGALAÏ, Genève (Suisse) : Essentiels, Éclatantes, Précieuses, Audacieuses, Nomades. Écrin cadeau, Express le jour même à Genève.',
         ogImage: ogImageFor('default'), ld: [organizationLd(), websiteLd()] };
     case 'boutique': {
       const ps = cat.produits;
@@ -126,9 +127,9 @@ export function metaFor(route, ctx) {
         ld: [crumbs(['Boutique', '/boutique'], [c.nom, null]), collectionLd(c.nom, `/boutique/${c.id}`, description, ps)] };
     }
     case 'produit': {
-      const p = route.product; const mat = String(p.matiere || '').split(',')[0].trim().toLowerCase();
+      const p = route.product; const mat = matierePublique(p.matiere).split(',')[0].trim().toLowerCase();
       let title = `${p.nom} : boucles d’oreilles${mat ? ' ' + mat : ''} | MAGALAÏ`;
-      if (title.length > 68) title = `${p.nom} : boucles d’oreilles | MAGALAÏ`;   // matière trop longue (ex. argent plaqué or 14 k ou or rose 14 k) : on l’omet plutôt que de tronquer
+      if (title.length > 62) title = `${p.nom} : boucles d’oreilles | MAGALAÏ`;   // matière trop longue (ex. argent plaqué or 14 k ou or rose 14 k) : on l’omet plutôt que de tronquer
       const suffix = ` ${money(p.prix)} · ${colName(cat, p.collection)}. Livraison Express.`;
       const desc = trunc(`${p.description} ${p.personnalite || ''}`.trim(), 158 - suffix.length) + suffix;
       const og = ogImageFor('produit', p.slug);
@@ -165,6 +166,11 @@ export function metaFor(route, ctx) {
 }
 
 /** Balises <head> à injecter */
+/** hreflang : chaque page existe en français (x-default), anglais et allemand */
+function alternates(m, url) {
+  if (!m.basePath || m.robots?.startsWith('noindex')) return `<link rel="alternate" hreflang="${m.lang === 'en' ? 'en' : m.lang === 'de' ? 'de' : 'fr-CH'}" href="${esc(url)}">`;
+  return LANGS.map((l) => `<link rel="alternate" hreflang="${l === 'fr' ? 'fr-CH' : l}" href="${esc(abs(withLang(m.basePath, l)))}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${esc(abs(m.basePath))}">`;
+}
 export function headTags(m) {
   const url = abs(m.path);
   const t = [
@@ -172,8 +178,8 @@ export function headTags(m) {
     `<meta name="description" content="${esc(m.description)}">`,
     `<meta name="robots" content="${esc(m.robots)}">`,
     `<link rel="canonical" href="${esc(url)}">`,
-    `<link rel="alternate" hreflang="fr-CH" href="${esc(url)}"><link rel="alternate" hreflang="x-default" href="${esc(url)}">`,
-    `<meta property="og:site_name" content="MAGALAÏ"><meta property="og:locale" content="fr_CH"><meta property="og:type" content="${m.ogType}">`,
+    alternates(m, url),
+    `<meta property="og:site_name" content="MAGALAÏ"><meta property="og:locale" content="${{ en: 'en_US', de: 'de_CH' }[m.lang] || 'fr_CH'}"><meta property="og:type" content="${m.ogType}">`,
     `<meta property="og:title" content="${esc(m.title)}"><meta property="og:description" content="${esc(m.description)}"><meta property="og:url" content="${esc(url)}">`,
     `<meta property="og:image" content="${esc(m.ogImage)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(m.title)}">`,
     `<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(m.title)}"><meta name="twitter:description" content="${esc(m.description)}"><meta name="twitter:image" content="${esc(m.ogImage)}">`,
@@ -199,8 +205,39 @@ export function injectHead(html, m, { base = false } = {}) {
     .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, '')
     .replace(/<link\s+rel="icon"[^>]*>\s*/gi, '')
     .replace(/<meta\s+name="theme-color"[^>]*>\s*/gi, '')
-    .replace(/<html lang="[^"]*"/i, '<html lang="fr-CH"');
+    .replace(/<html lang="[^"]*"/i, `<html lang="${m.lang && m.lang !== 'fr' ? m.lang : 'fr-CH'}"`);
   return out.replace('<!--HEAD-->', (base ? '<base href="/">\n' : '') + headTags(m));
+}
+
+// ------------------------------------------------------------------ langues (anglais, allemand)
+const LD_TEXTE = new Set(['name', 'description', 'headline', 'caption', 'text', 'slogan', 'alternateName']);
+function ldUrl(v, lang) {
+  try { const u = new URL(v); if (/^\/(assets|api)\b/.test(u.pathname)) return v; return abs(withLang(u.pathname, lang)) + u.search + u.hash; } catch { return v; }
+}
+function localizeLd(o, tr, lang) {
+  if (Array.isArray(o)) return o.map((x) => localizeLd(x, tr, lang));
+  if (!o || typeof o !== 'object') return o;
+  const r = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (typeof v === 'string') r[k] = LD_TEXTE.has(k) ? tr(v) : (k === 'url' || k === 'item') && v.startsWith(config.siteUrl) ? ldUrl(v, lang) : v;
+    else r[k] = localizeLd(v, tr, lang);
+  }
+  if (r['@type'] === 'WebSite' || r['@type'] === 'OnlineStore') r.inLanguage = lang;
+  return r;
+}
+/** Balises de tête d'une page dans la langue demandée (« fr » par défaut) : titre, description, adresse canonique de la langue, alternatives hreflang */
+export function metaFor(route, ctx) {
+  const lang = ctx.lang || 'fr';
+  const m = metaForFr(route, ctx); m.basePath = m.path; m.lang = lang;
+  if (lang === 'fr') return m;
+  const tr = translatorFor(lang);
+  const out = { ...m, path: withLang(m.path, lang), title: tr(m.title), description: tr(m.description), ld: (m.ld || []).filter(Boolean).map((l) => localizeLd(l, tr, lang)) };
+  if (route.page === 'produit') {
+    const p = route.product; const { cat } = ctx;
+    const suffix = ` ${money(p.prix)} · ${colName(cat, p.collection)}. ${lang === 'de' ? 'Express-Lieferung.' : 'Express delivery.'}`;
+    out.description = trunc(`${tr(p.description)} ${tr(p.personnalite || '')}`.trim(), 158 - suffix.length) + suffix;
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ rendu serveur du contenu clé
@@ -237,24 +274,31 @@ export function ssrBoutiqueHead(cat, col) {
   return `<nav class="fil" aria-label="Fil d’Ariane"><a href="/">Accueil</a><span>/</span>Boutique</nav><h1>La <em>boutique</em></h1><p class="chapo">Une seule signature : chaque boucle d’oreilles porte un prénom et raconte une histoire.</p>`;
 }
 export function ssrGrille(cat, col) {
-  const ps = cat.produits.filter((p) => !col || p.collection === col.id).sort((a, b) => (b.stock > 0) - (a.stock > 0) || b.vedette - a.vedette || b.nouveau - a.nouveau);
+  const ps = cat.produits.filter((p) => !col || p.collection === col.id).sort(col ? (a, b) => a.nom.localeCompare(b.nom, 'fr') : (a, b) => (b.stock > 0) - (a.stock > 0) || b.vedette - a.vedette || b.nouveau - a.nouveau);   // page d'un univers : A–Z (16/12)
   return `<h2 class="sr-only">${col ? esc(col.nom) + ' : les pièces' : 'Toutes les pièces'}</h2>` + ps.map((p, i) => carteHtml(p, cat, { eager: i < 4 })).join('');
 }
 export function ssrSeoText(col) {
   if (!col?.long) return '';
   return `<div class="univers-texte seo-texte"><div class="ut-tete"><span class="kicker">Notre univers</span><h2>${esc(col.nom)}</h2></div><div class="ut-corps">${col.long.map((t) => `<p>${esc(t)}</p>`).join('')}</div></div>`;
 }
+/** Livraison, écrin et échanges : texte lisible par les moteurs de recherche (les mêmes chiffres que le panier : un seul endroit, config.mjs) */
+function ssrLivraison(cat) {
+  const L = cat.livraison || SHOP.livraison || []; if (!L.length) return '';
+  const chf = (n) => 'CHF ' + Number(n).toFixed(2).replace(/\.00$/, '.–');
+  const li = L.map((m) => `<li><b>${esc(m.nom)}</b> · ${esc(m.delai)} · ${m.gratuitDes ? `${chf(m.prix)}, offerte dès ${chf(m.gratuitDes)}` : chf(m.prix)}</li>`).join('');
+  return `<section class="liv-ssr" aria-labelledby="liv-ssr-t" style="margin-top:1.4rem"><h2 id="liv-ssr-t" style="font-size:1.05rem;letter-spacing:.14em;text-transform:uppercase">Livraison en Suisse</h2><ul>${li}</ul><p>Écrin cadeau en option : ${chf((cat.ecrinCadeau || SHOP.ecrinCadeau || {}).prix ?? 2.9)} la pièce. Échanges acceptés sous ${(cat.retours || SHOP.retours || {}).jours ?? 3} jours.</p></section>`;
+}
 export function ssrProduit(p, cat) {
   const col = cat.collections.find((c) => c.id === p.collection);
   const im = p.images?.[0];
-  const mat = String(p.matiere || '').split(',')[0].trim().toLowerCase();
+  const mat = matierePublique(p.matiere).split(',')[0].trim().toLowerCase();
   return `<nav class="fil" aria-label="Fil d’Ariane" style="justify-content:flex-start"><a href="/">Accueil</a><span>/</span><a href="/boutique">Boutique</a><span>/</span><a href="/boutique/${p.collection}">${esc(col?.nom || '')}</a><span>/</span>${esc(p.nom)}</nav>
 <div class="fiche"><div class="fg"><div class="fg-piste">${im ? `<figure class="fg-vue premiere${/\/ivoire\/|magalai-bijoux/.test(im.src) ? ' plein' : ''}"><img src="/${im.src}" alt="${esc(altPhoto(p, cat, im.label))}" width="1000" height="1250" fetchpriority="high"></figure>` : '<div class="fg-vide">Photo à venir</div>'}</div></div>
 <div class="infos"><a class="kicker" href="/boutique/${p.collection}">${esc(col?.nom || '')}</a>
 <h1 class="nom-xl">${nomHtml({ ...p, nomSvg: p.nomSvg || nomSvg(p.nom) }, 'clamp(3rem,6.4vw,5.2rem)').replace('<span class="sr-only">' + esc(p.nom) + '</span>', `<span class="sr-only">${esc(p.nom)} — boucles d’oreilles${mat ? ' ' + esc(mat) : ''}</span>`)}</h1>
 <p class="prix-xl">${money(p.prix)}</p><p class="desc">${esc(p.description)}</p>${p.personnalite ? `<p class="personnalite">« ${esc(p.personnalite)} »</p>` : ''}
-<ul class="attributs">${p.matiere ? `<li>${esc(p.matiere)}</li>` : ''}${p.pierre ? `<li>${esc(p.pierre)}</li>` : ''}<li>${esc(col?.accroche || '')}</li></ul>
-<p class="stock-ligne ${p.stock === 0 ? 'epuise' : p.stock <= 3 ? 'bas' : ''}"><i></i>${p.stock === 0 ? 'Envolée, elle a déjà trouvé sa paire d’oreilles.' : p.stock <= 3 ? `Plus que ${p.stock} exemplaire${p.stock > 1 ? 's' : ''}` : 'En stock — prête à partir'}</p></div></div>`;
+<ul class="attributs">${matierePublique(p.matiere) ? `<li>${esc(matierePublique(p.matiere))}</li>` : ''}${p.pierre ? `<li>${esc(p.pierre)}</li>` : ''}<li>${esc(col?.accroche || '')}</li></ul>
+<p class="stock-ligne ${p.stock === 0 ? 'epuise' : p.stock <= 3 ? 'bas' : ''}"><i></i>${p.stock === 0 ? 'Envolée, elle a déjà trouvé sa paire d’oreilles.' : p.stock <= 3 ? `Plus que ${p.stock} exemplaire${p.stock > 1 ? 's' : ''}` : 'En stock — prête à partir'}</p>${ssrLivraison(cat)}</div></div>`;
 }
 export function ssrCollectionsHome(cat) {
   return cat.collections.map((c) => {
@@ -267,14 +311,15 @@ export const ssrModesHome = () => SHOP.livraison.map((m) => `<div class="mode${m
 // ------------------------------------------------------------------ sitemap, robots, llms, manifest
 export function sitemapXml(cat, { lastmod = {} } = {}) {
   const today = new Date().toISOString().slice(0, 10);
-  const u = (path, prio, freq, extra = '', lm) => `<url><loc>${esc(abs(path))}</loc><lastmod>${lm || lastmod[path] || today}</lastmod><changefreq>${freq}</changefreq><priority>${prio}</priority>${extra}</url>`;
+  const alt = (path) => LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l === 'fr' ? 'fr-CH' : l}" href="${esc(abs(withLang(path, l)))}"/>`).join('') + `<xhtml:link rel="alternate" hreflang="x-default" href="${esc(abs(path))}"/>`;
+  const u = (path, prio, freq, extra = '', lm) => LANGS.map((l) => `<url><loc>${esc(abs(withLang(path, l)))}</loc><lastmod>${lm || lastmod[path] || today}</lastmod><changefreq>${freq}</changefreq><priority>${prio}</priority>${alt(path)}${l === 'fr' ? extra : ''}</url>`).join('\n');
   const rows = [
     u('/', '1.0', 'weekly'), u('/boutique', '0.9', 'daily'),
     ...cat.collections.map((c) => u(`/boutique/${c.id}`, '0.8', 'weekly')),
     ...cat.produits.map((p) => u(`/produit/${p.slug}`, '0.7', 'weekly', (p.images || []).map((i) => `<image:image><image:loc>${esc(abs('/' + i.src))}</image:loc><image:title>${esc(altPhoto(p, cat, i.label))}</image:title></image:image>`).join(''), p.updatedAt?.slice(0, 10))),
     u('/occasions', '0.7', 'monthly', soireeSitemap()), u('/visite', '0.5', 'monthly'), u('/livraison', '0.5', 'monthly'), u('/histoire', '0.5', 'monthly'), u('/contact', '0.4', 'yearly'), u('/infos', '0.2', 'yearly'),
   ];
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${rows.join('\n')}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${rows.join('\n')}\n</urlset>\n`;
 }
 export const robotsTxt = () => `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /event\nDisallow: /commande\nDisallow: /merci\n\nSitemap: ${abs('/sitemap.xml')}\n`;
 export function llmsTxt(cat) {

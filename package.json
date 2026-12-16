@@ -12,7 +12,7 @@
     "test:navigateur": "node tests/navigateur/verifier.mjs",
     "demo": "node tools/demo-soiree.mjs --ouvrir",
     "render": "node tools/render-demo.mjs",
-    "build": "node tools/build_public.mjs && node tools/build_seo.mjs",
+    "build": "node tools/build_public.mjs && node tools/build_i18n.mjs && node tools/build_seo.mjs",
     "seo": "node tools/audit_seo.mjs http://127.0.0.1:8800",
     "staff": "node tools/staff.mjs",
     "event:demo": "node tools/event-demo.mjs",

@@ -4,6 +4,7 @@ import { LOGO } from './brand.js';
 import { icon } from './icons.js';
 import * as S from './store.js';
 import { search, parse, suggestNoms, EXEMPLES, LABELS } from './search.js';
+import { initI18n, LANG, PAGE_LANG } from './i18n.js';
 import './ambiance.js';
 import './assistant.js';   // assistance (bulle de discussion + bouton Appeler), même condition que l'ambiance   // ambiance « Pièces phares » (active seulement si la page charge ambiance.css)
 import { esc, $, $$, money, moneyExact, nom, colNom, carte, urlPage, urlProduit, urlCollection, urlBoutique, toast, reveal, debounce } from './ui.js';
@@ -39,6 +40,10 @@ function initAnnonce() {
   loop();
 }
 
+/** Choix de la langue : la même page en français, anglais, allemand (seulement avec le serveur, qui sert /en et /de) */
+const NOMS_LANGUES = { fr: 'Français', en: 'English', de: 'Deutsch' };
+const langues = (cls = '') => (mode() !== 'serveur' ? '' : `<nav class="langues ${cls}" aria-label="Langue">${['fr', 'en', 'de'].map((l) => `<a href="${esc(PAGE_LANG(l))}" lang="${l}" hreflang="${l === 'fr' ? 'fr-CH' : l}" title="${NOMS_LANGUES[l]}"${l === LANG ? ' aria-current="true"' : ''}>${l.toUpperCase()}</a>`).join('<span aria-hidden="true">·</span>')}</nav>`);
+
 function header(active) {
   const col = S.collections();
   const vit = (c) => { const p = S.produits().find((x) => x.collection === c.id && x.vedette) || S.parCollection(c.id)[0]; return p; };
@@ -67,6 +72,7 @@ function header(active) {
   <button class="icon-btn burger" id="btn-menu" aria-label="Ouvrir le menu">${icon('menu')}</button>
   <a class="logo" href="${urlPage('index')}" aria-label="MAGALAÏ — accueil">${logoSvg()}</a>
   <div class="actions">
+    ${langues('langues-haut')}
     <button class="icon-btn" id="btn-search" aria-label="Rechercher">${icon('search')}</button>
     <a class="icon-btn" href="${urlBoutique({ favoris: 1 })}" aria-label="Mes favoris">${icon('heart')}<span class="badge-n" id="n-favs" hidden>0</span></a>
     <button class="icon-btn" id="btn-cart" aria-label="Ouvrir le panier">${icon('bag')}<span class="badge-n" id="n-cart" hidden>0</span></button>
@@ -94,7 +100,7 @@ function footer() {
     <div><h4>Aide</h4><ul><li><a href="${urlPage('livraison')}">Livraison Express, Rapide, Standard</a></li><li><a href="${urlPage('livraison')}#retours">Échanges sous 3 jours</a></li><li><a href="${urlPage('retour')}">Demande de retour</a></li><li><a href="${urlPage('contact')}">Contact</a></li><li><a href="${urlPage('infos')}">Informations légales</a></li></ul></div>
     <div><h4>MAGALAÏ</h4><ul><li><a href="${urlPage('histoire')}">Notre histoire</a></li><li><a class="pied-ct" href="mailto:${esc(c.email || 'info@magalai.ch')}">${icon('mail')}${esc(c.email || 'info@magalai.ch')}</a></li><li><a class="pied-ct" href="tel:${esc((c.tel || '').replace(/\s/g, ''))}">${icon('phone')}${esc(c.tel || '')}</a></li><li><a class="pied-ct" href="https://www.instagram.com/${esc(c.instagram || '')}" target="_blank" rel="noopener" aria-label="Instagram @${esc(c.instagram || '')}">${icon('instagram')}@${esc(c.instagram || '')}</a></li></ul></div>
   </div>
-  <div class="wrap pied-bas"><span>© ${new Date().getFullYear()} MAGALAÏ — Boucles d’oreilles fantaisies et précieuses · Genève</span><span>Paiement par TWINT · Livraison suivie · Échanges sous 3 jours</span><span class="pied-ws">Fait par <a href="https://websituation.ch" target="_blank" rel="noopener">Websituation</a> · <a href="https://websituation.ch" target="_blank" rel="noopener">websituation.ch</a></span></div></footer>`;
+  <div class="wrap pied-bas"><span>© ${new Date().getFullYear()} MAGALAÏ — Boucles d’oreilles fantaisies et précieuses · Genève, Suisse</span><span>Paiement par TWINT · Livraison suivie · Échanges sous 3 jours</span>${langues('langues-pied')}<span class="pied-ws">Fait par <a href="https://websituation.ch" target="_blank" rel="noopener">Websituation</a> · <a href="https://websituation.ch" target="_blank" rel="noopener">websituation.ch</a></span></div></footer>`;
 }
 function logoSvgFill() { return `<svg viewBox="0 0 ${LOGO.w} ${LOGO.h}" aria-hidden="true"><path d="${LOGO.d}"/></svg>`; }
 
@@ -103,7 +109,7 @@ function tiroir() {
   <aside class="tiroir" id="tiroir" aria-label="Panier" aria-hidden="true"><div class="tiroir-tete velours"><h2>Mon panier</h2><button class="icon-btn" data-close aria-label="Fermer le panier">${icon('close')}</button></div>
     <div class="tiroir-corps" id="tiroir-corps"></div><div class="tiroir-pied" id="tiroir-pied"></div></aside>
   <div class="menu-mobile" id="menu-mobile" aria-hidden="true"><div style="display:flex;justify-content:space-between;align-items:center"><a class="logo" href="${urlPage('index')}" style="width:150px">${logoSvg()}</a><button class="icon-btn" data-close-menu aria-label="Fermer le menu">${icon('close')}</button></div>
-    <nav><a href="${urlPage('boutique')}">Boutique</a>${S.collections().map((c) => `<a class="mm-sub" href="${urlCollection(c.id)}">${esc(c.nom)}<small>${esc(c.accroche)}</small></a>`).join('')}<a class="mm-sub" href="${urlBoutique({ tri: 'nouveautes' })}">Nouveautés</a><a href="${urlPage('occasions')}">Occasions spéciales</a><a href="${urlPage('livraison')}">Livraison</a><a href="${urlPage('histoire')}">Histoire</a><a href="${urlPage('contact')}">Contact</a></nav></div>
+    <nav><a href="${urlPage('boutique')}">Boutique</a>${S.collections().map((c) => `<a class="mm-sub" href="${urlCollection(c.id)}">${esc(c.nom)}<small>${esc(c.accroche)}</small></a>`).join('')}<a class="mm-sub" href="${urlBoutique({ tri: 'nouveautes' })}">Nouveautés</a><a href="${urlPage('occasions')}">Occasions spéciales</a><a href="${urlPage('livraison')}">Livraison</a><a href="${urlPage('histoire')}">Histoire</a><a href="${urlPage('contact')}">Contact</a></nav>${langues('langues-menu')}</div>
   <div class="recherche" id="recherche" aria-hidden="true" role="dialog" aria-label="Recherche"><div class="recherche-in">
     <div class="recherche-haut"><span class="kicker">Rechercher</span><button class="icon-btn" data-close-search aria-label="Fermer la recherche">${icon('close')}</button></div>
     <form class="champ-recherche" id="form-recherche" role="search">${icon('search')}<input id="champ-q" type="search" placeholder="Un prénom, « zircon vert », « soirée »…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher une boucle d’oreilles"></form>
@@ -112,6 +118,17 @@ function tiroir() {
 }
 
 // ------------------------------------------------------------------ panier
+/** Choix de la livraison directement dans le panier (mémorisé : la page de commande le reprend) + total mis à jour */
+function livraisonTiroir(sub) {
+  const liv = S.livraisons(); if (!liv.length) return '';
+  let mode = sessionStorage.getItem('mg.liv'); if (!liv.some((m) => m.id === mode)) mode = (liv.find((m) => m.vedette) || liv[0]).id;
+  const sh = S.shipping(mode, sub); const total = sub + (sh?.frais || 0) + S.ecrinsTotal();
+  return `<p class="liv-titre">Livraison</p><div class="liv-tiroir" role="radiogroup" aria-label="Mode de livraison">${liv.map((m) => { const x = S.shipping(m.id, sub);
+    return `<label class="liv-opt${m.id === mode ? ' on' : ''}"><input type="radio" name="liv-tiroir" value="${m.id}"${m.id === mode ? ' checked' : ''}><span><b>${esc(m.nom)}</b><small>${esc(m.delai)}</small></span><em>${x.frais ? moneyExact(x.frais) : 'offerte'}</em></label>`; }).join('')}</div>
+    ${mode === 'express' ? `<p class="aide" style="margin:0">Express : Genève (NPA ${esc((liv.find((m) => m.id === 'express')?.zones || []).join(', ').replace('1203, 1204, 1205, 1206, 1207, 1208', '1203 à 1208'))}). Autre adresse : devis de livraison à l’étape suivante.</p>` : ''}
+    <div class="total-ligne"><span>Livraison ${esc(sh?.nom || '')}</span><b>${sh?.frais ? moneyExact(sh.frais) : 'offerte'}</b></div>
+    <div class="total-ligne total-final"><span>Total</span><b>${moneyExact(total)}</b></div>`;
+}
 function renderCart() {
   const lines = S.cartLines(); const body = $('#tiroir-corps'); const foot = $('#tiroir-pied'); if (!body) return;
   if (!lines.length) {
@@ -130,7 +147,7 @@ function renderCart() {
   foot.innerHTML = `${seuil != null ? `<div class="progress-liv"><span>${reste > 0 ? `Plus que <b>${moneyExact(reste)}</b> pour la livraison Standard offerte` : '<b>Livraison Standard offerte</b> ✓'}</span><div class="barre"><i style="width:${Math.min(100, (sub / seuil) * 100)}%"></i></div></div>` : ''}
     <div class="ecrin-ligne"><div><b>Écrin cadeau</b><small>${moneyExact(S.ecrinPrix())} l’écrin · écrin texturé et pochette en velours</small></div><div class="qte-mini" role="group" aria-label="Quantité d’écrins cadeau"><button type="button" data-ecrin="-1" aria-label="Retirer un écrin cadeau" ${S.ecrins() <= 0 ? 'disabled' : ''}>−</button><span aria-live="polite">${S.ecrins()}</span><button type="button" data-ecrin="1" aria-label="Ajouter un écrin cadeau" ${S.ecrins() >= S.cartCount() ? 'disabled' : ''}>+</button></div></div>
     <div class="total-ligne"><span>Sous-total</span><b>${moneyExact(sub)}</b></div>${S.ecrins() ? `<div class="total-ligne"><span>Écrin cadeau × ${S.ecrins()}</span><b>${moneyExact(S.ecrinsTotal())}</b></div>` : ''}
-    <p class="aide" style="margin:0">Express le jour même, Rapide 1–2 jours ou Standard 3–5 jours : à choisir à l’étape suivante.</p>
+    ${livraisonTiroir(sub)}
     <a class="btn plein" href="${urlPage('commande')}">Commander</a><button class="lien" data-close style="justify-self:center">Continuer mes achats</button>`;
 }
 function refreshBadges() {
@@ -171,7 +188,7 @@ function setupSearch() {
 
 // ------------------------------------------------------------------ montage
 export async function initLayout({ active = '' } = {}) {
-  await S.init();
+  await Promise.all([S.init(), initI18n()]);
   document.body.insertAdjacentHTML('afterbegin', `<a class="skip" href="#contenu">Aller au contenu</a>${annonce()}${header(active)}`);
   document.body.insertAdjacentHTML('beforeend', `${footer()}${tiroir()}`);
   const main = $('#contenu'); if (main) main.setAttribute('tabindex', '-1');
@@ -224,6 +241,7 @@ export async function initLayout({ active = '' } = {}) {
     }
   });
   S.on('cart', () => { refreshBadges(); if ($('#tiroir').classList.contains('on')) renderCart(); });
+  document.addEventListener('change', (e) => { if (e.target.name === 'liv-tiroir') { sessionStorage.setItem('mg.liv', e.target.value); renderCart(); } });
   S.on('favs', refreshBadges);
   refreshBadges(); setupSearch(); renderCart();
   const fpc = $('#form-pied-contact');

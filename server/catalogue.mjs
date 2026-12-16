@@ -15,9 +15,16 @@ export function nomSvg(nom) {
 }
 
 /** Ajoute le dessin du prénom ; retire tout champ interne éventuel (prix d'achat…) */
+/** Matière affichable : la note interne « Ivoire (nature à confirmer) » ne sort jamais en public (la nature de la pierre n'est pas affirmée). */
+export function matierePublique(m) {
+  return String(m || '').split(',').map((x) => x.trim()).filter((x) => x && !/nature à confirmer/i.test(x)).join(', ');
+}
 export function publicProduct(p) {
   const { cout, notes_internes, nomSource, provisoire, aValider, refListing, prixModifieLe, ...rest } = p;   // prixModifieLe : admin seulement
-  return { ...rest, nomSvg: nomSvg(p.nom) };
+  const out = { ...rest, nomSvg: nomSvg(p.nom) };
+  if (out.matiere != null) out.matiere = matierePublique(out.matiere);
+  if (out.details != null) out.details = String(out.details).replace(/\s*\((?:nature à confirmer)\)/gi, '').replace(/^pierre en ivoire,?\s*/i, '').trim();
+  return out;
 }
 
 export function publicCatalogue(cat, extra = {}) {

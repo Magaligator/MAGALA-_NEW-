@@ -12,6 +12,8 @@ import { sendFile, resolveSafe } from './static.mjs';
 import { flush } from './mail.mjs';
 import { publicProduct, nomSvg, OCCASIONS } from './catalogue.mjs';
 import * as seo from './seo.mjs';
+import { translateHtml } from './i18n.mjs';
+import { splitLang, withLang } from '../public/assets/js/i18n-core.js';
 import { handleEventApi } from './event/api.mjs';
 import { ensureDefaultEvent, expireDue, eventBySlug } from './event/domain.mjs';
 import { purgeExpiredSessions } from './event/auth.mjs';
@@ -44,10 +46,11 @@ function catalogue() {
 
 /** Lit un gabarit HTML, y injecte <head> SEO + contenu rendu côté serveur (SSR) */
 function renderPage(file, meta, ssr = {}, { base = false } = {}) {
+  const lang = meta.lang || 'fr';
   let html = readFileSync(path.join(config.publicDir, file), 'utf8');
-  html = seo.injectHead(html, meta, { base });
+  html = seo.injectHead(html, meta, { base: base || lang !== 'fr' });   // en /en et /de, les liens relatifs partent toujours de la racine
   for (const [k, v] of Object.entries(ssr)) html = html.replace(`<!--SSR:${k}-->`, v);
-  return html;
+  return translateHtml(html, lang);
 }
 
 /** Pièces renommées par Magali (07/12/2026) : l'ancienne adresse renvoie vers la nouvelle (301). */
@@ -105,13 +108,19 @@ export function createServer() {
       if (ALIASES[p.replace(/\/+$/, '')] && eventEnabled()) return noStoreRedirect(res, ALIASES[p.replace(/\/+$/, '')]);   // adresses courtes du cahier (/staff…)
       if (p.startsWith('/admin')) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
 
+      // ---- langues : /en/… et /de/… (anglais, allemand) ; le français reste à la racine
+      if (/^\/(en|de)\/$/.test(p)) return redirect(res, p.slice(0, -1) + url.search);
+      const L = splitLang(p); const lang = L.lang; req.lang = lang; p = L.path;
+      const wl = (to) => withLang(to, lang);
       // ---- adresses canoniques : une seule URL par page (301)
-      if (p === '/index.html') return redirect(res, '/' + url.search);
+      if (p === '/index.html') return redirect(res, wl('/') + url.search);
       let m;
-      if ((m = /^\/(boutique|occasions|livraison|histoire|contact|infos|commande|merci|visite|retour)\.html$/.exec(p))) return redirect(res, '/' + m[1] + url.search);
-      if (p === '/produit.html' && url.searchParams.get('p')) return redirect(res, '/produit/' + encodeURIComponent(url.searchParams.get('p')));
-      if (p.length > 1 && p.endsWith('/') && !p.startsWith('/admin')) return redirect(res, p.replace(/\/+$/, '') + url.search);
+      if ((m = /^\/(boutique|occasions|livraison|histoire|contact|infos|commande|merci|visite|retour)\.html$/.exec(p))) return redirect(res, wl('/' + m[1]) + url.search);
+      if (p === '/produit.html' && url.searchParams.get('p')) return redirect(res, wl('/produit/' + encodeURIComponent(url.searchParams.get('p'))));
+      if (p.length > 1 && p.endsWith('/') && !p.startsWith('/admin')) return redirect(res, wl(p.replace(/\/+$/, '')) + url.search);
 
+      // ---- fichiers générés (hors pages, rien n'existe sous /en ou /de)
+      if (lang !== 'fr' && !(p === '/' || p === '/index' || /^\/(produit|boutique)\//.test(p) || p === '/boutique' || (/^\/([a-z-]+)$/.exec(p) && PAGES.has(/^\/([a-z-]+)$/.exec(p)[1])))) return notFound(req, res);
       // ---- fichiers générés
       if (p === '/sitemap.xml') { const cat = catalogue(); return sendText(req, res, seo.sitemapXml(cat), 'application/xml; charset=utf-8'); }
       if (p === '/robots.txt') return sendText(req, res, SITE_DEMO ? 'User-agent: *\nAllow: /\n# Site de démonstration : chaque page répond « noindex ».\n' : seo.robotsTxt(), 'text/plain; charset=utf-8');
@@ -123,24 +132,24 @@ export function createServer() {
       // ---- pages rendues côté serveur
       if (p === '/' || p === '/index') {
         const cat = catalogue();
-        return sendHtml(req, res, renderPage('index.html', seo.metaFor({ page: 'home' }, { cat }), { collections: seo.ssrCollectionsHome(cat), modes: seo.ssrModesHome() }));
+        return sendHtml(req, res, renderPage('index.html', seo.metaFor({ page: 'home' }, { cat, lang }), { collections: seo.ssrCollectionsHome(cat), modes: seo.ssrModesHome() }));
       }
       if ((m = /^\/produit\/([a-z0-9-]+)$/.exec(p))) {
-        if (PRENOMS_RENOMMES[m[1]]) return redirect(res, '/produit/' + PRENOMS_RENOMMES[m[1]]);   // anciens liens (partages, favoris, Google)
+        if (PRENOMS_RENOMMES[m[1]]) return redirect(res, wl('/produit/' + PRENOMS_RENOMMES[m[1]]));   // anciens liens (partages, favoris, Google)
         const prod = getProduct(m[1]);
         if (!prod || !prod.actif) return notFound(req, res);
         const cat = catalogue(); const pp = publicProduct(prod);
-        return sendHtml(req, res, renderPage('produit.html', seo.metaFor({ page: 'produit', product: pp }, { cat }), { fiche: seo.ssrProduit(pp, cat) }, { base: true }));
+        return sendHtml(req, res, renderPage('produit.html', seo.metaFor({ page: 'produit', product: pp }, { cat, lang }), { fiche: seo.ssrProduit(pp, cat) }, { base: true }));
       }
       if (p === '/boutique' || (m = /^\/boutique\/([a-z0-9-]+)$/.exec(p))) {
         const cat = catalogue(); const col = m ? cat.collections.find((c) => c.id === m[1]) : null;
         if (m && !col) return notFound(req, res);
-        const meta = seo.metaFor(col ? { page: 'collection', collection: col } : { page: 'boutique' }, { cat, query: url.searchParams });
+        const meta = seo.metaFor(col ? { page: 'collection', collection: col } : { page: 'boutique' }, { cat, query: url.searchParams, lang });
         return sendHtml(req, res, renderPage('boutique.html', meta, { tete: seo.ssrBoutiqueHead(cat, col), grille: seo.ssrGrille(cat, col), seotexte: seo.ssrSeoText(col) }, { base: !!col }));
       }
       if ((m = /^\/([a-z-]+)$/.exec(p)) && PAGES.has(m[1])) {
         const cat = catalogue();
-        return sendHtml(req, res, renderPage(m[1] + '.html', seo.metaFor({ page: m[1] }, { cat })));
+        return sendHtml(req, res, renderPage(m[1] + '.html', seo.metaFor({ page: m[1] }, { cat, lang })));
       }
       // ---- maquettes de présentation (jamais indexées) : « Les Alcôves » (3D) et la page de comparaison
       if (p === '/suspendues') { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); return sendHtml(req, res, readFileSync(path.join(config.publicDir, 'suspendues', 'index.html'), 'utf8')); }
@@ -172,7 +181,7 @@ export function createServer() {
 
 function notFound(req, res) {
   const cat = catalogue();
-  const meta = seo.metaFor({ page: '404' }, { cat });
+  const meta = seo.metaFor({ page: '404' }, { cat, lang: req.lang || 'fr' });
   const f = path.join(config.publicDir, '404.html');
   if (existsSync(f)) return sendHtml(req, res, renderPage('404.html', meta, {}, { base: true }), 404, { 'X-Robots-Tag': 'noindex' });
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Introuvable');

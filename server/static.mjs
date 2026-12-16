@@ -32,7 +32,7 @@ export function sendFile(req, res, file, { dev = false, status = 200, headers = 
     'Last-Modified': new Date(st.mtimeMs).toUTCString(),
     // 11/12/2026 : CSS et JS revalidés à chaque visite (réponse 304 légère grâce à l'ETag). Avec 24 h de cache, un navigateur gardait
     // l'ancienne feuille de style après un déploiement : écran Préparation sans mise en page, page bloquée (impossible de défiler).
-    'Cache-Control': dev || REVALIDER.has(ext) ? 'no-cache' : 'public, max-age=86400',
+    'Cache-Control': dev || REVALIDER.has(ext) ? 'no-cache' : ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=86400',   // polices : 1 an (fichiers jamais modifiés)
     'X-Content-Type-Options': 'nosniff',
     ...headers,
   };

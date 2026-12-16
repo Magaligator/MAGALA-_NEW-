@@ -139,4 +139,65 @@ html.am .carte:has(> .coeur:hover) .carte-visuel img.a.avec-b, .carte:has(> .coe
 .col-carte:hover .arche img[src*="/ivoire/"], html.am .col-carte:hover .arche img[src*="/ivoire/"] { transform: scale(1.03); }
 
 /* 16/12 — Palette plus chaude : le site se fond dans les photos (fond des boucles d'oreilles #EFE2D8). Aucun blanc pur, aucun dégradé clair. */
-html.am .page-tete, .page-tete, html.am body:not([data-ambiance="off"]) .page-tete { background: var(--ivoire); }
+/* 16/12 — Début de page en blanc : l'en-tête de chaque page et le haut de l'accueil sont blancs, le reste de la page reste blanc cassé / sable (contraste = dynamisme) */
+html.am .page-tete, .page-tete, html.am body:not([data-ambiance="off"]) .page-tete { background: #FFFFFF; border-bottom: 1px solid var(--ligne); }
+html.am .reassure, .reassure { background: #FFFFFF; border-block: 1px solid var(--ligne); }   /* bandeau blanc entre le haut et le reste, comme sur l'ancienne version */
+html.am body:not([data-page="home"]) .header:not(.scrolled) { background: #FFFFFF; }   /* en-tête blanc en haut de page, comme le début de page */
+html.am .section.creme { background: #FFFFFF; border-block: 1px solid var(--ligne); }   /* sections en alternance : blanc / blanc cassé, sur tout le site (idée de l'ancienne version) */
+
+/* ==========================================================================
+   16/12 — Naviguer d'un univers à l'autre, surtout sur mobile :
+   1) les puces des univers tiennent sur UNE ligne, se feuillettent au doigt et restent collées sous l'en-tête pendant le défilement ;
+   2) en bas de chaque univers, les autres univers sont proposés en cartes (rangée à feuilleter sur mobile, quatre colonnes sur ordinateur).
+   ========================================================================== */
+.autres-univers { margin-top: clamp(3rem, 7vw, 6rem); }
+.autres-tete { text-align: center; display: grid; gap: .6rem; justify-items: center; margin-bottom: 2rem; }
+.autres-tete h2 { margin: 0; font-weight: 300; font-size: clamp(1.9rem, 3.2vw, 2.8rem); }
+.autres-tete h2 em { color: var(--bordeaux); }
+.autres-rang { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 2rem); }
+.autre-carte { display: grid; gap: .35rem; text-align: center; color: inherit; text-decoration: none; }
+.autre-carte .arche { position: relative; display: block; aspect-ratio: 3 / 3.6; background: #EFE2D8; border-radius: 999px 999px 0 0; overflow: hidden; }
+.autre-carte .arche img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
+.autre-carte:hover .arche img, .autre-carte:focus-visible .arche img { transform: scale(1.05); }
+.autre-carte b { margin-top: .7rem; font-family: var(--f-titre); font-weight: 400; font-size: 1.5rem; color: var(--bordeaux); line-height: 1.1; }
+.autre-carte small { font-size: .66rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--or-ink); }
+@media (max-width: 860px) {
+  .chips-collections { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain;
+    position: sticky; top: 62px; z-index: 30; margin: 0 -1rem 1rem; padding: .7rem 1rem; background: var(--ivoire); border-bottom: 1px solid var(--ligne); -webkit-overflow-scrolling: touch; }
+  .chips-collections::-webkit-scrollbar { display: none; }
+  .chips-collections .puce { flex: none; scroll-snap-align: center; white-space: nowrap; padding: .6rem 1.1rem; min-height: 44px; display: inline-flex; align-items: center; }
+  .autres-rang { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 1rem; margin-inline: -1rem; padding: 0 1rem 1rem; scroll-padding-inline: 1rem; scrollbar-width: none; }
+  .autres-rang::-webkit-scrollbar { display: none; }
+  .autre-carte { flex: none; width: 56vw; max-width: 260px; scroll-snap-align: start; }
+}
+
+/* 16/12 — Panier : choix de la livraison (Express / Rapide / Standard) avant de commander : trois cases côte à côte, compactes */
+.liv-tiroir { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; min-width: 0; }
+.liv-titre { margin: 0 0 -.3rem; font-size: .66rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--or-ink); }
+.liv-opt { position: relative; display: grid; justify-items: center; align-content: center; text-align: center; gap: .1rem; padding: .6rem .3rem; min-height: 72px; border: 1px solid var(--ligne); background: var(--blanc); cursor: pointer; transition: border-color .25s, background .25s; }
+.liv-opt.on { border-color: var(--bordeaux); background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--bordeaux); }
+.liv-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.liv-opt:focus-within { outline: 2px solid var(--bordeaux); outline-offset: 2px; }
+.liv-opt span { display: grid; line-height: 1.15; } .liv-opt b { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; } .liv-opt small { font-size: .78rem; color: var(--gris); }
+.liv-opt em { font-style: normal; font-weight: 700; font-size: .95rem; color: var(--bordeaux); }
+.total-final { font-size: 1.1rem; } .total-final b { font-size: 1.25rem; color: var(--bordeaux); }
+.tiroir-pied { max-height: 66vh; overflow-y: auto; }
+
+/* 16/12 — Occasions : un seul grand titre ; la galerie suit directement l'en-tête de page */
+body[data-page="occasions"] .page-tete { padding-bottom: clamp(1.5rem, 3vw, 2.5rem); border-bottom: 0; }
+body[data-page="occasions"] .section.soiree { padding-top: 0; background: #FFFFFF; border-block: 0; }
+
+/* 16/12 — Titres de début de page en écriture « Brown Sugar » (univers, fiches) : plus petits que le logo de l'en-tête, surtout sur mobile */
+html.am .page-tete .nom-xl, html.am .infos .nom-xl, html.am .nom-xl, html.am .nom-xl .nom, html.am .nom-xl .nom-repli { font-size: clamp(1.45rem, 2.6vw, 2.2rem) !important; }
+@media (max-width: 860px) { html.am .page-tete .nom-xl, html.am .infos .nom-xl, html.am .nom-xl, html.am .nom-xl .nom, html.am .nom-xl .nom-repli { font-size: 1.35rem !important; } }
+
+/* 16/12 — Choix de la langue (FR · EN · DE) : discret dans l'en-tête (ordinateur), dans le menu mobile et dans le pied de page */
+.langues { display: inline-flex; align-items: center; gap: .45rem; font-size: .7rem; font-weight: 700; letter-spacing: .16em; }
+.langues a { color: inherit; text-decoration: none; opacity: .62; padding: .35rem .15rem; transition: opacity .25s; }
+.langues a:hover, .langues a:focus-visible { opacity: 1; }
+.langues a[aria-current="true"] { opacity: 1; border-bottom: 1px solid currentColor; }
+.langues span { opacity: .4; }
+.header .langues-haut { margin-right: .6rem; color: var(--bordeaux); }
+.langues-menu { margin-top: 2rem; justify-content: center; font-size: .85rem; color: var(--bordeaux); }
+.pied .langues-pied { color: var(--or); font-size: .78rem; }
+@media (max-width: 860px) { .header .langues-haut { display: none; } }

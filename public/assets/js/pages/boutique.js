@@ -1,5 +1,6 @@
 // Page boutique : grille, filtres, tri, recherche en langage naturel, collections
 import { initLayout } from '../layout.js';
+import { asset } from '../api.js';
 import * as S from '../store.js';
 import { search, facettes, LABELS, COULEURS_HEX, matchesMatiere } from '../search.js';
 import { carte, colNom, urlBoutique, urlCollection, urlPage, esc, $, $$, qs, reveal, nom, money } from '../ui.js';
@@ -13,7 +14,7 @@ const P = qs();
 const list = (k) => (P.get(k) || '').split(',').filter(Boolean);
 const st = {
   collection: pathCol || P.get('collection') || '', q: P.get('q') || '', type: list('type'), couleur: list('couleur'), matiere: list('matiere'),
-  occasion: list('occasion'), max: Number(P.get('max')) || 0, dispo: P.get('dispo') === '1', tri: P.get('tri') || 'pertinence', favoris: P.get('favoris') === '1',
+  occasion: list('occasion'), max: Number(P.get('max')) || 0, dispo: P.get('dispo') === '1', tri: P.get('tri') || (pathCol || P.get('collection') ? 'nom' : 'pertinence'), favoris: P.get('favoris') === '1',
 };
 const col = st.collection ? S.collection(st.collection) : null;
 const prixMax = Math.ceil(Math.max(...S.produits().map((p) => p.prix)) / 10) * 10;
@@ -40,7 +41,19 @@ function renderHead() {
 
 function renderChips() {
   const all = [{ id: '', nom: 'Toutes' }, ...S.collections()];
-  $('#chips-col').innerHTML = all.map((c) => `<a class="puce${st.collection === c.id ? ' actif' : ''}" role="tab" aria-selected="${st.collection === c.id}" href="${c.id ? urlCollection(c.id) : urlBoutique()}">${esc(c.nom)}</a>`).join('');
+  const chips = $('#chips-col');
+  chips.innerHTML = all.map((c) => `<a class="puce${st.collection === c.id ? ' actif' : ''}" role="tab" aria-selected="${st.collection === c.id}" href="${c.id ? urlCollection(c.id) : urlBoutique()}">${esc(c.nom)}</a>`).join('');
+  // mobile : la rangée défile à l'horizontale ; l'univers actif est amené au centre
+  const actif = chips.querySelector('.actif'); if (actif) chips.scrollLeft = Math.max(0, actif.offsetLeft - (chips.clientWidth - actif.offsetWidth) / 2);
+}
+
+/** Fin de page d'un univers : les autres univers, pour poursuivre sans repasser par le menu */
+function renderAutres() {
+  const box = $('#autres-univers'); if (!box) return;
+  const autres = st.collection ? S.collections().filter((c) => c.id !== st.collection) : [];
+  box.innerHTML = autres.length ? `<div class="autres-tete"><span class="kicker">Poursuivre</span><h2>Découvrir <em>un autre univers</em></h2></div>
+    <div class="autres-rang">${autres.map((c) => { const p = S.produits().find((x) => x.collection === c.id && x.vedette) || S.parCollection(c.id)[0];
+      return `<a class="autre-carte" href="${urlCollection(c.id)}"><span class="arche">${p?.images?.[0] ? `<img src="${asset(p.images[0].src)}" alt="" loading="lazy" width="320" height="320">` : ''}</span><b>${esc(c.nom)}</b><small>${esc(c.accroche)}</small></a>`; }).join('')}</div>` : '';
 }
 
 // ---- base de résultats (recherche) puis filtres
@@ -68,6 +81,7 @@ function sorted(items) {
     case 'prix-asc': return a.sort((x, y) => x.prix - y.prix);
     case 'prix-desc': return a.sort((x, y) => y.prix - x.prix);
     case 'nom': return a.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+    case 'univers': { const ordre = S.collections().map((c) => c.id); const o = (p) => { const i = ordre.indexOf(p.collection); return i < 0 ? 99 : i; }; return a.sort((x, y) => o(x) - o(y) || x.nom.localeCompare(y.nom, 'fr')); }   // par univers, puis A–Z
     default: return st.q ? a : a.sort((x, y) => rank(x) - rank(y) || (y.vedette - x.vedette) || (y.nouveau - x.nouveau));
   }
 }
@@ -85,7 +99,7 @@ function renderFacets(items) {
 }
 
 function syncUrl() {
-  const params = { q: st.q, collection: pathCol ? '' : st.collection, type: st.type.join(','), couleur: st.couleur.join(','), matiere: st.matiere.join(','), occasion: st.occasion.join(','), max: st.max || '', dispo: st.dispo ? 1 : '', tri: st.tri !== 'pertinence' ? st.tri : '', favoris: st.favoris ? 1 : '' };
+  const params = { q: st.q, collection: pathCol ? '' : st.collection, type: st.type.join(','), couleur: st.couleur.join(','), matiere: st.matiere.join(','), occasion: st.occasion.join(','), max: st.max || '', dispo: st.dispo ? 1 : '', tri: st.tri !== (pathCol || st.collection ? 'nom' : 'pertinence') ? st.tri : '', favoris: st.favoris ? 1 : '' };
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
   history.replaceState(null, '', location.pathname + (q ? '?' + q : ''));
 }
@@ -120,7 +134,7 @@ document.addEventListener('click', (e) => {
 });
 S.on('favs', () => { if (st.favoris) render(); });
 
-renderHead(); renderChips();
+renderHead(); renderChips(); renderAutres();
 $('#tri').value = st.tri;
 render();
 

@@ -1,7 +1,7 @@
 // Fiche produit : galerie multi-angles + zoom, prénom en Brown Sugar, stock, « me prévenir », livraison, recommandations
 import { initLayout, openCart } from '../layout.js';
 import * as S from '../store.js';
-import { asset, demanderRetour } from '../api.js';
+import { asset, demanderRetour, LANG } from '../api.js';
 import { icon } from '../icons.js';
 import { esc, $, $$, nom, money, urlPage, urlProduit, urlCollection, urlBoutique, toast, reveal, carte, teintes, pastillesFiche, petite, altPhoto } from '../ui.js';
 import { img } from '../store.js';
@@ -20,8 +20,10 @@ if (!p) {
 S.pushSeen(p.slug);
 const col = S.collection(p.collection);
 const pierreDistincte = p.pierre && !String(p.matiere || '').toLowerCase().includes(String(p.pierre).toLowerCase());   // « Zircon » ne s'affiche pas deux fois (matière + pierre)
-document.title = `${p.nom} — boucles d’oreilles ${p.matiere ? '· ' + p.matiere : ''} | MAGALAÏ`;
-document.querySelector('meta[name="description"]')?.setAttribute('content', `${p.description} ${p.personnalite || ''}`.trim());
+if (LANG === 'fr') {   // en /en et /de, le serveur a déjà posé le titre et la description dans la langue
+  document.title = `${p.nom} — boucles d’oreilles ${p.matiere ? '· ' + p.matiere : ''} | MAGALAÏ`;
+  document.querySelector('meta[name="description"]')?.setAttribute('content', `${p.description} ${p.personnalite || ''}`.trim());
+}
 
 // ---- galerie : les vues de la pièce, puis les photos portées (mannequin) quand elles existent
 //  · photos sur fond ivoire et photos portées : pleine image ; photos détourées : posées sur le même fond ivoire

@@ -164,6 +164,9 @@
 .ph-trio .ph-titre { margin: 0; display: grid; font-family: var(--f-titre); font-size: clamp(2.8rem, 5.2vw, 5.4rem); line-height: .98; }
 .ph-trio .ph-titre .ph-l:last-child { padding-left: 1.05em; }                 /* seconde ligne décalée : composition de magazine */
 .ph-trio .ph-cap { font-size: clamp(1.2rem, 1.6vw, 1.5rem); font-style: italic; color: #5B4A4D; max-width: 24ch; }
+.ph-trio .ph-kicker { color: var(--or-ink); display: flex; align-items: center; gap: .8rem; }
+.ph-trio .ph-kicker::before { content: ''; width: 34px; height: 1px; background: var(--or-deep); }
+.ph-trio .ph-puces { margin-top: .4rem; }
 .ph-trio .ph-cta { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.8rem; margin-top: 1rem; }
 
 .trx-scene { position: relative; min-width: 0; container-type: inline-size; align-self: stretch; display: grid; align-content: center; }
@@ -177,8 +180,11 @@
 .trx-foto img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; scale: 1.16; transition: scale .9s var(--ease-out); }
 .trx-lien:hover .trx-foto img, .trx-lien:focus-visible .trx-foto img { scale: 1.04 !important; }
 .trx-bague { position: absolute; left: var(--x); top: calc(var(--y) * var(--ar) / .56); width: max(32px, calc(var(--aw) * .15)); aspect-ratio: 1; margin: calc(max(32px, var(--aw) * .15) / -2) 0 0 calc(max(32px, var(--aw) * .15) / -2); border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, .95); box-shadow: 0 0 0 1px rgba(61, 10, 19, .3); opacity: 0; transition: opacity .6s ease, transform .5s var(--ease); }   /* anneau fin, fixe : il désigne la boucle sans la recouvrir */
-.trx-lien:hover .trx-bague, .trx-lien:focus-visible .trx-bague { transform: scale(1.12); }
+  border: 0; background: radial-gradient(circle, rgba(255, 255, 255, .85) 0, rgba(255, 255, 255, .45) 40%, rgba(255, 255, 255, 0) 72%); box-shadow: 0 0 22px 6px rgba(255, 255, 255, .55); opacity: 0; transition: opacity .6s ease, transform .5s var(--ease); pointer-events: none; }   /* plus d'anneau : une lueur blanche très douce posée sur la boucle (cliquable : toute l'arche mène à la fiche) */
+.is-active .trx-bague { animation: trx-lueur 3.6s ease-in-out calc(2.2s + var(--i, 0) * .5s) infinite; }
+@keyframes trx-lueur { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }   /* respiration lente : repère discret « touchez la boucle » */
+.trx-lien { cursor: pointer; }
+.trx-lien:hover .trx-bague, .trx-lien:focus-visible .trx-bague { animation: none; opacity: 1; transform: scale(1.25); }
 .trx-nom { display: grid; gap: .1rem; padding: 1.15rem 0 0 .2rem; }
 .trx-nom b { text-transform: none; font-family: var(--f-titre); font-style: italic; font-weight: 400; font-size: clamp(1.5rem, 2vw, 2rem); line-height: 1.05; color: var(--bordeaux); }
 .trx-nom em { font-style: normal; font-size: .66rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--or-ink); }
@@ -199,14 +205,17 @@
 
 /* mobile : titre en haut, trois arches à feuilleter (la suivante dépasse), appel à l'action dessous */
 @media (max-width: 860px) {
-  .ph-trio { grid-template-columns: 1fr; grid-template-rows: auto auto auto; row-gap: 0; padding: calc(var(--h-header) + 1.1rem) 0 1.4rem; align-items: start; align-content: start; }
+  .ph-trio { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto auto; row-gap: 0; padding: calc(var(--h-header) + 1.1rem) 0 1.4rem; align-items: start; align-content: start; }
   .ph-trio .ph-txt { display: contents; }
-  .ph-trio .ph-titre { grid-row: 1; padding: 0 1.5rem; font-size: clamp(2.2rem, 9.4vw, 2.9rem); display: block; }
+  .ph-trio .ph-puces { display: none; }
+  .ph-trio .ph-kicker { grid-row: 1; padding: 0 1.5rem; margin-bottom: .7rem; font-size: .6rem; letter-spacing: .13em; line-height: 1.5; gap: .5rem; white-space: nowrap; }   /* le petit titre « Boucles d’oreilles à prénom · Genève, Suisse » reste visible avant l’accroche */
+  .ph-trio .ph-kicker::before { width: 22px; flex: none; }
+  .ph-trio .ph-titre { grid-row: 2; padding: 0 1.5rem; font-size: clamp(2.2rem, 9.4vw, 2.9rem); display: block; }
   .ph-trio .ph-titre .ph-l { display: block; } .ph-trio .ph-titre .ph-l:last-child { padding-left: 1.1em; }
-  .ph-trio .ph-cap { grid-row: 3; padding: 1.1rem 1.5rem 0; max-width: none; font-size: 1.15rem; }
-  .ph-trio .ph-cta { grid-row: 4; padding: 0 1.5rem; width: 100%; margin-top: 1.1rem; }
+  .ph-trio .ph-cap { grid-row: 4; padding: 1.1rem 1.5rem 0; max-width: none; font-size: 1.15rem; }
+  .ph-trio .ph-cta { grid-row: 5; padding: 0 1.5rem; width: 100%; margin-top: 1.1rem; }
   .ph-trio .ph-cta .btn { flex: 1 1 100%; }
-  .trx-scene { grid-row: 2; display: block; align-self: auto; margin-top: 1.6rem; }
+  .trx-scene { grid-row: 3; display: block; align-self: auto; margin-top: 1.6rem; }
   .trx { --ar: .78; --aw: min(68vw, 330px); --g: 1.1rem; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 1.5rem 1.2rem; scroll-padding-inline: 1.5rem; scrollbar-width: none; overscroll-behavior-x: contain; }
   .trx::-webkit-scrollbar { display: none; }
   .trx-i { scroll-snap-align: start; translate: none; }
@@ -222,4 +231,4 @@
     @keyframes triFocus { 0% { scale: .88; translate: 0 1.6rem; } 30% { scale: 1; translate: 0 0; } 70% { scale: 1; translate: 0 0; } 100% { scale: .88; translate: 0 1.6rem; } }
   }
 }
-@media (prefers-reduced-motion: reduce) { .trx-foto { clip-path: none !important; } .trx-foto img { scale: 1 !important; } .trx-nom, .trx-bague, .trx-arche::after { opacity: 1 !important; transform: none !important; } .trx-lien { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .trx-foto { clip-path: none !important; } .trx-foto img { scale: 1 !important; } .trx-nom, .trx-arche::after { opacity: 1 !important; transform: none !important; } .trx-bague { opacity: .8 !important; transform: none !important; animation: none !important; } .trx-lien { animation: none !important; } }

@@ -63,8 +63,13 @@ P = [
  ('DSC06206-118', 'invitees-assises-rient', 'Deux invitées assises posent en riant, une coupe à la main'),
  ('/Volumes/My Passport for Mac/MAGALAÏ/Events/11Dec26/Photos/DSC05505-4', 'equipe-polos-bordeaux', 'L’équipe de la soirée en polos bordeaux MAGALAÏ, devant le rideau de velours bordeaux'),
  ('DSC06251-130', 'groupe-sacs-rouges', 'Un groupe d’invitées pose avec les sacs rouges MAGALAÏ devant le rideau bordeaux'),
+ # 16/12 (soir) : 4 photos ajoutées (la 5e envoyée, DSC05922-59, y était déjà)
+ ('DSC06085-82', 'robe-dentelle-grande-boucle', 'Une invitée en robe noire en dentelle tient une grande boucle d’oreille dorée près de la table des créations'),
+ ('DSC06230-125', 'portrait-paillettes-bonnet', 'Deux invitées posent côte à côte, l’une en haut à paillettes et veste blanche, l’autre en pull beige et bonnet de fourrure'),
+ ('DSC06092-83', 'manteau-noir-essai-boucle', 'Une invitée en manteau noir à col de fourrure essaie une boucle d’oreille, des coupes de champagne au premier plan'),
+ ('DSC05999-69', 'serveur-plateau-flutes', 'Un serveur en polo bordeaux MAGALAÏ porte un plateau de flûtes de champagne'),
 ]
-assert len(P) == 50 and len({p[0] for p in P}) == 50
+assert len(P) == 54 and len({p[0] for p in P}) == 54
 
 SRGB = ImageCms.createProfile('sRGB')
 def ouvre(f):
@@ -95,6 +100,9 @@ d1, d2 = items[47], items[48]; del items[47:49]; items[30:30] = [d1, d2]
 # 16/12 : les photos de la même invitée (chemise blanche, à la table) éparpillées : 1re, 13e, 25e et 38e place
 for mot, pos in (('essai-boucle-eclatantes', 12), ('invitee-ajuste-boucle', 24), ('profil-essai-boucle', 37)):
     k = next(i for i, it in enumerate(items) if it['base'].endswith('-' + mot)); items.insert(pos, items.pop(k))
+# 16/12 (soir) : les 4 nouvelles photos sont réparties dans la galerie (3e, 9e, 17e, 26e place) au lieu de finir toutes à la fin
+for mot, pos in (('robe-dentelle-grande-boucle', 2), ('serveur-plateau-flutes', 8), ('manteau-noir-essai-boucle', 16), ('portrait-paillettes-bonnet', 25)):
+    k = next(i for i, it in enumerate(items) if it['base'].endswith('-' + mot)); items.insert(pos, items.pop(k))
 print(f'{len(items)} photos, {total / 1e6:.1f} Mo au total')
 
 chemin = lambda it, lg: f"assets/img/soiree-lancement/{it['base']}-{lg}.webp"
@@ -107,8 +115,7 @@ for k, it in enumerate(items):
     w, h = it['dims'][800]
     html.append(f'''<figure class="soiree-item{' plus' if k >= VISIBLES else ''}" data-k="{k}"><button type="button" class="soiree-btn" aria-label="Agrandir la photo : {it['legende'].replace('"', '&quot;')}"><img src="{chemin(it, 800)}" srcset="{chemin(it, 480)} 480w, {chemin(it, 800)} 800w, {chemin(it, 1400)} 1400w" sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 360px" width="{w}" height="{h}" alt="{it['alt'].replace('"', '&quot;')}" loading="lazy" decoding="async"></button></figure>''')
 bloc = ('<!--SOIREE-->\n<section class="section soiree" id="soiree-lancement" aria-labelledby="t-soiree">\n  <div class="wrap">\n'
-        '    <header class="section-tete"><span class="kicker centre">11 décembre 2026</span><h2 id="t-soiree">Soirée de <em>lancement</em></h2>'
-        '<p class="chapo">Retour en images sur la soirée de lancement MAGALAÏ, le 11 décembre 2026 : les créations, l’équipe et les invitées.</p></header>\n'
+        '    <h2 class="sr-only" id="t-soiree">Photos de la soirée de lancement MAGALAÏ, 11 décembre 2026</h2>\n'
         '    <div class="soiree-grille" id="soiree-grille">\n' + '\n'.join(html) + '\n    </div>\n'
         f'    <p class="soiree-plus"><button type="button" class="btn contour" id="soiree-plus" aria-expanded="false">Voir toutes les photos ({len(items) - VISIBLES} de plus)</button></p>\n'
         '  </div>\n</section>\n<!--/SOIREE-->')
