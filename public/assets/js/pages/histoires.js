@@ -55,7 +55,7 @@ $('#chapitres').innerHTML = cols.map((c, i) => {
   const pieces = variees(liste.filter((p) => p !== emblem), 3);
   const [pa, pb] = PERLES[c.id] || PERLES.essentielles;
   const inv = i % 2 === 1;
-  return `<section class="h-ch" id="ch-${c.id}" data-ch="${i}" style="--tint:${TINTS[c.id] || '#F6EFE2'}" aria-labelledby="t-ch-${c.id}">
+  return `<section class="h-ch" id="ch-${c.id}" data-ch="${i}" style="--tint:${TINTS[c.id] || '#EDE4D6'}" aria-labelledby="t-ch-${c.id}">
     <span class="h-num" aria-hidden="true">${ROMAINS[i] || ''}</span>
     <div class="wrap h-ch-in${inv ? ' inv' : ''}">
       <div class="h-ch-txt">

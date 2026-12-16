@@ -146,9 +146,9 @@ test('accueil : un seul slide « La Maison » (photo du trio, 3 repères), un se
   assert.equal((h.match(/<h1[ >]/g) || []).length, 1);
   assert.match(h, /id="phares"/); assert.equal((h.match(/class="ph-slide( ph-trio)?"/g) || []).length, 1, 'un seul slide : la photo des trois femmes');
   assert.ok(!/magalai-bijoux\/images\/BO-00[123]/.test(h), 'les trois autres boucles d’oreilles ne sont plus dans le slider');
-  assert.match(h, /trio-magalai-boucles-oreilles-v3-1672\.webp/);
+  assert.match(h, /trio-christel-v5-720\.webp/);
   for (const slug of ['christel', 'daniela', 'magali']) { assert.ok(h.includes(`href="produit/${slug}" data-ph-lien`), 'repère ' + slug); assert.equal((await fetch(`${B}/produit/${slug}`)).status, 200); }
-  for (const w of [800, 1200, 1672, 2400]) { const r = await fetch(`${B}/assets/img/photos/trio-magalai-boucles-oreilles-v3-${w}.webp`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); }
+  for (const [n, w] of [['christel', 480], ['christel', 720], ['daniela', 720], ['magali', 720]]) { const r = await fetch(`${B}/assets/img/photos/trio-${n}-v5-${w}.webp`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); }
   assert.equal((await fetch(B + '/assets/css/phares.css')).status, 200); assert.equal((await fetch(B + '/assets/js/phares.js')).status, 200);
   assert.match(h, /<title>La Maison de MAGALAÏ/);
 });

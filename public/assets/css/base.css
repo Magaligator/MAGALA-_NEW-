@@ -11,7 +11,7 @@
 :root {
   --bordeaux: #6E1423; --bordeaux-2: #84202F; --bordeaux-deep: #3D0A13; --bordeaux-pale: #F7ECEC;
   --or: #F1D682; --or-2: #E7C765; --or-deep: #B8923A; --or-ink: #8A6A1C; --or-pale: #FBF4DC;
-  --blanc: #FFFFFF; --ivoire: #FCFAF6; --creme: #F6EFE2; --sable: #E9DDC8; --ligne: #E8DFD0;
+  --blanc: #FCFAF6; --ivoire: #F6F1E8; --creme: #EDE4D6; --sable: #DFD2BE; --ligne: #E2D8C7;
   --encre: #2B1519; --gris: #6E6163; --gris-clair: #A99C9C;
   --f-titre: 'Cormorant Garamond', 'Cormorant', Georgia, 'Times New Roman', serif;
   --f-texte: 'Josefin Slab', 'Josefin Sans', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
@@ -80,7 +80,7 @@ p { margin: 0 0 1em; }
 .btn:active { transform: translateY(1px); }
 .btn.contour { --bg: transparent; --fg: var(--bordeaux); } .btn.contour:hover { background: var(--bordeaux); color: #fff; }
 .btn.or { --bg: var(--or); --fg: var(--bordeaux-deep); --bd: var(--or); } .btn.or::before { background: var(--bordeaux); } .btn.or:hover { background: var(--or-2); border-color: var(--or-2); }
-.btn.clair { --bg: transparent; --fg: #fff; --bd: rgba(255,255,255,.7); } .btn.clair:hover { background: #fff; color: var(--bordeaux); border-color: #fff; }
+.btn.clair { --bg: transparent; --fg: #fff; --bd: rgba(255,255,255,.7); } .btn.clair:hover { background: var(--blanc); color: var(--bordeaux); border-color: #fff; }
 .btn.plein { width: 100%; }
 .btn.petit { min-height: 42px; padding: .6rem 1.2rem; font-size: .72rem; }
 .btn[disabled], .btn.off { opacity: .45; pointer-events: none; }
@@ -144,7 +144,7 @@ p { margin: 0 0 1em; }
 .tiroir.on { transform: none; visibility: visible; transition-delay: 0s; box-shadow: -30px 0 80px -30px rgba(61,10,19,.5); }
 .tiroir-tete { padding: 1.3rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
 .tiroir-tete h2 { font-size: 1.8rem; color: var(--or); font-weight: 400; }
-.tiroir-tete .icon-btn { color: var(--or); } .tiroir-tete .icon-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+.tiroir-tete .icon-btn { color: var(--or); } .tiroir-tete .icon-btn:hover { background: rgba(252, 250, 246,.12); color: #fff; }
 .tiroir-corps { flex: 1; overflow: auto; padding: 1rem 1.5rem; overscroll-behavior: contain; }
 .tiroir-pied { border-top: 1px solid var(--ligne); padding: 1.1rem 1.5rem 1.4rem; background: var(--blanc); display: grid; gap: .8rem; }
 .progress-liv { font-size: .86rem; color: var(--gris); display: grid; gap: .45rem; }
@@ -153,7 +153,7 @@ p { margin: 0 0 1em; }
 .ligne-panier .vignette { background: var(--blanc); border: 1px solid var(--ligne); aspect-ratio: 1; display: grid; place-items: center; padding: 8px; } .ligne-panier .vignette img { max-height: 100%; object-fit: contain; }
 .ligne-panier .nom { font-size: 1.25rem; } .ligne-panier small { display: block; color: var(--gris); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; margin-top: .2rem; }
 .ligne-panier .prix { font-weight: 600; letter-spacing: .06em; text-align: right; }
-.qte { display: inline-flex; align-items: center; border: 1px solid var(--ligne); background: #fff; margin-top: .5rem; } .qte button { width: 34px; height: 34px; font-size: 1.1rem; color: var(--bordeaux); transition: background .25s; } .qte button:hover { background: var(--bordeaux-pale); } .qte span { min-width: 34px; text-align: center; font-weight: 600; font-size: .95rem; }
+.qte { display: inline-flex; align-items: center; border: 1px solid var(--ligne); background: var(--blanc); margin-top: .5rem; } .qte button { width: 34px; height: 34px; font-size: 1.1rem; color: var(--bordeaux); transition: background .25s; } .qte button:hover { background: var(--bordeaux-pale); } .qte span { min-width: 34px; text-align: center; font-weight: 600; font-size: .95rem; }
 .retirer { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; margin-top: .4rem; } .retirer:hover { color: var(--bordeaux); }
 .vide { text-align: center; padding: 3.5rem 1rem; color: var(--gris); } .vide .italique { color: var(--bordeaux); display: block; margin-bottom: .6rem; font-size: 1.6rem; }
 .total-ligne { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.05rem; } .total-ligne b { font-size: 1.35rem; letter-spacing: .04em; }
@@ -167,7 +167,7 @@ p { margin: 0 0 1em; }
 .champ-recherche input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font-family: var(--f-titre); font-size: clamp(1.8rem, 4vw, 3.2rem); font-weight: 300; color: var(--bordeaux); }
 .champ-recherche input::placeholder { color: var(--gris-clair); font-style: italic; }
 .puces { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1.2rem 0 0; }
-.puce { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1rem; border: 1px solid var(--ligne); background: #fff; font-size: .82rem; letter-spacing: .1em; transition: all .3s; }
+.puce { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1rem; border: 1px solid var(--ligne); background: var(--blanc); font-size: .82rem; letter-spacing: .1em; transition: all .3s; }
 .puce:hover { border-color: var(--bordeaux); color: var(--bordeaux); } .puce.actif { background: var(--bordeaux); color: #fff; border-color: var(--bordeaux); }
 .puce.filtre { background: var(--or-pale); border-color: var(--or); color: var(--bordeaux-deep); } .puce.filtre button { font-size: 1rem; line-height: 1; margin-left: .1rem; }
 .recherche-info { margin: 1.4rem 0 .6rem; font-size: .8rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gris); }
@@ -283,7 +283,7 @@ a.mega-t:hover span, a.mega-t:focus-visible span { transform: translateX(3px); }
 .pied .pc-err { font-size: .8rem; color: #f8c4c4; min-height: 1em; }
 .pied .pc-pied { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; }
 .pied form.pc-form .pc-envoyer { padding: .95rem 2.4rem; background: var(--or); color: var(--bordeaux-deep, #4a0d17); font-size: .74rem; letter-spacing: .22em; text-transform: uppercase; font-weight: 700; border: 0; cursor: pointer; transition: background .2s; }
-.pied form.pc-form .pc-envoyer:hover { background: #fff; }
+.pied form.pc-form .pc-envoyer:hover { background: var(--blanc); }
 .pied form.pc-form .pc-envoyer:disabled { opacity: .6; cursor: wait; }
 .pied .pc-retour { margin: 0; font-size: .92rem; color: #fff; }
 @media (max-width: 860px) { .pied-contact { grid-template-columns: 1fr; gap: 1.6rem; padding-bottom: 2.6rem; margin-bottom: 2.6rem; } }

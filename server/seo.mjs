@@ -242,7 +242,7 @@ export function ssrGrille(cat, col) {
 }
 export function ssrSeoText(col) {
   if (!col?.long) return '';
-  return `<div class="prose seo-texte" style="margin-top:3.5rem"><h2>${esc(col.nom)} : ${esc((COL_SEO[col.id] || {}).kw || 'boucles d’oreilles')}</h2>${col.long.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`;
+  return `<div class="univers-texte seo-texte"><div class="ut-tete"><span class="kicker">Notre univers</span><h2>${esc(col.nom)}</h2></div><div class="ut-corps">${col.long.map((t) => `<p>${esc(t)}</p>`).join('')}</div></div>`;
 }
 export function ssrProduit(p, cat) {
   const col = cat.collections.find((c) => c.id === p.collection);
@@ -282,6 +282,6 @@ export function llmsTxt(cat) {
 }
 export const manifestJson = () => JSON.stringify({
   name: 'MAGALAÏ — boucles d’oreilles', short_name: 'MAGALAÏ', description: 'Every earring tells her story', lang: 'fr-CH', start_url: '/', scope: '/', display: 'standalone',
-  background_color: '#FCFAF6', theme_color: '#6E1423',
+  background_color: '#F6F1E8', theme_color: '#6E1423',
   icons: [{ src: '/assets/img/logo/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/assets/img/logo/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
 }, null, 1);

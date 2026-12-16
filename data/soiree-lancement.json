@@ -50,6 +50,26 @@
    }
   },
   {
+   "n": 49,
+   "base": "soiree-lancement-magalai-11-decembre-2026-49-equipe-polos-bordeaux",
+   "alt": "L’équipe de la soirée en polos bordeaux MAGALAÏ, devant le rideau de velours bordeaux — soirée de lancement MAGALAÏ",
+   "legende": "L’équipe de la soirée en polos bordeaux MAGALAÏ, devant le rideau de velours bordeaux",
+   "dims": {
+    "480": [
+     480,
+     640
+    ],
+    "800": [
+     800,
+     1067
+    ],
+    "1400": [
+     1400,
+     1867
+    ]
+   }
+  },
+  {
    "n": 43,
    "base": "soiree-lancement-magalai-11-decembre-2026-43-portrait-main-boucle",
    "alt": "Portrait d’une invitée qui effleure sa boucle d’oreille, devant le rideau bordeaux — soirée de lancement MAGALAÏ",
@@ -230,6 +250,26 @@
    }
   },
   {
+   "n": 22,
+   "base": "soiree-lancement-magalai-11-decembre-2026-22-essai-boucle-eclatantes",
+   "alt": "Une invitée essaie une boucle d’oreille devant un miroir doré, près de la carte « Les Éclatantes » — soirée de lancement MAGALAÏ",
+   "legende": "Une invitée essaie une boucle d’oreille devant un miroir doré, près de la carte « Les Éclatantes »",
+   "dims": {
+    "480": [
+     480,
+     720
+    ],
+    "800": [
+     800,
+     1200
+    ],
+    "1400": [
+     1400,
+     2100
+    ]
+   }
+  },
+  {
    "n": 41,
    "base": "soiree-lancement-magalai-11-decembre-2026-41-portrait-boucles-strass",
    "alt": "Portrait d’une invitée en chemisier bleu nuit portant de longues boucles d’oreilles à strass — soirée de lancement MAGALAÏ",
@@ -294,26 +334,6 @@
    "base": "soiree-lancement-magalai-11-decembre-2026-05-boucle-doree-strass",
    "alt": "Gros plan sur une boucle d’oreille dorée ajourée ornée de strass multicolores — soirée de lancement MAGALAÏ",
    "legende": "Gros plan sur une boucle d’oreille dorée ajourée ornée de strass multicolores",
-   "dims": {
-    "480": [
-     480,
-     720
-    ],
-    "800": [
-     800,
-     1200
-    ],
-    "1400": [
-     1400,
-     2100
-    ]
-   }
-  },
-  {
-   "n": 22,
-   "base": "soiree-lancement-magalai-11-decembre-2026-22-essai-boucle-eclatantes",
-   "alt": "Une invitée essaie une boucle d’oreille devant un miroir doré, près de la carte « Les Éclatantes » — soirée de lancement MAGALAÏ",
-   "legende": "Une invitée essaie une boucle d’oreille devant un miroir doré, près de la carte « Les Éclatantes »",
    "dims": {
     "480": [
      480,
@@ -470,6 +490,26 @@
    }
   },
   {
+   "n": 25,
+   "base": "soiree-lancement-magalai-11-decembre-2026-25-invitee-ajuste-boucle",
+   "alt": "Une invitée ajuste une boucle d’oreille devant un miroir, à côté d’une lampe en cristal — soirée de lancement MAGALAÏ",
+   "legende": "Une invitée ajuste une boucle d’oreille devant un miroir, à côté d’une lampe en cristal",
+   "dims": {
+    "480": [
+     480,
+     720
+    ],
+    "800": [
+     800,
+     1200
+    ],
+    "1400": [
+     1400,
+     2100
+    ]
+   }
+  },
+  {
    "n": 13,
    "base": "soiree-lancement-magalai-11-decembre-2026-13-hotesse-plateau-en-bois",
    "alt": "Une hôtesse en polo bordeaux MAGALAÏ présente des boucles d’oreilles dorées sur un plateau en bois — soirée de lancement MAGALAÏ",
@@ -590,50 +630,50 @@
    }
   },
   {
+   "n": 47,
+   "base": "soiree-lancement-magalai-11-decembre-2026-47-deux-invitees-champagne",
+   "alt": "Deux invitées posent en souriant, une coupe de champagne à la main — soirée de lancement MAGALAÏ",
+   "legende": "Deux invitées posent en souriant, une coupe de champagne à la main",
+   "dims": {
+    "480": [
+     480,
+     720
+    ],
+    "800": [
+     800,
+     1200
+    ],
+    "1400": [
+     1400,
+     2100
+    ]
+   }
+  },
+  {
+   "n": 48,
+   "base": "soiree-lancement-magalai-11-decembre-2026-48-invitees-assises-rient",
+   "alt": "Deux invitées assises posent en riant, une coupe à la main — soirée de lancement MAGALAÏ",
+   "legende": "Deux invitées assises posent en riant, une coupe à la main",
+   "dims": {
+    "480": [
+     480,
+     720
+    ],
+    "800": [
+     800,
+     1200
+    ],
+    "1400": [
+     1400,
+     2100
+    ]
+   }
+  },
+  {
    "n": 19,
    "base": "soiree-lancement-magalai-11-decembre-2026-19-invitee-veste-paillettes",
    "alt": "Une invitée en veste à paillettes regarde les boucles d’oreilles, au pied de l’enseigne MAGALAÏ — soirée de lancement MAGALAÏ",
    "legende": "Une invitée en veste à paillettes regarde les boucles d’oreilles, au pied de l’enseigne MAGALAÏ",
-   "dims": {
-    "480": [
-     480,
-     720
-    ],
-    "800": [
-     800,
-     1200
-    ],
-    "1400": [
-     1400,
-     2100
-    ]
-   }
-  },
-  {
-   "n": 25,
-   "base": "soiree-lancement-magalai-11-decembre-2026-25-invitee-ajuste-boucle",
-   "alt": "Une invitée ajuste une boucle d’oreille devant un miroir, à côté d’une lampe en cristal — soirée de lancement MAGALAÏ",
-   "legende": "Une invitée ajuste une boucle d’oreille devant un miroir, à côté d’une lampe en cristal",
-   "dims": {
-    "480": [
-     480,
-     720
-    ],
-    "800": [
-     800,
-     1200
-    ],
-    "1400": [
-     1400,
-     2100
-    ]
-   }
-  },
-  {
-   "n": 27,
-   "base": "soiree-lancement-magalai-11-decembre-2026-27-profil-essai-boucle",
-   "alt": "Profil d’une invitée qui ajuste une boucle d’oreille devant un miroir rond doré — soirée de lancement MAGALAÏ",
-   "legende": "Profil d’une invitée qui ajuste une boucle d’oreille devant un miroir rond doré",
    "dims": {
     "480": [
      480,
@@ -694,6 +734,26 @@
    "base": "soiree-lancement-magalai-11-decembre-2026-30-conseil-essai-boucle",
    "alt": "Une organisatrice aide une invitée assise à essayer une boucle d’oreille, le buffet en arrière-plan — soirée de lancement MAGALAÏ",
    "legende": "Une organisatrice aide une invitée assise à essayer une boucle d’oreille, le buffet en arrière-plan",
+   "dims": {
+    "480": [
+     480,
+     720
+    ],
+    "800": [
+     800,
+     1200
+    ],
+    "1400": [
+     1400,
+     2100
+    ]
+   }
+  },
+  {
+   "n": 27,
+   "base": "soiree-lancement-magalai-11-decembre-2026-27-profil-essai-boucle",
+   "alt": "Profil d’une invitée qui ajuste une boucle d’oreille devant un miroir rond doré — soirée de lancement MAGALAÏ",
+   "legende": "Profil d’une invitée qui ajuste une boucle d’oreille devant un miroir rond doré",
    "dims": {
     "480": [
      480,
@@ -930,48 +990,8 @@
    }
   },
   {
-   "n": 47,
-   "base": "soiree-lancement-magalai-11-decembre-2026-47-deux-invitees-champagne",
-   "alt": "Deux invitées posent en souriant, une coupe de champagne à la main — soirée de lancement MAGALAÏ",
-   "legende": "Deux invitées posent en souriant, une coupe de champagne à la main",
-   "dims": {
-    "480": [
-     480,
-     720
-    ],
-    "800": [
-     800,
-     1200
-    ],
-    "1400": [
-     1400,
-     2100
-    ]
-   }
-  },
-  {
-   "n": 48,
-   "base": "soiree-lancement-magalai-11-decembre-2026-48-invitees-assises-rient",
-   "alt": "Deux invitées assises posent en riant, une coupe à la main — soirée de lancement MAGALAÏ",
-   "legende": "Deux invitées assises posent en riant, une coupe à la main",
-   "dims": {
-    "480": [
-     480,
-     720
-    ],
-    "800": [
-     800,
-     1200
-    ],
-    "1400": [
-     1400,
-     2100
-    ]
-   }
-  },
-  {
-   "n": 49,
-   "base": "soiree-lancement-magalai-11-decembre-2026-49-groupe-sacs-rouges",
+   "n": 50,
+   "base": "soiree-lancement-magalai-11-decembre-2026-50-groupe-sacs-rouges",
    "alt": "Un groupe d’invitées pose avec les sacs rouges MAGALAÏ devant le rideau bordeaux — soirée de lancement MAGALAÏ",
    "legende": "Un groupe d’invitées pose avec les sacs rouges MAGALAÏ devant le rideau bordeaux",
    "dims": {

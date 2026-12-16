@@ -61,13 +61,14 @@ P = [
  ('DSC06262-133', 'plateau-boucles', 'Une organisatrice et une invitée sourient, un plateau en bois de boucles d’oreilles entre les mains'),
  ('DSC06266-134', 'deux-invitees-champagne', 'Deux invitées posent en souriant, une coupe de champagne à la main'),
  ('DSC06206-118', 'invitees-assises-rient', 'Deux invitées assises posent en riant, une coupe à la main'),
+ ('/Volumes/My Passport for Mac/MAGALAÏ/Events/11Dec26/Photos/DSC05505-4', 'equipe-polos-bordeaux', 'L’équipe de la soirée en polos bordeaux MAGALAÏ, devant le rideau de velours bordeaux'),
  ('DSC06251-130', 'groupe-sacs-rouges', 'Un groupe d’invitées pose avec les sacs rouges MAGALAÏ devant le rideau bordeaux'),
 ]
-assert len(P) == 49 and len({p[0] for p in P}) == 49
+assert len(P) == 50 and len({p[0] for p in P}) == 50
 
 SRGB = ImageCms.createProfile('sRGB')
 def ouvre(f):
-    im = Image.open(os.path.join(SRC, f + '.jpg'))
+    im = Image.open((f if f.startswith('/') else os.path.join(SRC, f)) + '.jpg')
     icc = im.info.get('icc_profile'); im = im.convert('RGB')
     if icc:
         try: im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)), SRGB, outputMode='RGB')
@@ -86,9 +87,14 @@ for n, (f, mot, alt) in enumerate(P, 1):
     legende = alt[0].upper() + alt[1:] if alt[0].islower() else alt
     items.append({'n': n, 'base': base, 'alt': alt + ' — soirée de lancement MAGALAÏ', 'legende': legende, 'dims': dims})
 # ordre d'affichage : les 12 premières mélangent créations, équipe et invitées (les autres s'ouvrent avec « Voir toutes les photos »)
-PREMIERES = ['essai-boucle-miroir', 'gros-plan-essai-boucle', 'portrait-main-boucle', 'boucles-soraia', 'invitee-fourrure-brune', 'invitee-miroir-dore', 'table-des-creations', 'portrait-chemise-blanche', 'lampe-en-cristal', 'invitees-echangent', 'boucles-cauris', 'portrait-boucles-strass', 'ecrin-rouge', 'deux-femmes-rideau', 'boucle-doree-strass', 'essai-boucle-eclatantes', 'invitees-rient-miroir']
+PREMIERES = ['essai-boucle-miroir', 'gros-plan-essai-boucle', 'equipe-polos-bordeaux', 'portrait-main-boucle', 'boucles-soraia', 'invitee-fourrure-brune', 'invitee-miroir-dore', 'table-des-creations', 'portrait-chemise-blanche', 'lampe-en-cristal', 'invitees-echangent', 'boucles-cauris', 'portrait-boucles-strass', 'ecrin-rouge', 'deux-femmes-rideau', 'boucle-doree-strass', 'essai-boucle-eclatantes', 'invitees-rient-miroir']
 rang = {m: i for i, m in enumerate(PREMIERES)}
 items.sort(key=lambda it: (rang.get(it['base'].split('-', 6)[-1].split('-', 1)[-1], 99), it['n']))
+# 16/12 : les photos affichées en 48e et 49e position passent en 31e et 32e
+d1, d2 = items[47], items[48]; del items[47:49]; items[30:30] = [d1, d2]
+# 16/12 : les photos de la même invitée (chemise blanche, à la table) éparpillées : 1re, 13e, 25e et 38e place
+for mot, pos in (('essai-boucle-eclatantes', 12), ('invitee-ajuste-boucle', 24), ('profil-essai-boucle', 37)):
+    k = next(i for i, it in enumerate(items) if it['base'].endswith('-' + mot)); items.insert(pos, items.pop(k))
 print(f'{len(items)} photos, {total / 1e6:.1f} Mo au total')
 
 chemin = lambda it, lg: f"assets/img/soiree-lancement/{it['base']}-{lg}.webp"

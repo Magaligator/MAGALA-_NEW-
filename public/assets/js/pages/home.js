@@ -22,7 +22,7 @@ $('#reassure').innerHTML = [['bolt', 'Express', 'Commandé avant midi, livré le
 // ------------------------------------------------------------------ collections : une pièce emblème par collection
 $('#grille-collections').innerHTML = S.collections().map((c) => {
   const p = S.produits().find((x) => x.collection === c.id && x.vedette) || S.parCollection(c.id)[0];
-  return `<a class="col-carte" href="${urlCollection(c.id)}" style="--tint:${TINTS[c.id] || '#F6EFE2'}"><div class="arche">${p ? `<img src="${asset(p.images[0].src)}" alt="Boucles d’oreilles ${esc(p.nom)} — ${esc(c.nom)}" loading="lazy" width="520" height="520">` : ''}</div>
+  return `<a class="col-carte" href="${urlCollection(c.id)}" style="--tint:${TINTS[c.id] || '#EDE4D6'}"><div class="arche">${p ? `<img src="${asset(p.images[0].src)}" alt="Boucles d’oreilles ${esc(p.nom)} — ${esc(c.nom)}" loading="lazy" width="520" height="520">` : ''}</div>
     <div>${colNom(c, 'clamp(1.8rem,2.6vw,2.5rem)')}<small>${esc(c.accroche)}</small></div><p>${esc(c.texte)}</p></a>`;
 }).join('');
 

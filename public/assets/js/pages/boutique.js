@@ -27,7 +27,7 @@ function renderHead() {
     w.innerHTML = `<nav class="fil" aria-label="Fil d’Ariane"><a href="${urlPage('index')}">Accueil</a><span>/</span><a href="${urlPage('boutique')}">Boutique</a><span>/</span>${esc(col.nom)}</nav>
       <h1 class="nom-xl">${colNom(col, 'clamp(2.6rem,6.4vw,5.4rem)')}</h1>
       <p class="kicker centre" style="margin-top:1rem">${esc(col.accroche)}</p><p class="chapo">${esc(col.texte)}</p>`;
-    const seo = $('#seotexte'); if (seo && col.long?.length && !seo.children.length) seo.innerHTML = `<div class="prose seo-texte" style="margin-top:3.5rem"><h2>${esc(col.nom)}</h2>${col.long.map((t) => `<p>${esc(t)}</p>`).join('')}</div>`;
+    const seo = $('#seotexte'); if (seo && col.long?.length && !seo.children.length) seo.innerHTML = `<div class="univers-texte seo-texte"><div class="ut-tete"><span class="kicker">Notre univers</span><h2>${esc(col.nom)}</h2></div><div class="ut-corps">${col.long.map((t) => `<p>${esc(t)}</p>`).join('')}</div></div>`;
   } else if (st.favoris) {
     document.title = 'Mes favoris | MAGALAÏ';
     w.innerHTML = `<nav class="fil"><a href="${urlPage('index')}">Accueil</a><span>/</span>Favoris</nav><h1>Mes <em>favoris</em></h1><p class="chapo">Les pièces que vous avez aimées, gardées au chaud.</p>`;
