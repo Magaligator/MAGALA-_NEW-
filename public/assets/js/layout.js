@@ -12,7 +12,7 @@ const logoSvg = () => `<svg viewBox="0 0 ${LOGO.w} ${LOGO.h}" role="img" aria-la
 
 function annonce() {
   return `<div class="annonce velours" id="annonce" role="region" aria-label="Informations de la boutique"><div class="annonce-msgs">
-    <a class="annonce-msg is-on" href="${urlPage('livraison')}"><span><b>Express</b> · commandez avant midi, livré le jour même</span><i class="sep masque-m"></i><span class="masque-m">Rapide 1 à 2 jours</span><i class="sep masque-m"></i><span class="masque-m">Standard 3 à 5 jours</span></a>
+    <a class="annonce-msg is-on" href="${urlPage('livraison')}"><span class="masque-m"><b>Express</b> · commandez avant midi, livré le jour même</span><span class="a-deux masque-d"><b>Express</b> · livré le jour même<small>Commandez avant midi</small></span><i class="sep masque-m"></i><span class="masque-m">Rapide 1 à 2 jours</span><i class="sep masque-m"></i><span class="masque-m">Standard 3 à 5 jours</span></a>
     <a class="annonce-msg" href="${urlPage('occasions')}#cadeaux"><span>Un cadeau qui ne fait jamais <b>petit</b></span><i class="sep masque-m"></i><span class="masque-m">Écrin cadeau ${moneyExact(S.ecrinPrix())}</span></a>
     <a class="annonce-msg" href="${urlPage('livraison')}"><span>Livraison Standard <b>offerte dès ${moneyExact(S.seuilGratuit() ?? 49.9)}</b></span><i class="sep masque-m"></i><span class="masque-m">Échanges acceptés sous 3 jours</span></a></div></div>`;
 }

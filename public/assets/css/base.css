@@ -215,7 +215,9 @@ p { margin: 0 0 1em; }
 .menu-mobile nav a small { font-family: var(--f-texte); font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gris); }
 @media (max-width: 640px) {
   :root { --h-header: 64px; --w: min(1360px, 100% - 2rem); }
+  :root { --h-annonce: 44px; }   /* 16/12 : l'annonce Express tient sur 2 lignes (« Express · livré le jour même » / « Commandez avant midi ») au lieu d'être coupée */
   .annonce { font-size: .64rem; letter-spacing: .14em; } .annonce .masque-m { display: none; }
+  .annonce .a-deux { text-align: center; line-height: 1.35; } .annonce .a-deux small { display: block; font-size: .6rem; font-weight: 600; letter-spacing: .16em; color: #fff; opacity: .85; }
   .icon-btn { width: 42px; height: 42px; }
   .pied-grille { grid-template-columns: 1fr; }
   .pied { padding-top: 3.5rem; margin-top: 4rem; }
@@ -231,6 +233,8 @@ p { margin: 0 0 1em; }
 .annonce-msg[hidden] { display: none; }
 .annonce-msg .sep { width: 5px; height: 5px; border-radius: 50%; background: var(--or); opacity: .7; }
 .annonce-msg b { color: #fff; font-weight: 700; }
+.annonce .masque-d { display: none; }   /* version 2 lignes : mobile seulement */
+@media (max-width: 640px) { .annonce .masque-d { display: block; } }
 .annonce-msg:hover { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .annonce-msg { transition: none; } }
 .vp-pill { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .95rem; margin-right: .4rem; border: 1px solid var(--bordeaux); color: var(--bordeaux); font-size: .66rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; white-space: nowrap; transition: background .3s, color .3s; }

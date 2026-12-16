@@ -2675,6 +2675,11 @@
           "id": "vue-1",
           "label": "Vue 1",
           "src": "assets/img/ivoire/yara/vue-1.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/yara/porte-1.webp"
         }
       ],
       "refListing": "BO-L058",
@@ -2717,7 +2722,23 @@
       "aValider": [
         "prix"
       ],
-      "images": []
+      "images": [
+        {
+          "id": "ensemble",
+          "label": "Vue d'ensemble",
+          "src": "assets/img/ivoire/mystere/ensemble.webp"
+        },
+        {
+          "id": "vue-1",
+          "label": "Vue 1",
+          "src": "assets/img/ivoire/mystere/vue-1.webp"
+        },
+        {
+          "id": "porte-1",
+          "label": "Portée",
+          "src": "assets/img/ivoire/mystere/porte-1.webp"
+        }
+      ]
     },
     {
       "ref": "MG-050",
