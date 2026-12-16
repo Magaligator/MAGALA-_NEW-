@@ -44,3 +44,15 @@
 
 @media (max-width: 860px) { .gal { column-count: 2; column-gap: .8rem; } .gal-item figcaption b { font-size: 1rem; } .gal-btn { outline-offset: 4px; } .gal-lb[open] { grid-template-columns: 1fr; } .gal-nav { position: fixed; bottom: 1rem; } .gal-prec { left: 1rem; } .gal-suiv { right: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .gal-live i, .gal-item.neuf { animation: none; } .gal-btn img { transition: none; } }
+
+/* 16/12/2026 — « Soirée de lancement » : galerie en mosaïque, photos prises dans le HTML ; les suivantes s'ouvrent avec le bouton */
+.soiree { padding-bottom: clamp(1rem, 2vw, 2rem); }
+.soiree-grille { column-count: 3; column-gap: clamp(.7rem, 1.6vw, 1.4rem); margin-top: clamp(1.4rem, 3vw, 2.4rem); }
+.soiree-item { break-inside: avoid; margin: 0 0 clamp(.7rem, 1.6vw, 1.4rem); }
+.soiree-item.plus { display: none; } .soiree-grille.tout .soiree-item.plus { display: block; }
+.soiree-btn { display: block; width: 100%; padding: 0; border: 0; background: var(--champagne, #F6E9D8); cursor: zoom-in; overflow: hidden; border-radius: 3px; }
+.soiree-btn img { display: block; width: 100%; height: auto; transition: transform 1.2s var(--ease-out); }
+.soiree-btn:hover img, .soiree-btn:focus-visible img { transform: scale(1.04); }
+.soiree-btn:focus-visible { outline: 2px solid var(--or-deep); outline-offset: 3px; }
+.soiree-plus { text-align: center; margin: clamp(1.2rem, 3vw, 2rem) 0 0; }
+@media (max-width: 900px) { .soiree-grille { column-count: 2; } }

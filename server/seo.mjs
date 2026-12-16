@@ -2,6 +2,14 @@
 // sitemap.xml, robots.txt, llms.txt, manifest. Tout est généré à partir du catalogue (aucune saisie à refaire).
 import { config, SHOP } from './config.mjs';
 import { nomSvg } from './catalogue.mjs';
+import { readFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Soirée de lancement (11/12/2026) : photos de la page « Occasions spéciales » (écrites par tools/soiree-lancement-1612.py)
+const soireeLancement = () => { try { const f = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'soiree-lancement.json'); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; } catch { return null; } };
+const soireeLd = () => { const d = soireeLancement(); if (!d) return null; return { '@context': 'https://schema.org', '@type': 'ImageGallery', name: 'Soirée de lancement MAGALAÏ — 11 décembre 2026', description: 'Photos de la soirée de lancement de MAGALAÏ, boucles d’oreilles : créations, équipe et invitées.', url: abs('/occasions') + '#soiree-lancement', dateCreated: d.date, creator: { '@id': ORG_ID() }, image: d.photos.map((p) => ({ '@type': 'ImageObject', contentUrl: abs(`/${d.dossier}/${p.base}-1400.webp`), thumbnailUrl: abs(`/${d.dossier}/${p.base}-480.webp`), name: p.legende, caption: p.legende, description: p.alt, width: 1400, height: p.dims['1400'][1], encodingFormat: 'image/webp', uploadDate: d.date, creditText: 'MAGALAÏ', copyrightNotice: '© MAGALAÏ' })) }; };
+const soireeSitemap = () => { const d = soireeLancement(); return d ? d.photos.map((p) => `<image:image><image:loc>${esc(abs(`/${d.dossier}/${p.base}-1400.webp`))}</image:loc><image:title>${esc(p.legende)}</image:title><image:caption>${esc(p.alt)}</image:caption></image:image>`).join('') : ''; };
 
 // ------------------------------------------------------------------ utilitaires
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -132,7 +140,7 @@ export function metaFor(route, ctx) {
       return { ...base, path: '/visite', title: 'Visite 3D de la boutique | MAGALAÏ', description: 'Promenez-vous dans la boutique MAGALAÏ en 3D : chaque boucle d’oreilles est présentée de face, collection par collection, jusqu’à l’écrin cadeau.',
         ogImage: ogImageFor('default'), ld: [crumbs(['Visite 3D', null])] };
     case 'occasions':
-      return { ...base, path: '/occasions', title: 'Occasions spéciales : nos boucles d’oreilles portées | MAGALAÏ', description: 'Mariages, soirées, cadeaux : les boucles d’oreilles MAGALAÏ portées pour de vrai, dans une galerie mise à jour en direct. L’univers de la marque.', ogImage: ogImageFor('default'), ld: [crumbs(['Occasions spéciales', null])] };
+      return { ...base, path: '/occasions', title: 'Occasions spéciales et soirée de lancement | MAGALAÏ', description: 'Mariages, soirées, cadeaux : les boucles d’oreilles MAGALAÏ portées pour de vrai. Revivez en photos la soirée de lancement du 11 décembre 2026.', ogImage: ogImageFor('default'), ld: [crumbs(['Occasions spéciales', null]), soireeLd()].filter(Boolean) };
     case 'livraison':
       return { ...base, path: '/livraison', title: 'Livraison Express le jour même, Rapide, Standard | MAGALAÏ', description: 'Trois modes de livraison pour vos boucles d’oreilles : Express le jour même, Rapide en 1 à 2 jours, Standard en 3 à 5 jours. Suivi, écrin et échanges.', ogImage: ogImageFor('default'), ld: [crumbs(['Livraison', null]), faqLd()] };
     case 'histoire':
@@ -264,7 +272,7 @@ export function sitemapXml(cat, { lastmod = {} } = {}) {
     u('/', '1.0', 'weekly'), u('/boutique', '0.9', 'daily'),
     ...cat.collections.map((c) => u(`/boutique/${c.id}`, '0.8', 'weekly')),
     ...cat.produits.map((p) => u(`/produit/${p.slug}`, '0.7', 'weekly', (p.images || []).map((i) => `<image:image><image:loc>${esc(abs('/' + i.src))}</image:loc><image:title>${esc(altPhoto(p, cat, i.label))}</image:title></image:image>`).join(''), p.updatedAt?.slice(0, 10))),
-    u('/occasions', '0.7', 'monthly'), u('/visite', '0.5', 'monthly'), u('/livraison', '0.5', 'monthly'), u('/histoire', '0.5', 'monthly'), u('/contact', '0.4', 'yearly'), u('/infos', '0.2', 'yearly'),
+    u('/occasions', '0.7', 'monthly', soireeSitemap()), u('/visite', '0.5', 'monthly'), u('/livraison', '0.5', 'monthly'), u('/histoire', '0.5', 'monthly'), u('/contact', '0.4', 'yearly'), u('/infos', '0.2', 'yearly'),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${rows.join('\n')}\n</urlset>\n`;
 }

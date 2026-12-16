@@ -332,3 +332,13 @@ html.am .occ-rouge .ex-lieux .ic { width: 13px; height: 13px; }
 html.am .occ-rouge .occ-ex p { max-width: 31ch; font-size: .9rem; line-height: 1.45; align-self: start; }
 html.am .occ-rouge .occ-ex .lien { align-self: end; margin: 0; }
 html.am .occ-rouge .occ-ex .lien { transform: translateY(4px); }
+
+/* 16/12/2026 — page Histoire : trio de photos de la soirée de lancement (grande photo + deux détails), remplace le portrait seul */
+.histoire-trio { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr 1fr; gap: clamp(.9rem, 1.8vw, 1.3rem); aspect-ratio: 5 / 5.6; width: 100%; max-width: 560px; margin-inline: auto; position: relative; padding: 9px; }
+.histoire-trio figure { margin: 0; overflow: hidden; background: var(--champagne, #F6E9D8); position: relative; }
+.histoire-trio img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1.4s var(--ease-out, ease); }
+.histoire-trio figure:hover img { transform: scale(1.05); }
+.histoire-trio .trio-grand { grid-row: 1 / 3; border-radius: 999px 999px 0 0; outline: 1px solid var(--filet); outline-offset: 5px; }
+.histoire-trio .trio-haut { border-radius: 4px; }
+.histoire-trio .trio-bas { border-radius: 4px; outline: 1px solid var(--filet); outline-offset: 5px; }
+@media (max-width: 860px) { .histoire-trio { max-width: 440px; } }
