@@ -283,7 +283,7 @@
       "occasions": [
         "quotidien"
       ],
-      "description": "Un motif géométrique décliné en quatre harmonies : blanc, bleu, violet mélangé et noir mélangé. Les lignes nettes et les nuances se répondent, de la douceur au contraste, selon la version choisie. Un bijou graphique pour jouer avec la couleur sans surcharger sa tenue.",
+      "description": "Un motif géométrique décliné en trois harmonies : bleu, violet mélangé et noir mélangé. Les lignes nettes et les nuances se répondent, de la douceur au contraste, selon la version choisie. Un bijou graphique pour jouer avec la couleur sans surcharger sa tenue.",
       "personnalite": "Celle qu’on porte du matin au soir.",
       "dimensions": null,
       "poids": null,
@@ -350,7 +350,10 @@
         "prix"
       ],
       "finition": null,
-      "details": "Géométrique; blanc, bleu, violet mélangé, noir mélangé"
+      "details": "Géométrique; bleu, violet mélangé, noir mélangé",
+      "couleursEpuisees": [
+        "blanc"
+      ]
     },
     {
       "ref": "MG-006",

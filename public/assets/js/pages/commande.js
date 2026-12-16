@@ -148,7 +148,8 @@ async function submit(e) {
       for (const m of d.champs.manque) { S.majStock(m.slug, m.disponible ?? 0); S.rabote(m.slug, m.disponible ?? 0); }
       $('#err-global').textContent = `Certaines pièces ne sont plus disponibles en quantité suffisante : ${d.champs.manque.map((m) => `${m.nom || m.slug} (${m.disponible ?? 0} restant)`).join(', ')}. Votre panier a été mis à jour.`;
       render();
-    } else if (d.champs) { erreurs(d.champs); $('#err-global').textContent = er.message; } else $('#err-global').textContent = er.message || 'Une erreur est survenue, réessayez.';
+    } else if (d.champs?.couleurEpuisee) { const c = d.champs.couleurEpuisee; S.removeFromCart(c.slug, c.couleur); $('#err-global').textContent = `${er.message} Elle a été retirée de votre panier.`; render(); }
+    else if (d.champs) { erreurs(d.champs); $('#err-global').textContent = er.message; } else $('#err-global').textContent = er.message || 'Une erreur est survenue, réessayez.';
   }
 }
 

@@ -7,7 +7,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { getDb } from '../db.mjs';
 import { config } from '../config.mjs';
 import * as D from './domain.mjs';
-import { couleurDe } from '../../public/assets/js/teintes.js';
+import { couleurDe, couleurEpuisee } from '../../public/assets/js/teintes.js';
 
 const { EventError, nowMs, tx, norm, NAME_RE, EMAIL_RE, cleanTxt } = D;
 export const COOKIE = 'mgguest';
@@ -130,7 +130,11 @@ const qtyOf = (v) => { const q = Math.floor(Number(v)); if (!Number.isFinite(q) 
 
 /** Quantité ABSOLUE d'une création (0 = retirer). On ne peut pas dépasser la disponibilité du moment ; on peut toujours réduire. */
 /** Couleur choisie (10/12/2026) : seulement une couleur de la pièce (« Bleu »), sinon '' */
-export const couleurOf = (d, sku, couleur) => { if (!couleur) return ''; const p = d.prepare('SELECT images FROM produits WHERE ref = ?').get(String(sku)); return p ? couleurDe(p, couleur) : ''; };
+export const couleurOf = (d, sku, couleur) => {
+  if (!couleur) return ''; const p = d.prepare('SELECT images, couleurs_epuisees FROM produits WHERE ref = ?').get(String(sku)); if (!p) return '';
+  if (couleurEpuisee(p, couleur)) throw new D.EventError('couleur_epuisee', `Cette couleur (${couleur}) n’est plus disponible.`, { status: 409 });
+  return couleurDe(p, couleur);
+};
 export function setItem(s, sku, qty, couleur = '') {
   const q = qtyOf(qty);
   return tx((d) => {
@@ -154,7 +158,8 @@ export function replaceCart(s, items) {
   return tx((d) => {
     const t = nowMs(); const ev = writable(d, s); D.expireInTx(d, t);
     const c = ensureCart(d, s, t); const merged = new Map(); const skipped = [];
-    for (const it of list.slice(0, 50)) { const q = qtyOf(it?.qty); if (!it?.sku || !q) continue; const key = JSON.stringify([String(it.sku), couleurOf(d, it.sku, it.couleur)]); merged.set(key, Math.min(MAX_QTY, (merged.get(key) || 0) + q)); }
+    for (const it of list.slice(0, 50)) { const q = qtyOf(it?.qty); if (!it?.sku || !q) continue; let col; try { col = couleurOf(d, it.sku, it.couleur); } catch { skipped.push({ sku: String(it.sku), couleur: it.couleur, available: 0 }); continue; }   // couleur épuisée : la ligne est ignorée
+      const key = JSON.stringify([String(it.sku), col]); merged.set(key, Math.min(MAX_QTY, (merged.get(key) || 0) + q)); }
     if (merged.size > MAX_LINES) throw new EventError('cart_full', `Au plus ${MAX_LINES} créations différentes par sélection`, { status: 422 });
     d.prepare('DELETE FROM event_cart_items WHERE cart_id = ?').run(c.id);
     const pris = new Map();   // déjà gardé pour cette création (toutes couleurs)

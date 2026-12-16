@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { config, ROOT, SHOP } from './config.mjs';
 import { slugify } from './catalogue.mjs';
 import { applyMigrations, repairSchema } from './migrations.mjs';
-import { couleurDe } from '../public/assets/js/teintes.js';   // couleurs d'une pièce : même règle que le site
+import { couleurDe, couleurEpuisee } from '../public/assets/js/teintes.js';   // couleurs d'une pièce : même règle que le site
 
 let db;
 export const now = () => new Date().toISOString();
@@ -64,6 +64,11 @@ export function openDb(file = config.dbFile) {
   const colsC = db.prepare('PRAGMA table_info(commandes)').all().map((c) => c.name);
   for (const [c, def] of [['ecrins', 'INTEGER NOT NULL DEFAULT 0'], ['ecrin_prix', 'REAL NOT NULL DEFAULT 0']]) if (!colsC.includes(c)) db.exec(`ALTER TABLE commandes ADD COLUMN ${c} ${def}`);
   applyMigrations(db);   // migrations versionnées (module événement, etc.)
+  // 16/12/2026 : Anissa blanche épuisée — la fiche ne cite plus cette couleur (remplacements ciblés et sans effet une fois faits ; un texte retouché dans l'admin n'est pas écrasé)
+  try {
+    db.prepare("UPDATE produits SET description = replace(description, 'quatre harmonies : blanc, bleu, violet mélangé et noir mélangé', 'trois harmonies : bleu, violet mélangé et noir mélangé') WHERE slug = 'anissa'").run();
+    db.prepare("UPDATE produits SET details = 'Géométrique; bleu, violet mélangé, noir mélangé' WHERE slug = 'anissa' AND details = 'Géométrique; blanc, bleu, violet mélangé, noir mélangé'").run();
+  } catch { /* base de test minimale */ }
   for (let i = 0; i < 2; i++) { const r = repairSchema(db); if (r.length) console.log(`[base] schéma complété : ${r.join(', ')}`); else break; }   // 2 passages : un index peut dépendre d'une colonne ajoutée au 1er
   return db;
 }
@@ -80,6 +85,7 @@ export function rowToProduct(r) {
     description: r.description, personnalite: r.personnalite,
     dimensions: r.dimensions, poids: r.poids, fermoir: r.fermoir, images: P(r.images, []), updatedAt: r.updated_at,
     nomSource: r.nom_source, provisoire: !!r.provisoire,
+    couleursEpuisees: P(r.couleurs_epuisees, []),
     finition: r.finition, details: r.details, refListing: r.ref_listing, aValider: P(r.a_valider, []), prixModifieLe: r.prix_modifie_le || null,
   };
 }
@@ -115,12 +121,12 @@ export function upsertProduct(p, { keepStock = false } = {}) {
   const ref = p.ref || prev?.ref || `MG-${String(ordre).padStart(3, '0')}`;
   const stock = keepStock && prev ? prev.stock : Math.max(0, Math.floor(Number(p.stock ?? prev?.stock ?? 0)));
   d.prepare(`INSERT INTO produits (slug, ref, nom, collection, type, prix, stock, nouveau, vedette, actif, ordre, matiere, pierre,
-      couleurs, occasions, description, personnalite, dimensions, poids, fermoir, images, nom_source, provisoire, finition, details, ref_listing, a_valider, created_at, updated_at)
+      couleurs, occasions, description, personnalite, dimensions, poids, fermoir, images, nom_source, provisoire, finition, details, ref_listing, a_valider, couleurs_epuisees, created_at, updated_at)
     VALUES (:slug,:ref,:nom,:collection,:type,:prix,:stock,:nouveau,:vedette,:actif,:ordre,:matiere,:pierre,:couleurs,:occasions,
-      :description,:personnalite,:dimensions,:poids,:fermoir,:images,:nom_source,:provisoire,:finition,:details,:ref_listing,:a_valider,:ts,:ts)
+      :description,:personnalite,:dimensions,:poids,:fermoir,:images,:nom_source,:provisoire,:finition,:details,:ref_listing,:a_valider,:couleurs_epuisees,:ts,:ts)
     ON CONFLICT(slug) DO UPDATE SET ref=:ref, nom=:nom, collection=:collection, type=:type, prix=:prix, stock=:stock, nouveau=:nouveau,
       vedette=:vedette, actif=:actif, ordre=:ordre, matiere=:matiere, pierre=:pierre, couleurs=:couleurs, occasions=:occasions,
-      description=:description, personnalite=:personnalite, dimensions=:dimensions, poids=:poids, fermoir=:fermoir, images=:images, nom_source=:nom_source, provisoire=:provisoire, finition=:finition, details=:details, ref_listing=:ref_listing, a_valider=:a_valider, updated_at=:ts`)
+      description=:description, personnalite=:personnalite, dimensions=:dimensions, poids=:poids, fermoir=:fermoir, images=:images, nom_source=:nom_source, provisoire=:provisoire, finition=:finition, details=:details, couleurs_epuisees=:couleurs_epuisees, ref_listing=:ref_listing, a_valider=:a_valider, updated_at=:ts`)
     .run({
       slug, ref, nom: p.nom, collection: p.collection, type: p.type ?? null, prix: Number(p.prix), stock,
       nouveau: p.nouveau ? 1 : 0, vedette: p.vedette ? 1 : 0, actif: (p.actif === false || !(Number(p.prix) > 0)) ? 0 : 1, ordre,
@@ -130,6 +136,7 @@ export function upsertProduct(p, { keepStock = false } = {}) {
       images: J(p.images ?? P(prev?.images, [])), nom_source: p.nomSource ?? prev?.nom_source ?? null,
       provisoire: (p.provisoire ?? (prev ? !!prev.provisoire : false)) ? 1 : 0, ts: now(),
       finition: p.finition !== undefined ? p.finition : (prev?.finition ?? null), details: p.details !== undefined ? p.details : (prev?.details ?? null),
+      couleurs_epuisees: J(p.couleursEpuisees !== undefined ? p.couleursEpuisees : P(prev?.couleurs_epuisees, [])),
       ref_listing: p.refListing !== undefined ? p.refListing : (prev?.ref_listing ?? null), a_valider: J(p.aValider !== undefined ? p.aValider : P(prev?.a_valider, [])),
     });
   return getProduct(slug);
@@ -274,6 +281,7 @@ export function createOrder(input) {
     for (const [slug, qty] of merged) {
       const p = d.prepare('SELECT * FROM produits WHERE slug = ? AND actif = 1').get(slug);
       if (!p) { manque.push({ slug, raison: 'indisponible' }); continue; }
+      for (const c of parCouleur.get(slug).keys()) if (c && couleurEpuisee(p, c)) throw new OrderError(`${p.nom} — ${c} n’est plus disponible. Retirez-la de votre panier ou choisissez une autre couleur.`, { status: 409, code: 'couleur', fields: { couleurEpuisee: { slug, nom: p.nom, couleur: c } } });
       const dispo = p.stock - (held.get(p.ref) || 0);
       if (dispo < qty) { manque.push({ slug, nom: p.nom, raison: 'stock', disponible: Math.max(0, dispo) }); continue; }
       items.push({ p, qty });

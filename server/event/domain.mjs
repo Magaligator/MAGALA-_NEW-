@@ -8,7 +8,7 @@ import { EventEmitter } from 'node:events';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { getDb } from '../db.mjs';
 import { config } from '../config.mjs';
-import { teintes, couleurDe } from '../../public/assets/js/teintes.js';
+import { teintes, couleurDe, imagesVisibles } from '../../public/assets/js/teintes.js';
 import { normalizePhone } from '../sms.mjs';
 
 export const bus = new EventEmitter(); bus.setMaxListeners(200);
@@ -149,7 +149,7 @@ export function availabilityMap(d, eventId) {
   for (const r of rows) { const physical = r.allocated - r.sold; m.set(r.sku, { allocated: r.allocated, sold: r.sold, reserved: r.reserved, physical, available: Math.max(0, physical - r.reserved) }); }
   return m;
 }
-const productBySku = (d, sku) => { const p = d.prepare('SELECT ref, slug, nom, collection, type, prix, stock, images, actif, provisoire, couleurs, matiere, pierre, finition FROM produits WHERE ref = ?').get(sku); return p ? { ...p, nomComplet: nomComplet(d, p) } : p; };
+const productBySku = (d, sku) => { const p = d.prepare('SELECT ref, slug, nom, collection, type, prix, stock, images, actif, provisoire, couleurs, matiere, pierre, finition, couleurs_epuisees FROM produits WHERE ref = ?').get(sku); return p ? { ...p, nomComplet: nomComplet(d, p) } : p; };
 /** Finition affichée (« dorée », « argentée ») quand plusieurs pièces actives portent le même prénom (ex. Daniela) — sinon null */
 export const LIB_FINITION = (f) => String(f || '').trim().toLowerCase().replace(/^doré$/, 'dorée').replace(/^argenté$/, 'argentée');
 export function finitionDistincte(d, p) {
@@ -161,8 +161,8 @@ export const nomComplet = (d, p) => { const f = finitionDistincte(d, p); return 
 /** Photo d'une couleur (version 480 px des photos studio) — null si la pièce n'a qu'une couleur */
 const imgCouleur = (p, nom) => { if (!nom) return null; try { const t = teintes(p).find((x) => x.nom === nom); const im = t && (t.vues[0] || t.porte); return im ? im.src.replace(/(\/img\/ivoire\/.+)\.webp$/, '$1-480.webp') : null; } catch { return null; } };
 /** Couleurs proposées à la soirée : { nom, fond, image } (rien si la pièce n'a qu'une couleur) */
-const teintesSoiree = (p, hide) => { try { return teintes(p).map((t) => ({ nom: t.nom, fond: t.fond, image: hide ? null : imgCouleur(p, t.nom) })); } catch { return []; } };
-const imgOf = (p) => { try { const im = JSON.parse(p.images || '[]')[0]; return im ? im.src.replace('ensemble.webp', 'mini.webp') : null; } catch { return null; } };
+const teintesSoiree = (p, hide) => { try { return teintes(p).filter((t) => !t.epuisee).map((t) => ({ nom: t.nom, fond: t.fond, image: hide ? null : imgCouleur(p, t.nom) })); } catch { return []; } };
+const imgOf = (p) => { try { const im = imagesVisibles(p)[0]; return im ? im.src.replace('ensemble.webp', 'mini.webp') : null; } catch { return null; } };
 const cents = (prix) => Math.round(Number(prix) * 100);
 
 /** Allocation à l'ouverture : live = unités retirées du stock de la boutique ; répétition = copie sans toucher au stock réel */
@@ -367,7 +367,7 @@ export function availability() {
   if (!ev || ev.status === 'draft') return { event: publicEvent(ev), available: {}, rev: revOf(ev, []) };
   expireDue();
   const av = availabilityMap(d, ev.id); const hide = (p) => p.provisoire && !showProvisionalImages(ev);
-  const rows = d.prepare('SELECT ref, prix, images, provisoire FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all().filter((p) => inEvent(ev, av.get(p.ref))).map((p) => [p.ref, cents(p.prix), hide(p) ? 0 : (imgOf(p) ? 1 : 0)]);
+  const rows = d.prepare('SELECT ref, prix, images, provisoire, couleurs_epuisees FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all().filter((p) => inEvent(ev, av.get(p.ref))).map((p) => [p.ref, cents(p.prix), hide(p) ? 0 : (imgOf(p) ? 1 : 0)]);
   const available = {}; for (const [sku] of rows) available[sku] = av.get(sku).available;
   return { event: publicEvent(ev), available, rev: revOf(ev, rows) };
 }
@@ -375,7 +375,7 @@ export function eventCatalogue(showProvisional) {
   const d = getDb(); const ev = currentEvent(d);
   if (!ev || ev.status === 'draft') return { products: [], event: publicEvent(ev), rev: revOf(ev, []) };
   const av = availabilityMap(d, ev.id);
-  const rows = d.prepare('SELECT ref, slug, nom, collection, type, prix, images, provisoire, couleurs, matiere, pierre, description, finition FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all();
+  const rows = d.prepare('SELECT ref, slug, nom, collection, type, prix, images, provisoire, couleurs, matiere, pierre, description, finition, couleurs_epuisees FROM produits WHERE actif = 1 ORDER BY ordre, rowid').all();
   const products = [];
   for (const p of rows) {
     const a = av.get(p.ref); if (!inEvent(ev, a)) continue;   // stock lié : une pièce épuisée reste affichée « épuisée » (16/12/2026)

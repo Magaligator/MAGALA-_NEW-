@@ -23,6 +23,8 @@ export async function init() {
   // reprise du stock côté panier : on rabote les quantités au stock réel
   const vus = new Map(); for (const l of state.cart) { const p = bySlug(l.slug); const deja = vus.get(l.slug) || 0; l.qty = Math.max(0, Math.min(l.qty, p.stock - deja)); vus.set(l.slug, deja + l.qty); }
   state.cart = state.cart.filter((l) => l.qty > 0);
+  // couleur épuisée depuis le dernier passage (ex. Anissa blanche) : la ligne quitte le panier
+  state.cart = state.cart.filter((l) => { if (!l.couleur) return true; const T = teintes(bySlug(l.slug) || {}); return T.length < 2 || T.some((t) => t.nom === l.couleur); });
   return state;
 }
 

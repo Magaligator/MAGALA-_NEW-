@@ -1,5 +1,6 @@
 // Administration : pièces (prénom, prix, stock, photos), commandes, alertes et e-mails
 import { LOGO } from '/assets/js/brand.js';
+import { teintes } from '/assets/js/teintes.js';
 import '/assets/js/oeil.js';   // œil « afficher le mot de passe » (09/12/2026)
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -84,6 +85,7 @@ function openForm(p) {
   <div class="g3"><div class="champ"><label>Prénom</label><input name="nom" required value="${esc(v.nom || '')}" ${isNew ? '' : 'readonly'}></div><div class="champ"><label>Collection</label><select name="collection">${COLS().map(([id, n]) => `<option value="${id}" ${v.collection === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div><div class="champ"><label>Type</label><select name="type">${TYPES.map(([id, n]) => `<option value="${id}" ${v.type === id ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
   <div class="g3"><div class="champ"><label>Prix (CHF)</label><input name="prix" type="number" step="0.05" min="0" required value="${v.prix}"></div><div class="champ"><label>Stock</label><input name="stock" type="number" min="0" required value="${v.stock}"></div><div class="champ"><label>Pierre</label><input name="pierre" placeholder="zircon, perle…" value="${esc(v.pierre || '')}"></div></div>
   <div class="g2"><div class="champ"><label>Matière</label><input name="matiere" placeholder="Argent 925, argent plaqué or 14 k, argent plaqué or rose 14 k, zircon…" value="${esc(v.matiere || '')}"></div><div class="champ"><label>Couleurs (séparées par des virgules)</label><input name="couleurs" placeholder="or, vert, blanc" value="${esc((v.couleurs || []).join(', '))}"></div></div>
+  ${(() => { const T = teintes(v); return T.length ? `<div class="champ"><label>Couleurs épuisées</label><div class="cases">${T.map((t) => `<label><input type="checkbox" name="epu" value="${t.cle}" ${t.epuisee ? 'checked' : ''}>${esc(t.nom)} (épuisée)</label>`).join('')}</div><p class="aide" style="margin:.3rem 0 0">Cocher une couleur qui n’existe plus : elle disparaît de la boutique, du panier et de la vente privée (photos, pastilles, filtres). Les anciennes ventes restent comptées. Pensez à corriger le stock ci-dessus.</p></div>` : ''; })()}
   <div class="champ"><label>Occasions</label><div class="cases">${OCC.map(([id, n]) => `<label><input type="checkbox" name="occ" value="${id}" ${(v.occasions || []).includes(id) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>
   <div class="champ"><label>Description de la boucle d’oreilles</label><textarea name="description" rows="2">${esc(v.description || '')}</textarea></div>
   <div class="champ"><label>Petite phrase liée à la personnalité</label><textarea name="personnalite" rows="2" placeholder="Nala assume : …">${esc(v.personnalite || '')}</textarea></div>
@@ -101,7 +103,7 @@ function openForm(p) {
   $('#f-prod', dlg).onsubmit = async (e) => {
     e.preventDefault(); const f = new FormData(e.target); const err = $('#ferr', dlg); err.textContent = '';
     const body = { slug: p?.slug, nom: f.get('nom').trim(), collection: f.get('collection'), type: f.get('type'), prix: Number(f.get('prix')), stock: Number(f.get('stock')), pierre: f.get('pierre').trim() || null, matiere: f.get('matiere').trim() || null,
-      couleurs: f.get('couleurs').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean), occasions: f.getAll('occ'), description: f.get('description').trim(), personnalite: f.get('personnalite').trim(),
+      couleurs: f.get('couleurs').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean), occasions: f.getAll('occ'), couleursEpuisees: $('[name="epu"]', dlg) ? f.getAll('epu') : (p?.couleursEpuisees || []), description: f.get('description').trim(), personnalite: f.get('personnalite').trim(),
       dimensions: f.get('dimensions').trim() || null, poids: f.get('poids').trim() || null, fermoir: f.get('fermoir').trim() || null, nouveau: !!f.get('nouveau'), vedette: !!f.get('vedette'), actif: !!f.get('actif'), provisoire: !!f.get('provisoire'), images: p?.images || [] };
     try {
       const r = await api('produit', body); const slug = r.produit.slug; const rm = $('#rm-white', dlg).checked;
