@@ -231,7 +231,9 @@ export function createOrder(input) {
   const d = getDb();
   const errors = {};
   const c = input.client || {}, a = input.adresse || {};
-  const client = { prenom: clean(c.prenom, 60), nom: clean(c.nom, 60), email: clean(c.email, 120).toLowerCase(), tel: clean(c.tel, 40) };
+  const client = { prenom: clean(c.prenom, 60), nom: clean(c.nom, 60), email: clean(c.email, 120).toLowerCase(), tel: clean(c.tel, 40),
+    canalRecu: c.canalRecu === 'sms' ? 'sms' : 'email',   // reçu de commande par SMS ou par e-mail, au choix de la cliente (16/12/2026)
+    promo: c.promo === true || c.promo === 'true' || c.promo === 1 };   // accepte les nouveautés/promotions sur ce même canal
   const adresse = { rue: clean(a.rue, 120), complement: clean(a.complement, 120), npa: clean(a.npa, 12), ville: clean(a.ville, 80), pays: clean(a.pays || 'Suisse', 60) };
   if (!client.prenom) errors['client.prenom'] = 'Prénom requis';
   if (!client.nom) errors['client.nom'] = 'Nom requis';
@@ -239,6 +241,7 @@ export function createOrder(input) {
   if (!adresse.rue) errors['adresse.rue'] = 'Adresse requise';
   if (!adresse.npa) errors['adresse.npa'] = 'NPA requis';
   if (!adresse.ville) errors['adresse.ville'] = 'Ville requise';
+  if (client.canalRecu === 'sms' && client.tel.replace(/\D/g, '').length < 9) errors['client.tel'] = 'Numéro de téléphone requis pour recevoir le reçu par SMS';
   const modeId = String(input.livraison || '');
   if (!SHOP.livraison.some((x) => x.id === modeId)) errors.livraison = 'Choisissez un mode de livraison';
   if ((modeId === 'express' || modeId === 'rapide') && client.tel.replace(/\D/g, '').length < 9) errors['client.tel'] = 'Téléphone requis pour la livraison express/rapide';
@@ -415,6 +418,15 @@ export function markEmail(id, statut, { erreur = null, fichier = null } = {}) {
   getDb().prepare('UPDATE emails SET statut = ?, erreur = ?, fichier = COALESCE(?, fichier), sent_at = ? WHERE id = ?')
     .run(statut, erreur, fichier, statut === 'envoye' || statut === 'fichier' ? now() : null, id);
 }
+/** Abonnée aux nouveautés/promotions (canal « email » ou « sms »). Une réinscription réactive une désinscription. */
+export function addAbonne({ canal, adresse, prenom = null, source = null, ref = null }) {
+  const c = canal === 'sms' ? 'sms' : 'email';
+  const a = clean(adresse, 120); if (!a) return false;
+  getDb().prepare(`INSERT INTO abonnes (canal, adresse, prenom, source, ref, created_at) VALUES (?,?,?,?,?,?)
+    ON CONFLICT(canal, adresse) DO UPDATE SET desinscrit_at = NULL, prenom = COALESCE(excluded.prenom, prenom)`).run(c, c === 'email' ? a.toLowerCase() : a, prenom ? clean(prenom, 60) : null, source, ref, now());
+  return true;
+}
+export const listAbonnes = () => getDb().prepare('SELECT canal, adresse, prenom, source, ref, created_at, desinscrit_at FROM abonnes ORDER BY id').all();
 export const listMessages = (limit = 200) => getDb().prepare('SELECT id, nom, email, sujet, message, created_at FROM messages ORDER BY id DESC LIMIT ?').all(limit);
 export function addMessage(m) {
   getDb().prepare('INSERT INTO messages (nom, email, sujet, message, created_at) VALUES (?,?,?,?,?)').run(clean(m.nom, 80), clean(m.email, 120), clean(m.sujet, 120), clean(m.message, 3000), now());

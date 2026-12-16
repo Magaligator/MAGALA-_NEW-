@@ -94,4 +94,11 @@ export function send(msg) {
   } catch (e) { console.error('[sms]', e.message); return null; }
 }
 
+/** Reçu de commande de la boutique (SMS choisi par la cliente) : numéro, total, paiement TWINT si besoin, lien de suivi. */
+export function texteRecuCommande(o) {
+  const base = (config.publicUrl || `http://localhost:${config.port}`).replace(/\/$/, '');
+  const paiement = o.statut === 'payee' ? 'Paiement recu.' : `A regler par TWINT au ${config.twintNumber} (message : ${o.numero}).`;
+  return `MAGALAI : merci ${o.client.prenom} ! Commande ${o.numero}, ${Number(o.total).toFixed(2)} CHF. ${paiement} Suivi : ${base}/merci?n=${o.numero}&t=${o.token}`;
+}
+
 export const list = (limit = 200) => getDb().prepare('SELECT id, canal, destinataire, texte, type, ref, statut, erreur, tentatives, created_at, sent_at FROM sms ORDER BY id DESC LIMIT ?').all(limit);

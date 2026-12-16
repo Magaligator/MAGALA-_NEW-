@@ -43,7 +43,13 @@ function render() {
       ${champ('email', 'E-mail', { type: 'email', auto: 'email', ph: 'prenom@exemple.ch' })}
       <div class="ligne2">${champ('prenom', 'Prénom', { auto: 'given-name' })}${champ('nom', 'Nom', { auto: 'family-name' })}</div>
       ${champ('tel', 'Téléphone', { type: 'tel', auto: 'tel', ph: '+41 79 000 00 00', req: false })}
-      <p class="aide" style="margin:0">Le téléphone est indispensable pour une livraison Express ou Rapide (le coursier vous appelle).</p></section>
+      <p class="aide" style="margin:0">Le téléphone est indispensable pour une livraison Express ou Rapide (le coursier vous appelle), ou si vous choisissez le reçu par SMS.</p>
+      <div class="canal-recu" style="margin-top:1.2rem"><b style="display:block;margin-bottom:.5rem">Comment souhaitez-vous recevoir votre reçu ?</b>
+        <div class="liv-choix" role="radiogroup" aria-label="Canal du reçu de commande">
+          <label class="liv-carte"><input type="radio" name="canal" value="email" checked>${icon('mail')}<span><b>Par e-mail</b><small>Reçu détaillé et lien de suivi.</small></span></label>
+          <label class="liv-carte"><input type="radio" name="canal" value="sms">${icon('phone')}<span><b>Par SMS</b><small>Récapitulatif court et lien de suivi sur votre téléphone.</small></span></label></div>
+        <label class="interrupteur" style="margin-top:.8rem"><input type="checkbox" id="promo"><span id="promo-txt"></span></label>
+        <p class="aide" style="margin:.4rem 0 0">Facultatif. Désinscription possible à tout moment, sur simple demande à info@magalai.ch.</p></div></section>
     <section class="etape"><h2><b>02</b> Adresse de livraison</h2>
       <p class="aide" style="margin:-.3rem 0 1rem">À la maison ou au bureau : indiquez le lieu où vous serez le jour de la livraison.</p>
       ${champ('rue', 'Rue et numéro', { auto: 'address-line1' })}${champ('complement', 'Société, étage, code d’accès', { auto: 'address-line2', req: false })}
@@ -68,7 +74,14 @@ function render() {
   recap(); bind();
 }
 
+function majPromo() {
+  const sms = $('input[name="canal"]:checked')?.value === 'sms';
+  const t = $('#promo-txt'); if (t) t.innerHTML = sms ? '<b>Oui, je souhaite recevoir les nouveautés et offres MAGALAÏ par SMS</b>' : '<b>Oui, je souhaite recevoir les nouveautés, offres et la newsletter MAGALAÏ par e-mail</b>';
+  const l = $('#err-canal'); if (l) l.textContent = '';
+}
+
 function bind() {
+  $$('input[name="canal"]').forEach((r) => r.addEventListener('change', majPromo)); majPromo();
   $$('input[name="livraison"]').forEach((r) => r.addEventListener('change', () => { livraison = r.value; sessionStorage.setItem('mg.liv', livraison); recap(); }));
   const cad = $('#cadeau'); $('#cadeau-actif').addEventListener('change', (e) => { cad.classList.toggle('on', e.target.checked); S.setCadeau({ actif: e.target.checked }); });
   $('#cadeau-msg').addEventListener('input', (e) => S.setCadeau({ message: e.target.value })); $('#cadeau-de').addEventListener('input', (e) => S.setCadeau({ de: e.target.value }));
@@ -94,12 +107,14 @@ async function submit(e) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) local.email = 'E-mail invalide';
   if (!v('rue')) local.rue = 'Adresse requise'; if (!v('npa')) local.npa = 'NPA requis'; if (!v('ville')) local.ville = 'Ville requise';
   if ((livraison === 'express' || livraison === 'rapide') && v('tel').replace(/\D/g, '').length < 9) local.tel = 'Téléphone requis pour la livraison Express / Rapide';
+  const canalRecu = $('input[name="canal"]:checked')?.value === 'sms' ? 'sms' : 'email';
+  if (canalRecu === 'sms' && v('tel').replace(/\D/g, '').length < 9) local.tel = 'Numéro de téléphone requis pour recevoir le reçu par SMS';
   erreurs(local); $('#err-global').textContent = '';
   if (Object.keys(local).length) { $('#err-global').textContent = 'Merci de compléter les champs en rouge.'; return; }
   const btn = $('#btn-confirmer'); btn.disabled = true; btn.textContent = 'Enregistrement…';
   const g = S.state.cadeau;
   const payload = {
-    client: { prenom: v('prenom'), nom: v('nom'), email: v('email'), tel: v('tel') },
+    client: { prenom: v('prenom'), nom: v('nom'), email: v('email'), tel: v('tel'), canalRecu, promo: !!$('#promo')?.checked },
     adresse: { rue: v('rue'), complement: v('complement'), npa: v('npa'), ville: v('ville'), pays: $('#pays').value },
     livraison, paiement: $('input[name="paiement"]:checked')?.value || '',   // vide : le serveur applique le mode configuré (TWINT hors démo)
     ecrins: S.ecrins(), cadeau: { actif: g.actif, message: g.message, de: g.de }, lignes: S.state.cart.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.couleur ? { couleur: l.couleur } : {}) })),
