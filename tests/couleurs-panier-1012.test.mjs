@@ -73,7 +73,7 @@ test('écrans : pastilles dans le catalogue de la soirée et des vendeuses, coul
 
 test('photos plus légères sur mobile : versions réduites + srcset (slider, écrin, galerie, histoire), grandes photos gardées', () => {
   const idx = rd('public/index.html');
-  for (const f of ['BO-001-1', 'BO-002-2', 'BO-003-3']) for (const w of [480, 640, 800]) assert.ok(idx.includes(`magalai-bijoux/images/${f}-${w}.webp ${w}w`), f + ' ' + w);
+  for (const w of [800, 1200, 1672, 2400]) assert.ok(idx.includes(`trio-magalai-boucles-oreilles-v3-${w}.webp ${w}w`), 'trio ' + w);
   assert.match(idx, /ecrin-photo-700\.webp 700w/); assert.doesNotMatch(idx, /<img[^>]+src="assets\/img\/packaging\/ecrin-photo-originale\.jpg"/);
   assert.match(rd('public/assets/js/pages/galerie.js'), /-600\.webp/);
   for (const f of ['public/contact.html', 'public/histoire.html', 'public/assets/js/pages/merci.js']) assert.doesNotMatch(rd(f), /ecrin-photo-originale-s\.jpg/, f);

@@ -29,6 +29,7 @@ async function load(withJournal = false) {
   } catch (e) { if (handle401(e)) return; message = e instanceof ApiError && e.code === 'network' ? 'Réseau indisponible.' : e.message; }
   render();
 }
+let couleursOuvertes = new Set();   // 16/12/2026 : pièces dont le détail « vendues par couleur » est déplié
 let ligneSku = null;   // 15/12/2026 : ligne du tableau Stock qui vient d'être modifiée (message affiché sur la ligne)
 async function act(path, body = {}, ok = '', { reload = true } = {}) {
   message = ''; succes = '';
@@ -93,11 +94,20 @@ const prixVente = (c) => (c == null ? '—' : chf(c));   // colonne « Prix de v
 const prixInput = (s) => (s.priceCents == null ? '—' : `<span class="st-prix">CHF <input type="number" min="0.05" step="0.05" value="${(s.priceCents / 100).toFixed(2)}" data-prix="${esc(s.sku)}" aria-label="Prix de vente de ${esc(s.name)}"></span>${s.priceChangedAt ? `<br><span class="st-prix-ok" title="Prix modifié le ${new Date(s.priceChangedAt).toLocaleString('fr-CH', { dateStyle: 'short', timeStyle: 'short' })}">✓ modifié le ${new Date(s.priceChangedAt).toLocaleString('fr-CH', { dateStyle: 'short', timeStyle: 'short' })}</span>` : ''}`);
 function stockRows(edit) {
   // 15/12/2026 : à sa demande, les pièces retenues (commandes en cours) ne sont plus affichées ni déduites ici : Disponibles = Boutique − Vendues
-  return O.stock.map((s) => { const dispo = Math.max(0, s.allocated - s.sold); return `<tr class="${dispo === 0 ? 'zero' : dispo === 1 ? 'bas' : ''}"><td class="st-mini">${esc(s.sku)}</td><td>${esc(s.name)}</td>
+  return O.stock.map((s) => { const dispo = Math.max(0, s.allocated - s.sold); return `<tr class="${dispo === 0 ? 'zero' : dispo === 1 ? 'bas' : ''}"><td class="st-mini">${esc(s.sku)}</td><td>${esc(s.name)}${s.couleurs?.length ? `<br><button type="button" class="st-btn petit contour" style="margin-top:.3rem" data-act="couleurs-toggle" data-sku="${esc(s.sku)}" aria-expanded="${couleursOuvertes.has(s.sku)}">${couleursOuvertes.has(s.sku) ? 'Masquer' : 'Vendues par couleur'} ${couleursOuvertes.has(s.sku) ? '▴' : '▾'}</button>` : ''}</td>
     <td class="num">${prixInput(s)}</td>
     <td class="num">${edit ? `<input type="number" min="${s.sold}" value="${s.allocated}" data-boutique="${esc(s.sku)}" aria-label="Boutique ${esc(s.name)}">` : s.allocated}</td>
     <td class="num">${edit ? `<input type="number" min="0" value="${s.sold}" data-vendues="${esc(s.sku)}" aria-label="Vendues ${esc(s.name)}">` : s.sold}</td>
-    <td class="num"><b>${dispo}</b>${s.reserved > dispo ? `<br><small class="st-ligne-msg err" title="Cette commande ne pourra pas être encaissée tant que le stock ne suffit pas">⚠ ${s.reserved} en commande, pas assez en stock</small>` : ''}${s.sku === ligneSku && (message || succes) ? `<br><small class="st-ligne-msg ${message ? 'err' : 'ok'}" role="${message ? 'alert' : 'status'}">${message ? esc(message) : '✓ enregistré'}</small>` : ''}</td></tr>`; }).join('');
+    <td class="num"><b>${dispo}</b>${s.reserved > dispo ? `<br><small class="st-ligne-msg err" title="Cette commande ne pourra pas être encaissée tant que le stock ne suffit pas">⚠ ${s.reserved} en commande, pas assez en stock</small>` : ''}${s.sku === ligneSku && (message || succes) ? `<br><small class="st-ligne-msg ${message ? 'err' : 'ok'}" role="${message ? 'alert' : 'status'}">${message ? esc(message) : '✓ enregistré'}</small>` : ''}</td></tr>${s.couleurs?.length && couleursOuvertes.has(s.sku) ? couleursRow(s, edit) : ''}`; }).join('');
+}
+/** 16/12/2026 : détail « vendues par couleur » d'une pièce proposée en plusieurs couleurs (le total « Vendues » = la somme, donc le stock de la boutique suit) */
+function couleursRow(s, edit) {
+  const pastille = (fond) => `<span aria-hidden="true" style="display:inline-block;width:1rem;height:1rem;border-radius:50%;background:${esc(fond || '#ccc')};border:1px solid rgba(0,0,0,.25);vertical-align:-.2rem;margin-right:.45rem"></span>`;
+  const champs = s.couleurs.map((c) => `<label style="display:flex;align-items:center;gap:.5rem;justify-content:space-between;min-width:11rem;padding:.35rem .6rem;border:1px solid #e6dcc9;border-radius:6px;background:#fff"><span>${pastille(c.fond)}${esc(c.nom)}</span>${edit ? `<input type="number" min="0" value="${c.vendues}" data-vcol="${esc(c.nom)}" style="width:4.5rem" aria-label="Vendues en ${esc(c.nom)} : ${esc(s.name)}">` : `<b>${c.vendues}</b>`}</label>`).join('');
+  return `<tr class="st-couleurs"><td></td><td colspan="5" style="background:#faf6ee"><p style="margin:.3rem 0 .5rem"><b>${esc(s.name)} — pièces vendues, couleur par couleur</b></p>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem">${champs}</div>
+    <p class="aide" style="margin:.5rem 0;color:var(--gris)">Le total « Vendues » de la pièce est la somme des couleurs${s.sansCouleur ? ` + <b>${s.sansCouleur}</b> vendue(s) sans couleur précisée` : ''}. Le stock de la boutique en ligne suit aussitôt (une pièce vendue en moins = une pièce de plus en stock).</p>
+    ${edit ? `<button type="button" class="st-btn petit" data-act="couleurs-save" data-sku="${esc(s.sku)}">Enregistrer par couleur</button>` : ''}</td></tr>`;
 }
 const STOCK_HEAD = '<tr><th>SKU</th><th>Création</th><th class="num">Prix de vente</th><th class="num">Boutique</th><th class="num">Vendues</th><th class="num">Disponibles</th></tr>';
 const STOCK_AIDE = (edit) => `<p class="aide" style="margin:.2rem 0 .8rem;color:var(--gris)"><b>Boutique</b> = pièces mises en vente pour la soirée (vendues comprises) · <b>Disponibles</b> = Boutique − Vendues. ${edit ? 'Les chiffres se corrigent directement dans le tableau. Corriger « Vendues » (jusqu’à 0) ne crée ni n’annule <b>aucun paiement</b> : c’est votre saisie qui fait foi (pour une vente payée hors plateforme : Outils &amp; secours → vente de secours).' : 'Les corrections de stock sont possibles quand l’événement est ouvert.'} Le <b>prix de vente</b> est celui de la boutique en ligne et de la vente privée : le modifier ici le change partout (les commandes déjà validées gardent leur prix).</p>`;
@@ -319,6 +329,11 @@ root.addEventListener('click', async (e) => {
   if (b.dataset.open) { detail(Number(b.dataset.open)); return; }
   if (b.dataset.edituser) { formUser(users.find((u) => u.id === Number(b.dataset.edituser))); return; }
   const a = b.dataset.act; if (!a) return;
+  if (a === 'couleurs-toggle') { const k = b.dataset.sku; if (couleursOuvertes.has(k)) couleursOuvertes.delete(k); else couleursOuvertes.add(k); render(); return; }
+  if (a === 'couleurs-save') {
+    const k = b.dataset.sku; const tr = b.closest('tr'); const couleurs = {}; tr.querySelectorAll('[data-vcol]').forEach((i) => { couleurs[i.dataset.vcol] = Number(i.value) || 0; });
+    ligneSku = k; await act('admin/stock-couleurs', { sku: k, couleurs }, `${k} : ventes par couleur enregistrées — le stock de la boutique est à jour.`); return;
+  }
   if (a === 'alloc-all') { alloc = Object.fromEntries(O.products.map((p) => [p.sku, p.webStock])); render(); }
   else if (a === 'alloc-none') { alloc = Object.fromEntries(O.products.map((p) => [p.sku, 0])); render(); }
   else if (a === 'newuser') formUser(null);

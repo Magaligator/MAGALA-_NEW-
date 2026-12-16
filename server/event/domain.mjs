@@ -208,8 +208,9 @@ export function setAllocation(id, sku, qty, actor) {
 /** Onglet Stock (16/12/2026) : « Boutique » (pièces mises en vente pour la soirée, vendues comprises) et « Vendues » modifiables.
  *  Disponibles = Boutique − Vendues − réservées. Corriger « Vendues » ne crée ni n'annule AUCUN paiement (la vente de secours, elle, en crée un) ; 0 est permis.
  *  Stock lié : le stock du site devient Boutique − Vendues. Lot séparé : allocation et vendues du lot (le stock réel n'est touché qu'en mode réel). */
-export function setStockSoiree(id, sku, { boutique = null, vendues = null } = {}, actor) {
-  return tx((d) => {
+export const setStockSoiree = (id, sku, vals = {}, actor) => tx((d) => stockSoireeTx(d, id, sku, vals, actor));
+function stockSoireeTx(d, id, sku, { boutique = null, vendues = null } = {}, actor) {
+  {
     const ev = mustEvent(d, id); if (ev.status !== 'open') throw new EventError('bad_state', 'L’événement doit être ouvert pour corriger le stock');
     const p = productBySku(d, sku); if (!p) throw new EventError('unknown_sku', 'SKU inconnu', { status: 404 });
     const a = availabilityMap(d, id).get(sku) || { allocated: 0, sold: 0, reserved: 0 };
@@ -240,6 +241,31 @@ export function setStockSoiree(id, sku, { boutique = null, vendues = null } = {}
     }
     audit(d, asStaff(actor), 'stock.correct', 'sku', null, { sku, boutique: [a.allocated, B], vendues: [a.sold, V] }, id); signal('stock', id);
     return availabilityMap(d, id).get(sku);
+  }
+}
+/** « Vendues » par couleur (16/12/2026) : pour une pièce proposée en plusieurs couleurs, on précise combien de pièces de chaque couleur ont été vendues.
+ *  payées = lignes de commande payées portant cette couleur ; ajustement = saisie manuelle (peut être négative). Le total « Vendues » de la pièce
+ *  (donc le stock de la boutique) en est la somme + les ventes sans couleur précisée. */
+function etatCouleurs(d, id, sku, p) {
+  let noms = []; try { noms = teintes(p).map((t) => t.nom); } catch { /* pièce sans photos par couleur */ }
+  if (!noms.length) return null;
+  const payees = new Map(d.prepare("SELECT ri.couleur AS c, SUM(ri.qty) AS n FROM reservation_items ri JOIN reservations r ON r.id = ri.reservation_id WHERE r.event_id = ? AND ri.sku = ? AND r.pay_state = 'paid' AND ri.couleur IS NOT NULL AND ri.couleur != '' GROUP BY ri.couleur").all(id, sku).map((x) => [x.c, x.n]));
+  const adj = new Map(d.prepare('SELECT couleur AS c, qty FROM event_sold_couleur WHERE event_id = ? AND sku = ?').all(id, sku).map((x) => [x.c, x.qty]));
+  const liste = noms.map((nom) => ({ nom, payees: payees.get(nom) || 0, adj: adj.get(nom) || 0 })).map((c) => ({ ...c, vendues: Math.max(0, c.payees + c.adj) }));
+  const total = availabilityMap(d, id).get(sku)?.sold ?? 0;
+  return { liste, sansCouleur: Math.max(0, total - liste.reduce((n, c) => n + c.vendues, 0)) };
+}
+export function setVenduesCouleurs(id, sku, par, actor) {
+  return tx((d) => {
+    const p = productBySku(d, sku); if (!p) throw new EventError('unknown_sku', 'SKU inconnu', { status: 404 });
+    const et = etatCouleurs(d, id, sku, p); if (!et) throw new EventError('no_colours', 'Cette pièce n’a qu’une couleur', { status: 422 });
+    const neuf = new Map();
+    for (const c of et.liste) { const v = par?.[c.nom]; const n = v == null || v === '' ? c.vendues : Math.floor(Number(v)); if (!(n >= 0) || n > 9999) throw new EventError('invalid', `Quantité invalide pour ${c.nom}`, { status: 422 }); neuf.set(c.nom, n); }
+    const V = [...neuf.values()].reduce((n, x) => n + x, 0) + et.sansCouleur;
+    stockSoireeTx(d, id, sku, { vendues: V }, actor);   // met à jour « Vendues », le stock de la boutique et le journal des mouvements
+    for (const c of et.liste) d.prepare('INSERT INTO event_sold_couleur (event_id, sku, couleur, qty) VALUES (?,?,?,?) ON CONFLICT(event_id, sku, couleur) DO UPDATE SET qty = excluded.qty').run(id, sku, c.nom, neuf.get(c.nom) - c.payees);
+    audit(d, asStaff(actor), 'stock.couleurs', 'sku', null, { sku, vendues: Object.fromEntries(neuf) }, id); signal('stock', id);
+    return etatCouleurs(d, id, sku, p);
   });
 }
 /** Répétition ouverte en lot séparé → stock LIÉ à la boutique (15/12/2026) : le stock de la répétition (Boutique − Vendues) devient le stock réel de la boutique,
@@ -948,8 +974,8 @@ export function overview() {
     const t = nowMs(); expireInTx(d, t);
     const ev = currentEvent(d); if (!ev) return { event: publicEvent(null), events: [] };
     const av = availabilityMap(d, ev.id);
-    const names = new Map(d.prepare('SELECT ref, nom, stock, prix, prix_modifie_le FROM produits').all().map((p) => [p.ref, p]));
-    const stock = [...av.entries()].map(([sku, a]) => ({ sku, name: names.get(sku)?.nom || sku, webStock: names.get(sku)?.stock ?? 0, priceCents: names.has(sku) ? cents(names.get(sku).prix) : null, priceChangedAt: names.get(sku)?.prix_modifie_le || null, ...a })).sort((x, y) => x.sku.localeCompare(y.sku));
+    const names = new Map(d.prepare('SELECT ref, nom, stock, prix, prix_modifie_le, images FROM produits').all().map((p) => [p.ref, p]));
+    const stock = [...av.entries()].map(([sku, a]) => ({ sku, name: names.get(sku)?.nom || sku, webStock: names.get(sku)?.stock ?? 0, priceCents: names.has(sku) ? cents(names.get(sku).prix) : null, priceChangedAt: names.get(sku)?.prix_modifie_le || null, ...a, ...((e) => e ? { couleurs: e.liste.map((c) => ({ nom: c.nom, fond: (teintes(names.get(sku)).find((t) => t.nom === c.nom) || {}).fond, vendues: c.vendues })), sansCouleur: e.sansCouleur } : {})(etatCouleurs(d, ev.id, sku, names.get(sku))) })).sort((x, y) => x.sku.localeCompare(y.sku));
     const counts = d.prepare('SELECT state, COUNT(*) AS n FROM reservations WHERE event_id = ? GROUP BY state').all(ev.id);
     const rev = d.prepare(`SELECT p.method, SUM(p.amount_cents) AS cents, COUNT(*) AS n FROM payments p JOIN reservations r ON r.id = p.reservation_id WHERE r.event_id = ? AND p.status = 'paid' GROUP BY p.method`).all(ev.id);
     const refunded = d.prepare(`SELECT COALESCE(SUM(p.amount_cents),0) AS cents, COUNT(*) AS n FROM payments p JOIN reservations r ON r.id = p.reservation_id WHERE r.event_id = ? AND p.status = 'refunded'`).get(ev.id);

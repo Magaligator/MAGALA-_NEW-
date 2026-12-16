@@ -46,9 +46,9 @@ test('admin : ajout, modification, masquage, ordre, suppression — la galerie p
   assert.equal((await post('/api/admin/galerie-supprimer', { id: add.photo.id }, { cookie })).status, 200);
   assert.ok(!existsSync(path.join(config.galerieDir, path.basename(add.photo.src)))); assert.equal((await (await fetch(B + '/api/galerie')).json()).items.length, n0);
 });
-test('page « Occasions spéciales » : galerie en direct, ancienne page d’idées remplacée', async () => {
+test('page « Occasions spéciales » : uniquement la soirée de lancement, ancienne page d’idées remplacée', async () => {
   const h = await (await fetch(B + '/occasions')).text();
-  assert.match(h, /id="gal-grille"/); assert.match(h, /pages\/galerie\.js/); assert.match(h, /En direct/); assert.match(h, /Occasions <em>spéciales<\/em>/);
+  assert.ok(!/id="gal-grille"|pages\/galerie\.js/.test(h), 'plus de galerie d’occasions : seulement les photos de la soirée de lancement'); assert.match(h, /id="soiree-lancement"/); assert.match(rd('public/assets/js/pages/soiree.js'), /initLayout\(\{ active: 'occasions' \}\)/, 'l’en-tête et le pied de page doivent rester chargés'); assert.match(h, /Occasions <em>spéciales<\/em>/);
   assert.ok(!/id="sel-cadeau"|id="scenarios"/.test(h));
   const js = rd('public/assets/js/pages/galerie.js'); assert.match(js, /setInterval\([\s\S]*?20000\)/); assert.ok(js.includes('visibilitychange') && js.includes('api/galerie'));
   assert.equal((await fetch(B + '/assets/css/galerie.css')).status, 200);

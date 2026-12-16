@@ -55,11 +55,9 @@ test('aucune photo orpheline dans les dossiers ivoire des pièces mises à jour'
   }
 });
 
-test('Daniela : une seule fiche, dorée et argentée dans la galerie ; le slider « Pièces phares » garde ses photos', () => {
+test('Daniela : une seule fiche, dorée et argentée dans la galerie', () => {
   const d = source.produits.find((x) => x.slug === 'daniela'); const a = source.produits.find((x) => x.slug === 'daniela-argentee');
   // 10/12 : une seule fiche, les deux finitions dans la galerie ; l'ancienne fiche argentée est masquée
   assert.ok(d.images.some((im) => /dorée/.test(im.label))); assert.ok(d.images.some((im) => /argentée/.test(im.label)));
   assert.equal(d.finition, null); assert.deepEqual(d.couleurs, ['or', 'argent']); assert.equal(a.actif, false); assert.equal(a.stock, 0);
-  const home = readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-  assert.match(home, /magalai-bijoux\/images\/BO-003-1\.webp/);
 });

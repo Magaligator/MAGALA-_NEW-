@@ -19,10 +19,10 @@ function init(root) {
   // liens : fiche produit uniquement quand la pièce est rattachée à une référence confirmée (data-slug) ; sinon, la boutique
   // (les liens statiques du HTML restent valables en attendant ; on les ajuste dès que le mode serveur/statique est connu, et on vérifie que la fiche existe)
   loadCatalogue().then((cat) => {
-    slides.forEach((s) => {
-      const a = s.querySelector('[data-ph-lien]'); if (!a) return;
-      const ok = s.dataset.slug && cat.produits.some((p) => p.slug === s.dataset.slug && p.actif !== false);
-      a.href = ok ? urlProduit(s.dataset.slug) : urlBoutique();
+    root.querySelectorAll('[data-ph-lien]').forEach((a) => {
+      const slug = a.dataset.slug || a.closest('.ph-slide')?.dataset.slug;
+      const ok = slug && cat.produits.some((p) => p.slug === slug && p.actif !== false);
+      a.href = ok ? urlProduit(slug) : urlBoutique();
     });
   }).catch(() => { /* on garde les liens du HTML */ });
 
@@ -32,9 +32,9 @@ function init(root) {
     <div class="ph-segs" role="group" aria-label="Choisir une pièce">${slides.map((s, i) => `<button class="ph-seg" type="button" data-i="${i}" aria-label="${s.dataset.nom} (${i + 1} sur ${slides.length})"><b aria-hidden="true"><em>0${i + 1}</em>${s.dataset.nom}</b><span><i></i></span></button>`).join('')}</div>
     <div class="ph-compte" aria-hidden="true"><span class="ph-c">01</span> <small>/ 0${slides.length}</small></div>`;
   const segs = [...ctrl.querySelectorAll('.ph-seg')], cpt = ctrl.querySelector('.ph-c'), stage = root.querySelector('.ph-stage');
-  root.style.setProperty('--ph-dur', `${DUREE}ms`);
+  root.style.setProperty('--ph-dur', `${DUREE}ms`); root.style.setProperty('--ph-n', String(slides.length));
 
-  const auto = () => !pauseUser && !reduit.matches;
+  const auto = () => slides.length > 1 && !pauseUser && !reduit.matches;     // un seul slide : pas de lecture automatique, pas de commandes
   function etat() {
     const stop = !auto() || survol || focus || document.hidden || !visible || anim;
     root.classList.toggle('is-paused', stop);
@@ -117,7 +117,7 @@ function init(root) {
   slides[0].classList.add('is-active'); slides[0].inert = false;
   root.style.setProperty('--ph-bg', slides[0].dataset.bg || '');
   segs[0].setAttribute('aria-current', 'true');
-  root.classList.remove('is-pre'); root.classList.add('is-ready');
+  root.classList.remove('is-pre'); root.classList.add('is-ready'); root.classList.toggle('is-single', slides.length < 2);
   etat();
 }
 

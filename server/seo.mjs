@@ -140,7 +140,7 @@ export function metaFor(route, ctx) {
       return { ...base, path: '/visite', title: 'Visite 3D de la boutique | MAGALAÏ', description: 'Promenez-vous dans la boutique MAGALAÏ en 3D : chaque boucle d’oreilles est présentée de face, collection par collection, jusqu’à l’écrin cadeau.',
         ogImage: ogImageFor('default'), ld: [crumbs(['Visite 3D', null])] };
     case 'occasions':
-      return { ...base, path: '/occasions', title: 'Occasions spéciales et soirée de lancement | MAGALAÏ', description: 'Mariages, soirées, cadeaux : les boucles d’oreilles MAGALAÏ portées pour de vrai. Revivez en photos la soirée de lancement du 11 décembre 2026.', ogImage: ogImageFor('default'), ld: [crumbs(['Occasions spéciales', null]), soireeLd()].filter(Boolean) };
+      return { ...base, path: '/occasions', title: 'Occasions spéciales et soirée de lancement | MAGALAÏ', description: 'Les boucles d’oreilles MAGALAÏ portées pour de vrai : revivez en photos la soirée de lancement du 11 décembre 2026.', ogImage: ogImageFor('default'), ld: [crumbs(['Occasions spéciales', null]), soireeLd()].filter(Boolean) };
     case 'livraison':
       return { ...base, path: '/livraison', title: 'Livraison Express le jour même, Rapide, Standard | MAGALAÏ', description: 'Trois modes de livraison pour vos boucles d’oreilles : Express le jour même, Rapide en 1 à 2 jours, Standard en 3 à 5 jours. Suivi, écrin et échanges.', ogImage: ogImageFor('default'), ld: [crumbs(['Livraison', null]), faqLd()] };
     case 'histoire':

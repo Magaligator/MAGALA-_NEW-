@@ -102,7 +102,7 @@
 .ph-btn:active { transform: scale(.94); }
 .ph-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .ph-pause .i-play { display: none; } .phares.is-user-paused .ph-pause .i-pause { display: none; } .phares.is-user-paused .ph-pause .i-play { display: block; }
-.ph-segs { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.5rem, 1.4vw, 1.2rem); max-width: 620px; }
+.ph-segs { flex: 1; display: grid; grid-template-columns: repeat(var(--ph-n, 3), minmax(0, 1fr)); gap: clamp(.5rem, 1.4vw, 1.2rem); max-width: 620px; }
 .ph-seg { display: grid; gap: .5rem; text-align: left; padding: .5rem 0; }
 .ph-seg b { display: flex; align-items: baseline; gap: .5rem; font-weight: 500; font-size: .76rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gris-clair); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .4s, font-size .3s; }
 .ph-seg b em { font-style: normal; font-family: var(--f-titre); font-size: .95em; letter-spacing: .04em; color: var(--or-deep); opacity: .8; }
@@ -139,7 +139,7 @@
   .ph-seg { padding: .35rem 0 .2rem; gap: .4rem; } .ph-seg b { font-size: .7rem; letter-spacing: .1em; }
   .ph-btn { width: 46px; height: 46px; } .ph-compte { display: none; }
 }
-@media (max-width: 520px) { .ph-puces li { font-size: .68rem; padding: .28rem .7rem; } .ph-fl .ph-btn:not(.ph-pause) { width: 44px; height: 44px; } }
+@media (max-width: 520px) { .ph-seg b em { display: none; } .ph-seg b { letter-spacing: .06em; font-size: .68rem; } .ph-puces li { font-size: .68rem; padding: .28rem .7rem; } .ph-fl .ph-btn:not(.ph-pause) { width: 44px; height: 44px; } }
 @media (min-width: 861px) and (max-height: 700px) { .ph-puces, .ph-desc { display: none; } }
 
 /* ---------- accessibilité : pas d'animation si l'utilisateur la refuse ---------- */
@@ -149,3 +149,85 @@
   .ph-seg[aria-current="true"] i { transform: scaleX(1); }
 }
 .phares.is-pre .ph-slide { visibility: hidden; }
+
+/* ==========================================================================
+   Slide d'ouverture « La Maison » : la photo du trio en pleine scène, avec trois repères sur les bijoux.
+   Grand écran : photo plein cadre, texte posé sur le mur uni à gauche. Tablette et mobile : photo en haut, texte dessous.
+   La photo suit les unités de conteneur (cqw/cqh) : les repères restent exactement sur les boucles d'oreilles, quel que soit le recadrage.
+   ========================================================================== */
+.ph-trio .ph-cta { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.6rem; }
+.ph-trio .ph-titre { margin: 0; display: grid; font-family: var(--f-titre); font-size: clamp(2.1rem, 4.2vw, 4.3rem); }   /* mêmes polices que les autres slides : Cormorant Garamond */
+.phares.is-single .ph-ctrl { display: none; }
+.phares.is-single .ph-trio .ph-txt { padding-bottom: clamp(2.5rem, 6vh, 4rem); }
+.ph-trio .ph-desc { color: #4D3C3F; max-width: 36ch; }
+.ph-trio .ph-kicker { color: var(--bordeaux); }
+.tr-scene { container-type: size; overflow: hidden; perspective: none; }
+.tr-cadre { position: absolute; inset: 0; clip-path: inset(0 100% 0 0); -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 56px); mask-image: linear-gradient(180deg, transparent 0, #000 56px); }   /* le haut de la photo s'efface dans le mur : pas de bord visible */
+.tr-photo { --W: max(min(100cqw, 1500px), calc(100cqh * 1.7768)); --ax: .85; --ay: .2; position: absolute; width: var(--W); aspect-ratio: 1672 / 941;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%); mask-image: linear-gradient(90deg, transparent 0, #000 9%);   /* très grand écran : la photo s'arrête avant le bord gauche et se fond dans le mur */
+  left: max(calc(100cqw - var(--W)), calc((100cqw - var(--W)) * var(--ax))); top: calc((100cqh - var(--W) / 1.7768) * var(--ay));
+  transform: translate3d(calc(var(--px) * -16px), calc(var(--py) * -9px), 0) scale(1.04); scale: 1.14; }
+.tr-photo img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+/* brume chaude en bas de la scène : les commandes restent lisibles sur la photo */
+.tr-scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; pointer-events: none; background: linear-gradient(0deg, rgba(234, 211, 190, .96), rgba(234, 211, 190, 0)); }
+
+.tr-pt { --r: max(34px, calc(var(--W) * .04 * var(--k, 1))); position: absolute; left: var(--x); top: var(--y); width: var(--r); height: var(--r); margin: calc(var(--r) / -2) 0 0 calc(var(--r) / -2); z-index: 4; color: var(--bordeaux); }
+.tr-pt::before { content: ''; position: absolute; inset: -7px; }                       /* zone de toucher ≥ 44 px */
+/* repère : un anneau creux autour de la boucle d'oreille (rien ne la recouvre), une lueur chaude et un éclat qui scintille */
+.tr-pt i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(255, 244, 214, .95); box-shadow: 0 0 0 1px rgba(184, 146, 58, .75), 0 0 16px 2px rgba(255, 222, 150, .65);  transition: transform .45s var(--ease), box-shadow .45s; }
+.tr-pt i::before { content: ''; position: absolute; inset: -55%; border-radius: 50%; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle, rgba(255, 232, 170, .08) 0, rgba(255, 224, 150, .3) 46%, rgba(255, 214, 120, .08) 58%, transparent 70%); animation: trSouffle 4.2s ease-in-out calc(var(--n) * .7s) infinite; }
+.tr-pt i::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 1px solid rgba(255, 232, 170, .9); opacity: 0; animation: trPouls 2.8s ease-out calc(1.8s + var(--n) * .4s) infinite; }
+.tr-pt::after { content: ''; position: absolute; right: -7px; top: -7px; width: 16px; height: 16px; background: #FFF6DC; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; animation: trBrille 3.4s ease-in-out calc(1.2s + var(--n) * .9s) infinite; pointer-events: none; }
+.tr-pt span { position: absolute; left: calc(100% + 9px); top: 50%; translate: 0 -50%; padding: .22rem .8rem .28rem; white-space: nowrap; border-radius: 999px; border: 1px solid rgba(184, 146, 58, .6);
+  background: rgba(252, 250, 246, .92); backdrop-filter: blur(6px); font-family: var(--f-titre); font-style: italic; font-size: 1.05rem; line-height: 1.2; box-shadow: 0 6px 18px rgba(61, 10, 19, .14);
+  opacity: 0; transform: translateX(-8px); transition: opacity .6s ease, transform .6s var(--ease-out), background .3s, color .3s; }
+.tr-pt.g span { left: auto; right: calc(100% + 9px); transform: translateX(8px); }
+.is-active .tr-pt span { opacity: 1; transform: none; transition-delay: calc(1.5s + var(--n) * .18s), calc(1.5s + var(--n) * .18s), 0s, 0s; }
+.tr-pt:hover i, .tr-pt:focus-visible i { transform: scale(1.12); box-shadow: 0 0 0 1px var(--or-deep), 0 0 26px 5px rgba(255, 222, 150, .85); }
+.tr-pt:hover span, .tr-pt:focus-visible span { background: var(--bordeaux); color: #fff; border-color: var(--bordeaux); }
+@keyframes trSouffle { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes trBrille { 0%, 55%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 72% { opacity: 1; transform: scale(1) rotate(25deg); } 88% { opacity: 0; transform: scale(.5) rotate(50deg); } }
+@keyframes trPouls { 0% { transform: scale(.85); opacity: .9; } 70%, 100% { transform: scale(1.7); opacity: 0; } }
+
+/* entrée / sortie de la photo : un rideau qui s'ouvre, puis un lent mouvement d'appareil */
+.is-active .tr-cadre { clip-path: inset(0 0 0 0); transition: clip-path 1.5s var(--ease-out) .05s; }
+.is-active .tr-photo { scale: 1; transition: scale 3.2s var(--ease-out) .05s; }
+.phares:not([data-dir="1"]) .tr-cadre { clip-path: inset(0 0 0 100%); }
+.phares:not([data-dir="1"]) .is-active .tr-cadre { clip-path: inset(0 0 0 0); }
+.is-leaving .tr-cadre { clip-path: inset(0 0 0 100%); transition: clip-path .9s var(--ease); }
+.phares:not([data-dir="1"]) .is-leaving .tr-cadre { clip-path: inset(0 100% 0 0); }
+.is-leaving .tr-pt span { opacity: 0; transition: opacity .3s; }
+.ph-trio .ph-num { z-index: 3; }
+/* commandes lisibles sur la brume de la photo */
+.phares:has(.ph-trio.is-active) .ph-seg b { color: #7C6A6C; } .phares:has(.ph-trio.is-active) .ph-seg[aria-current="true"] b { color: var(--bordeaux); }
+
+/* grand écran : photo sur toute la scène, texte sur le mur à gauche */
+@media (min-width: 1201px) {
+  .ph-trio { grid-template-columns: 1fr; }
+  .ph-trio .tr-scene { position: absolute; inset: var(--h-header) 0 0 0; }          /* l'en-tête flotte sur le haut du slider : la photo commence dessous, son haut s'efface dans le mur */
+  .ph-trio .tr-photo { --ay: 0; }
+  .ph-trio .ph-txt { justify-self: start; width: min(calc(max(1.5rem, (100vw - 1360px) / 2) + 480px), 50vw); max-width: none; padding-right: 0; }
+  .ph-trio .ph-titre { font-size: clamp(2.1rem, min(4.2vw, 7.4svh), 4.3rem); }
+}
+@media (min-width: 1201px) and (max-height: 800px) { .ph-trio .ph-desc { display: none; } }
+/* tablette : photo au-dessus, texte dessous (même logique que le mobile, dans la hauteur fixe du slider) */
+@media (min-width: 861px) and (max-width: 1200px) {
+  .ph-trio { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; padding-top: var(--h-header); }
+  .ph-trio .tr-scene { grid-row: 1; } .ph-trio .ph-txt { grid-row: 2; justify-self: stretch; max-width: none; padding: 1.2rem 2rem 5.2rem; gap: .8rem; }
+  .ph-trio .ph-desc { display: none; }
+  .ph-trio .tr-photo { --ax: .8; --ay: .12; }
+  .ph-trio .ph-titre { display: block; font-size: clamp(1.9rem, 4vw, 2.6rem); } .ph-trio .ph-titre .ph-l { display: inline-block; margin-right: .3em; }
+}
+/* mobile : la photo commence sous l'en-tête et montre les trois visages et les trois bijoux */
+@media (max-width: 860px) {
+  .ph-trio .tr-photo { --ax: .93; --ay: 0; }
+  .ph-trio .ph-titre { display: block; font-size: clamp(1.9rem, 8.2vw, 2.5rem); } .ph-trio .ph-titre .ph-l { display: inline-block; margin-right: .28em; }
+  .ph-trio .ph-cta { width: 100%; } .ph-trio .ph-cta .btn { flex: 1 1 auto; padding-inline: 1rem; }
+  .ph-trio .ph-puces { display: none; }
+  .tr-pt span { font-size: .95rem; padding: .16rem .62rem .22rem; }
+  .tr-pt span { left: 50%; top: calc(100% + 9px); translate: -50% 0; transform: translateY(-6px); }
+  .tr-pt.g span { left: 50%; right: auto; transform: translateY(-6px); }
+  .tr-pt:last-of-type span { left: auto; right: -6px; translate: 0 0; }
+  .ph-trio .ph-num { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .tr-cadre { clip-path: none !important; } .tr-photo { scale: 1 !important; } .tr-pt span { opacity: 1 !important; transform: none !important; } }

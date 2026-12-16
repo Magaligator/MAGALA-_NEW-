@@ -74,7 +74,7 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
 
 test('collections : cinq collections, noms et accroches demandés', () => {
   assert.deepEqual(cat.collections.map((c) => [c.nom, c.accroche]), [
-    ['Les Essentiels', 'L’élégance au quotidien'], ['Les Éclatantes', 'La lumière en mouvement'], ['Les Précieuses', 'La délicatesse dans chaque détail'],
+    ['Les Essentiels', 'L’élégance au quotidien'], ['Les Éclatantes', 'La lumière en mouvement'], ['Les Précieuses', 'L’univers des métaux précieux'],
     ['Les Audacieuses', 'L’expression du caractère'], ['Les Nomades', 'L’élégance comme invitation au voyage']]);
   // chaque collection mène à des produits en vente
   for (const c of cat.collections) assert.ok(cat.produits.some((p) => p.collection === c.id && p.actif), c.nom);
@@ -141,16 +141,15 @@ test('public : aucune donnée interne du listing exposée (API, catalogue statiq
   assert.ok(cataloguePublic.every((p) => p.actif !== false && p.prix > 0), 'aucun produit sans prix ni inactif dans le public');
 });
 
-test('slider : 9 photos WebP servies, 3 modèles (Magali, Hermesa, Daniela), un seul H1', async () => {
+test('accueil : un seul slide « La Maison » (photo du trio, 3 repères), un seul H1', async () => {
   const h = await (await fetch(B + '/')).text();
   assert.equal((h.match(/<h1[ >]/g) || []).length, 1);
-  assert.match(h, /id="phares"/); assert.equal((h.match(/<img src="magalai-bijoux\/images\/BO-00[123]-[123]\.webp"/g) || []).length, 9);
-  assert.equal((h.match(/class="ph-slide"/g) || []).length, 3);
-  assert.match(h, /data-nom="Magali"[^>]*data-slug="magali"/);                  // multicolore = les boucles de Magali (confirmé par elle)
-  assert.match(h, /data-nom="Hermesa"[^>]*data-slug="hermes"/); assert.match(h, /data-nom="Daniela"[^>]*data-slug="daniela"/);
-  for (const n of [1, 2, 3]) for (const v of [1, 2, 3]) { const r = await fetch(`${B}/magalai-bijoux/images/BO-00${n}-${v}.webp`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); }
+  assert.match(h, /id="phares"/); assert.equal((h.match(/class="ph-slide( ph-trio)?"/g) || []).length, 1, 'un seul slide : la photo des trois femmes');
+  assert.ok(!/magalai-bijoux\/images\/BO-00[123]/.test(h), 'les trois autres boucles d’oreilles ne sont plus dans le slider');
+  assert.match(h, /trio-magalai-boucles-oreilles-v3-1672\.webp/);
+  for (const slug of ['christel', 'daniela', 'magali']) { assert.ok(h.includes(`href="produit/${slug}" data-ph-lien`), 'repère ' + slug); assert.equal((await fetch(`${B}/produit/${slug}`)).status, 200); }
+  for (const w of [800, 1200, 1672, 2400]) { const r = await fetch(`${B}/assets/img/photos/trio-magalai-boucles-oreilles-v3-${w}.webp`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); }
   assert.equal((await fetch(B + '/assets/css/phares.css')).status, 200); assert.equal((await fetch(B + '/assets/js/phares.js')).status, 200);
-  assert.equal((await fetch(B + '/produit/hermes')).status, 200); assert.equal((await fetch(B + '/produit/daniela')).status, 200);
   assert.match(h, /<title>La Maison de MAGALAÏ/);
 });
 

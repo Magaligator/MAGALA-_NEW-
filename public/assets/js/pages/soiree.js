@@ -1,5 +1,8 @@
 // Page « Occasions spéciales » — section « Soirée de lancement » : bouton « Voir toutes les photos » + agrandissement (flèches, clavier).
 // Les photos sont dans le HTML (indexables par Google) ; ce script ne fait que l'affichage progressif et la visionneuse.
+import { initLayout } from '../layout.js';
+
+await initLayout({ active: 'occasions' });          // en-tête, pied de page, panier, assistant (avant : chargés par l'ancienne galerie)
 const grille = document.getElementById('soiree-grille'), lb = document.getElementById('soiree-lb');
 if (grille && lb) {
   const plus = document.getElementById('soiree-plus'), figs = [...grille.querySelectorAll('.soiree-item')];

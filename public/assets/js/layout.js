@@ -50,7 +50,7 @@ function header(active) {
       <button type="button" class="nav-caret" aria-label="Ouvrir le menu Boutique" aria-controls="mega-boutique" aria-expanded="false"><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button>
       <div class="mega" id="mega-boutique" role="region" aria-label="Menu Boutique">
         <div class="mega-in">
-          <div class="mega-cols"><a class="mega-t" href="${urlPage('index')}#collections">Nos collections <span aria-hidden="true">→</span></a>${col.map((c) => { const p = vit(c); return `<a class="col" href="${urlCollection(c.id)}"><span class="vitrine">${p ? `<img src="${S.img(p, 0, 'mini')}" alt="" loading="lazy">` : ''}</span>${colNom(c, '1.2rem')}<small>${esc(c.accroche)}</small></a>`; }).join('')}</div>
+          <div class="mega-cols"><a class="mega-t" href="${urlPage('index')}#collections">Nos univers <span aria-hidden="true">→</span></a>${col.map((c) => { const p = vit(c); return `<a class="col" href="${urlCollection(c.id)}"><span class="vitrine">${p ? `<img src="${S.img(p, 0, 'mini')}" alt="" loading="lazy">` : ''}</span>${colNom(c, '1.2rem')}<small>${esc(c.accroche)}</small></a>`; }).join('')}</div>
           <div class="mega-listes">
             <div><b>Par occasion</b>${Object.entries(LABELS.occasion).map(([k, v]) => `<a href="${urlBoutique({ occasion: k })}">${esc(v)}</a>`).join('')}</div>
             <div><b>Par forme</b>${Object.entries(LABELS.type).map(([k, v]) => `<a href="${urlBoutique({ type: k })}">${esc(v)}</a>`).join('')}</div>

@@ -86,7 +86,7 @@ for n, (f, mot, alt) in enumerate(P, 1):
     legende = alt[0].upper() + alt[1:] if alt[0].islower() else alt
     items.append({'n': n, 'base': base, 'alt': alt + ' — soirée de lancement MAGALAÏ', 'legende': legende, 'dims': dims})
 # ordre d'affichage : les 12 premières mélangent créations, équipe et invitées (les autres s'ouvrent avec « Voir toutes les photos »)
-PREMIERES = ['table-des-creations', 'portrait-chemise-blanche', 'lampe-en-cristal', 'invitees-echangent', 'boucles-cauris', 'portrait-boucles-strass', 'ecrin-rouge', 'deux-femmes-rideau', 'boucle-doree-strass', 'essai-boucle-eclatantes', 'boucles-soraia', 'invitees-rient-miroir']
+PREMIERES = ['essai-boucle-miroir', 'gros-plan-essai-boucle', 'portrait-main-boucle', 'boucles-soraia', 'invitee-fourrure-brune', 'invitee-miroir-dore', 'table-des-creations', 'portrait-chemise-blanche', 'lampe-en-cristal', 'invitees-echangent', 'boucles-cauris', 'portrait-boucles-strass', 'ecrin-rouge', 'deux-femmes-rideau', 'boucle-doree-strass', 'essai-boucle-eclatantes', 'invitees-rient-miroir']
 rang = {m: i for i, m in enumerate(PREMIERES)}
 items.sort(key=lambda it: (rang.get(it['base'].split('-', 6)[-1].split('-', 1)[-1], 99), it['n']))
 print(f'{len(items)} photos, {total / 1e6:.1f} Mo au total')
