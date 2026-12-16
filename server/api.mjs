@@ -6,6 +6,7 @@ import { config, SHOP, clientIp } from './config.mjs';
 import * as db from './db.mjs';
 import { publicProduct, nomSvg, slugify, OCCASIONS } from './catalogue.mjs';
 import * as mail from './mail.mjs';
+import * as sms from './sms.mjs';
 import * as ED from './event/domain.mjs';
 import * as RT from './retours.mjs';
 import { parcoursVente } from './event/live.mjs';
@@ -76,7 +77,15 @@ export function processOrder(input) {
   const { commande, epuises, bas } = db.createOrder(input);
   ED.bus.emit('change', { kind: 'stock', id: null, at: Date.now() });   // les écrans de la vente privée voient aussitôt le stock mis à jour par cette commande
   mail.send(mail.templates.commandeProprietaire(commande));
-  mail.send(mail.templates.commandeCliente(commande));
+  // reçu au choix de la cliente : SMS ou e-mail. Tant que les SMS ne sont pas réellement envoyés (mode simulation), l'e-mail part aussi.
+  const num = commande.client.canalRecu === 'sms' ? sms.normalizePhone(commande.client.tel) : '';
+  if (num) {
+    sms.send({ to: num, text: sms.texteRecuCommande(commande), type: 'commande-recu', ref: commande.numero });
+    if (config.sms.mode !== 'twilio') mail.send(mail.templates.commandeCliente(commande));
+  } else mail.send(mail.templates.commandeCliente(commande));
+  if (commande.client.promo) {   // consentement donné au panier, sur le canal du reçu
+    try { db.addAbonne({ canal: num ? 'sms' : 'email', adresse: num || commande.client.email, prenom: commande.client.prenom, source: 'commande', ref: commande.numero }); } catch (e) { console.error('[abonnes]', e.message); }
+  }
   for (const p of epuises) {
     const enAttente = db.pendingAlerts(p.slug).length;
     mail.send(mail.templates.stockEpuise(p, { enAttente }));
@@ -97,7 +106,7 @@ export function afterStockChange(slug, avant, apres) {
   }
 }
 
-const orderPublic = (o) => ({ numero: o.numero, statut: o.statut, livraison: o.livraison, sousTotal: o.sousTotal, frais: o.frais, total: o.total, lignes: o.lignes, ecrins: o.ecrins, ecrinPrix: o.ecrinPrix, cadeau: o.cadeau, createdAt: o.createdAt, client: { prenom: o.client.prenom }, paiement: o.paiement });
+const orderPublic = (o) => ({ numero: o.numero, statut: o.statut, livraison: o.livraison, sousTotal: o.sousTotal, frais: o.frais, total: o.total, lignes: o.lignes, ecrins: o.ecrins, ecrinPrix: o.ecrinPrix, cadeau: o.cadeau, createdAt: o.createdAt, client: { prenom: o.client.prenom, canalRecu: o.client.canalRecu === 'sms' ? 'sms' : 'email' }, paiement: o.paiement });
 
 // ------------------------------------------------------------------ routeur
 export async function handleApi(req, res, url) {
@@ -136,6 +145,7 @@ export async function handleApi(req, res, url) {
       if (limited(req, 'contact', 5, 60_000)) return json(res, 429, { erreur: 'Trop de messages.' });
       const b = await readJson(req);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(b.email || '')) || !String(b.message || '').trim()) return json(res, 422, { erreur: 'E-mail et message requis.' });
+      if (/^Inscription newsletter/i.test(String(b.sujet || ''))) { try { db.addAbonne({ canal: 'email', adresse: String(b.email), source: 'newsletter' }); } catch { /* */ } }
       db.addMessage(b); mail.send(mail.templates.contact({ nom: String(b.nom || '').slice(0, 80), email: String(b.email).slice(0, 120), sujet: String(b.sujet || '').slice(0, 120), message: String(b.message).slice(0, 3000) }));
       return json(res, 201, { ok: true });
     }
@@ -181,6 +191,14 @@ async function handleAdmin(req, res, url, route) {
     return json(res, 200, { ok: true }, { 'Set-Cookie': [adminCookieClear, `${EA.COOKIE}=; HttpOnly; SameSite=Strict; Path=/event; Max-Age=0`] });
   }
   if (!checkSession(req)) return json(res, 401, { erreur: 'Connexion requise' });
+
+  if (route === 'GET /api/admin/abonnes.csv') {   // export des abonnées (promos, newsletter) : une ligne par canal
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lignes = db.listAbonnes().map((a) => [a.canal, a.adresse, a.prenom, a.source, a.ref, new Date(a.created_at).toISOString(), a.desinscrit_at ? 'desinscrit' : 'actif'].map(q).join(','));
+    const csv = '\ufeff' + ['canal,adresse,prenom,source,commande,date,statut', ...lignes].join('\r\n');
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="abonnes-magalai.csv"', 'Cache-Control': 'no-store' });
+    return res.end(csv);
+  }
 
   if (route === 'GET /api/admin/tableau') {
     const produits = db.listProducts({ all: true });
