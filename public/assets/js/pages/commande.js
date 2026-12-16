@@ -1,4 +1,5 @@
 // Commande : coordonnées, adresse, 3 modes de livraison (Express mis en avant), cadeau, paiement
+import * as Profil from '../profil.js';
 import { initLayout } from '../layout.js';
 import * as S from '../store.js';
 import { asset, envoyerCommande, mode } from '../api.js';
@@ -60,7 +61,8 @@ function render() {
           <label class="liv-carte"><input type="radio" name="canal" value="email" checked>${icon('mail')}<span><b>Par e-mail</b><small>Reçu détaillé et lien de suivi.</small></span></label>
           <label class="liv-carte"><input type="radio" name="canal" value="sms">${icon('phone')}<span><b>Par SMS</b><small>Récapitulatif court et lien de suivi sur votre téléphone.</small></span></label></div>
         <label class="interrupteur" style="margin-top:.8rem"><input type="checkbox" id="promo"><span id="promo-txt"></span></label>
-        <p class="aide" style="margin:.4rem 0 0">Facultatif. Désinscription possible à tout moment, sur simple demande à info@magalai.ch.</p></div></section>
+        <p class="aide" style="margin:.4rem 0 0">Facultatif. Désinscription possible à tout moment, sur simple demande à info@magalai.ch.</p></div>
+      <label class="retenir"><input type="checkbox" id="retenir" checked><span>Retenir mes coordonnées sur cet appareil pour la prochaine fois<small>Enregistrées dans votre navigateur seulement. Décochez pour les effacer.</small></span></label></section>
     <section class="etape"><h2><b>02</b> Adresse de livraison</h2>
       <p class="aide" style="margin:-.3rem 0 1rem">À la maison ou au bureau : indiquez le lieu où vous serez le jour de la livraison.</p>
       ${champ('rue', 'Rue et numéro', { auto: 'address-line1' })}${champ('complement', 'Société, étage, code d’accès', { auto: 'address-line2', req: false })}
@@ -99,6 +101,7 @@ function bind() {
   const cad = $('#cadeau'); $('#cadeau-actif').addEventListener('change', (e) => { cad.classList.toggle('on', e.target.checked); S.setCadeau({ actif: e.target.checked }); });
   $('#cadeau-msg').addEventListener('input', (e) => S.setCadeau({ message: e.target.value })); $('#cadeau-de').addEventListener('input', (e) => S.setCadeau({ de: e.target.value }));
   S.on('cart', () => { if (!S.cartCount()) vide(); else { recap(); const n = $('#ecrin-n'); if (n) n.textContent = S.ecrins(); } });
+  const connu = Profil.remplirCommande(); if (connu) { verifZone(); recap(); }   // coordonnées retenues lors d’une commande précédente
   $('#form-commande').addEventListener('submit', submit);
 }
 
@@ -125,6 +128,7 @@ async function submit(e) {
   erreurs(local); $('#err-global').textContent = '';
   if (!verifZone()) { $('#err-global').textContent = 'Cette adresse est hors de la zone Express : demandez un devis de livraison ou choisissez un autre mode.'; return; }
   if (Object.keys(local).length) { $('#err-global').textContent = 'Merci de compléter les champs en rouge.'; return; }
+  if ($('#retenir')?.checked) Profil.enregistrer({ email: v('email'), prenom: v('prenom'), nom: v('nom'), tel: v('tel'), rue: v('rue'), complement: v('complement'), npa: v('npa'), ville: v('ville'), pays: $('#pays').value }); else Profil.oublier();
   const btn = $('#btn-confirmer'); btn.disabled = true; btn.textContent = 'Enregistrement…';
   const g = S.state.cadeau;
   const payload = {

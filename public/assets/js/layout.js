@@ -5,6 +5,7 @@ import { icon } from './icons.js';
 import * as S from './store.js';
 import { search, parse, suggestNoms, EXEMPLES, LABELS } from './search.js';
 import { initI18n, LANG, PAGE_LANG } from './i18n.js';
+import { remplirContacts } from './profil.js';
 import './ambiance.js';
 import './assistant.js';   // assistance (bulle de discussion + bouton Appeler), même condition que l'ambiance   // ambiance « Pièces phares » (active seulement si la page charge ambiance.css)
 import { esc, $, $$, money, moneyExact, nom, colNom, carte, urlPage, urlProduit, urlCollection, urlBoutique, toast, reveal, debounce } from './ui.js';
@@ -265,6 +266,7 @@ export async function initLayout({ active = '' } = {}) {
     try { await envoyerContact({ nom: m, email: m, sujet: 'Inscription newsletter', message: 'Inscription à la newsletter MAGALAÏ' }); toast('Merci, vous êtes inscrite ✓'); e.target.reset(); } catch { toast('Une erreur est survenue, réessayez.'); }
   });
   initAnnonce();
+  remplirContacts();   // nom et e-mail retenus sur cet appareil
   reveal();
   return S;
 }
