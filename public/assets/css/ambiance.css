@@ -154,7 +154,8 @@ html.am .header.scrolled .header-in { height: 62px; }
 html.am .header.scrolled .logo { width: clamp(130px, 12.5vw, 176px); }
 html.am .header .logo { transition: color .45s var(--ease), width .45s var(--ease); }
 html.am .header.sombre { background: rgba(110, 20, 35, .94); border-bottom-color: rgba(241, 214, 130, .4); box-shadow: 0 14px 40px -28px rgba(0, 0, 0, .6); }
-html.am .header.sombre .logo, html.am .header.sombre .nav > a, html.am .header.sombre .nav > .nav-item > button, html.am .header.sombre .icon-btn, html.am .header.sombre .burger { color: #fff; }
+html.am .header.sombre .logo { color: var(--or); }          /* logo doré (et non blanc) sur fond sombre */
+html.am .header.sombre .nav > a, html.am .header.sombre .nav > .nav-item > button, html.am .header.sombre .icon-btn, html.am .header.sombre .burger { color: #fff; }
 html.am .header.sombre .nav [aria-current="page"] { color: var(--or); }
 html.am .header.sombre .icon-btn:hover { background: rgba(252, 250, 246, .14); color: var(--or); }
 html.am .header.sombre .badge-n { background: var(--or); color: var(--bordeaux-deep); }

@@ -27,9 +27,9 @@
   <h1 class="sr-only">La Maison de MAGALAÏ — Every earring tells her story : boucles d’oreilles fantaisies et précieuses</h1>
 
   <!-- ===== Pièces phares : slider d'ouverture (3 modèles photographiés, 9 photos). Données : magalai-bijoux/featured.json ===== -->
-  <section class="phares is-pre" id="phares" data-dir="1" aria-label="La Maison de MAGALAÏ">
+  <section class="phares is-pre" id="phares" data-header="sombre" data-dir="1" aria-label="La Maison de MAGALAÏ">
     <div class="ph-stage" aria-live="off">
-      <article class="ph-slide ph-trio" data-nom="Trio" data-bg="#EFE5D6" role="group" aria-roledescription="slide" aria-label="Les boucles d’oreilles MAGALAÏ portées">
+      <article class="ph-slide ph-trio ph-gp" data-nom="Trio" data-bg="#3D0A13" role="group" aria-roledescription="slide" aria-label="Les boucles d’oreilles MAGALAÏ portées">
         <div class="ph-txt">
           <p class="ph-kicker"><span class="ph-l"><span>Boucles d’oreilles à prénom</span></span></p>
           <h2 class="ph-titre"><span class="ph-l"><span>Every earring</span></span><span class="ph-l"><span>tells her story</span></span></h2>
@@ -37,18 +37,12 @@
           <div class="ph-cta"><a class="btn" href="boutique">Découvrir la boutique</a><a class="ph-lien noir" href="#collections">Nos univers</a></div>
           <ul class="ph-puces" aria-label="Nos engagements"><li>Un prénom par pièce</li><li>Livraison Express</li></ul>
         </div>
-        <div class="trx-scene">
-          <div class="trx">
-            <div class="trx-i" style="--i:0"><a class="trx-lien" href="produit/christel" data-ph-lien data-slug="christel" aria-label="Découvrir Christel, le soleil doré">
-              <span class="trx-arche"><span class="trx-foto"><img src="assets/img/photos/trio-christel-v5-720.webp" srcset="assets/img/photos/trio-christel-v5-480.webp 480w, assets/img/photos/trio-christel-v5-720.webp 720w" sizes="(max-width: 860px) 68vw, 300px" alt="Une femme blonde aux cheveux relevés rit, un soleil doré à l’oreille" width="720" height="1287" decoding="async" fetchpriority="high"></span><i class="trx-bague" style="--x:53.2%;--y:36.3%"></i></span>
-              <span class="trx-nom"><b>Christel</b><em>Le soleil doré</em></span></a></div>
-            <div class="trx-i" style="--i:1"><a class="trx-lien" href="produit/daniela" data-ph-lien data-slug="daniela" aria-label="Découvrir Daniela, la spirale dorée">
-              <span class="trx-arche"><span class="trx-foto"><img src="assets/img/photos/trio-daniela-v5-720.webp" srcset="assets/img/photos/trio-daniela-v5-480.webp 480w, assets/img/photos/trio-daniela-v5-720.webp 720w" sizes="(max-width: 860px) 68vw, 300px" alt="Une femme aux cheveux courts sourit, une grande spirale dorée à l’oreille" width="720" height="1287" decoding="async"></span><i class="trx-bague" style="--x:56%;--y:24.6%"></i></span>
-              <span class="trx-nom"><b>Daniela</b><em>La spirale dorée</em></span></a></div>
-            <div class="trx-i" style="--i:2"><a class="trx-lien" href="produit/magali" data-ph-lien data-slug="magali" aria-label="Découvrir Magali, la goutte multicolore">
-              <span class="trx-arche"><span class="trx-foto"><img src="assets/img/photos/trio-magali-v5-720.webp" srcset="assets/img/photos/trio-magali-v5-480.webp 480w, assets/img/photos/trio-magali-v5-720.webp 720w" sizes="(max-width: 860px) 68vw, 300px" alt="Une femme brune en robe bordeaux baisse les yeux, une goutte ajourée multicolore à l’oreille" width="720" height="1287" decoding="async"></span><i class="trx-bague" style="--x:28%;--y:24.6%"></i></span>
-              <span class="trx-nom"><b>Magali</b><em>La goutte multicolore</em></span></a></div>
-          </div>
+        <div class="gp-scene">
+          <a class="gp-lien" href="produit/christel" data-ph-lien data-slug="christel" aria-label="Découvrir Christel, le soleil doré">
+            <img class="gp-img" src="assets/img/ivoire/christel/porte-1.webp" alt="Une femme de profil, un grand soleil doré à l’oreille" width="1000" height="1250" decoding="async" fetchpriority="high">
+            <span class="gp-label"><b>Christel</b><em>Le soleil doré</em></span>
+          </a>
+          <div class="gp-sel" role="group" aria-label="Choisir une boucle d’oreilles"><button type="button" data-slug="christel" data-src="assets/img/ivoire/christel/porte-1.webp" data-alt="Une femme de profil, un grand soleil doré à l’oreille" aria-label="Christel, le soleil doré"><img src="assets/img/ivoire/christel/porte-1-480.webp" alt="" width="480" height="600" loading="lazy" decoding="async"><span class="sr-only"><b>Christel</b><em>Le soleil doré</em></span></button><button type="button" data-slug="daniela" data-src="assets/img/ivoire/daniela/porte-1.webp" data-alt="Une femme de profil, une grande spirale dorée à l’oreille" aria-label="Daniela, la spirale dorée"><img src="assets/img/ivoire/daniela/porte-1-480.webp" alt="" width="480" height="600" loading="lazy" decoding="async"><span class="sr-only"><b>Daniela</b><em>La spirale dorée</em></span></button><button type="button" data-slug="magali" data-src="assets/img/ivoire/magali/porte-1.webp" data-alt="Une femme de profil, une goutte ajourée multicolore à l’oreille" aria-label="Magali, la goutte multicolore"><img src="assets/img/ivoire/magali/porte-1-480.webp" alt="" width="480" height="600" loading="lazy" decoding="async"><span class="sr-only"><b>Magali</b><em>La goutte multicolore</em></span></button></div>
         </div>
       </article>
     </div>

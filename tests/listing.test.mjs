@@ -144,11 +144,11 @@ test('public : aucune donnée interne du listing exposée (API, catalogue statiq
 test('accueil : un seul slide « La Maison » (photo du trio, 3 repères), un seul H1', async () => {
   const h = await (await fetch(B + '/')).text();
   assert.equal((h.match(/<h1[ >]/g) || []).length, 1);
-  assert.match(h, /id="phares"/); assert.equal((h.match(/class="ph-slide( ph-trio)?"/g) || []).length, 1, 'un seul slide : la photo des trois femmes');
+  assert.match(h, /id="phares"/); assert.equal((h.match(/class="ph-slide[^"]*"/g) || []).length, 1, 'un seul slide : le gros plan');
   assert.ok(!/magalai-bijoux\/images\/BO-00[123]/.test(h), 'les trois autres boucles d’oreilles ne sont plus dans le slider');
-  assert.match(h, /trio-christel-v5-720\.webp/);
-  for (const slug of ['christel', 'daniela', 'magali']) { assert.ok(h.includes(`href="produit/${slug}" data-ph-lien`), 'repère ' + slug); assert.equal((await fetch(`${B}/produit/${slug}`)).status, 200); }
-  for (const [n, w] of [['christel', 480], ['christel', 720], ['daniela', 720], ['magali', 720]]) { const r = await fetch(`${B}/assets/img/photos/trio-${n}-v5-${w}.webp`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); }
+  assert.match(h, /ivoire\/christel\/porte-1\.webp/); assert.match(h, /class="gp-scene"/);
+  for (const slug of ['christel', 'daniela', 'magali']) { assert.ok(h.includes(`data-slug="${slug}"`), 'repère ' + slug); assert.equal((await fetch(`${B}/produit/${slug}`)).status, 200); }
+  for (const [n, w] of [['christel', 'porte-1-480'], ['christel', 'porte-1'], ['daniela', 'porte-1'], ['magali', 'porte-1']]) { const r = await fetch(`${B}/assets/img/ivoire/${n}/${w}.webp`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); }
   assert.equal((await fetch(B + '/assets/css/phares.css')).status, 200); assert.equal((await fetch(B + '/assets/js/phares.js')).status, 200);
   assert.match(h, /<title>La Maison de MAGALAÏ/);
 });
