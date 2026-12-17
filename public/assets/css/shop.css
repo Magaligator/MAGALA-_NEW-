@@ -120,6 +120,7 @@
 .champ label { font-size: .7rem; letter-spacing: .22em; text-transform: uppercase; font-weight: 700; color: var(--bordeaux); }
 .champ input, .champ select, .champ textarea { width: 100%; border: 1px solid var(--ligne); background: var(--blanc); padding: .85rem 1rem; outline: 0; transition: border-color .3s, box-shadow .3s; min-height: 50px; }
 .champ textarea { min-height: 110px; resize: vertical; }
+.tel-ligne { display: grid; grid-template-columns: auto 1fr; gap: .6rem; } .champ .tel-ligne select { width: auto; min-width: 7.2rem; }
 .champ input:focus, .champ select:focus, .champ textarea:focus { border-color: var(--bordeaux); box-shadow: 0 0 0 3px rgba(110,20,35,.1); }
 .champ .err { color: #a5221f; font-size: .85rem; min-height: 0; } .champ.invalide input, .champ.invalide select { border-color: #a5221f; }
 .ligne2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; } .ligne3 { display: grid; grid-template-columns: 1fr 2fr; gap: 0 1rem; }

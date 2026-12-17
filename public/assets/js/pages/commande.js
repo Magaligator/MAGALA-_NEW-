@@ -45,6 +45,29 @@ function champ(id, label, { type = 'text', req = true, auto = '', ph = '', extra
   return `<div class="champ" data-champ="${id}"><label for="${id}">${label}${req ? '' : ' <span style="font-weight:400;letter-spacing:.1em;color:var(--gris)">(facultatif)</span>'}</label><input id="${id}" name="${id}" type="${type}" ${req ? 'required' : ''} autocomplete="${auto}" placeholder="${ph}" ${extra}><span class="err" role="alert"></span></div>`;
 }
 
+const INDICATIFS = [['CH', '+41', '79 000 00 00'], ['FR', '+33', '6 00 00 00 00'], ['LI', '+423', '791 00 00'], ['DE', '+49', '151 0000 0000'], ['IT', '+39', '312 000 0000'], ['AT', '+43', '660 000 0000'], ['BE', '+32', '470 00 00 00'], ['LU', '+352', '621 000 000'], ['ES', '+34', '612 00 00 00'], ['PT', '+351', '912 000 000'], ['GB', '+44', '7400 000000'], ['US', '+1', '202 555 0100']];
+function champTel() {
+  return `<div class="champ" data-champ="tel"><label for="tel">Téléphone <span style="font-weight:400;letter-spacing:.1em;color:var(--gris)">(facultatif)</span></label>
+    <div class="tel-ligne"><select id="tel-ind" aria-label="Indicatif téléphonique" autocomplete="off">${INDICATIFS.map(([p, i]) => `<option value="${i}">${p} ${i}</option>`).join('')}</select><input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="${INDICATIFS[0][2]}"></div><span class="err" role="alert"></span></div>`;
+}
+/** numéro complet (indicatif + numéro) ; un numéro saisi avec « + » ou « 00 » est gardé tel quel */
+function telComplet() {
+  const brut = ($('#tel')?.value || '').trim(); if (!brut) return '';
+  if (/^(\+|00)/.test(brut)) return brut.replace(/^00/, '+');
+  const num = brut.replace(/[^\d]/g, '').replace(/^0+/, ''); return num ? `${$('#tel-ind').value} ${num}` : '';
+}
+/** si le numéro est écrit avec son indicatif (« +33 6 12… »), on règle le menu et on garde le reste dans la case */
+function rangeTel() {
+  const t = $('#tel'); if (!t) return; const m = t.value.trim().replace(/^00/, '+');
+  if (!m.startsWith('+')) return;
+  const ind = INDICATIFS.map((x) => x[1]).sort((a, b) => b.length - a.length).find((i) => m.replace(/\s/g, '').startsWith(i));
+  if (!ind) return;
+  let reste = m.slice(1), n = ind.length - 1; while (n > 0 && reste) { if (/\d/.test(reste[0])) n--; reste = reste.slice(1); }
+  $('#tel-ind').value = ind; t.value = reste.replace(/^[\s().-]*0?(?=\d)/, '').trim();
+  majPhTel();
+}
+function majPhTel() { const t = $('#tel'); const x = INDICATIFS.find((i) => i[1] === $('#tel-ind').value); if (t && x) t.placeholder = x[2]; }
+
 function render() {
   if (!S.cartCount()) return vide();
   const g = S.state.cadeau;
@@ -54,8 +77,8 @@ function render() {
     <section class="etape"><h2><b>01</b> Vos coordonnées</h2>
       ${champ('email', 'E-mail', { type: 'email', auto: 'email', ph: 'prenom@exemple.ch' })}
       <div class="ligne2">${champ('prenom', 'Prénom', { auto: 'given-name' })}${champ('nom', 'Nom', { auto: 'family-name' })}</div>
-      ${champ('tel', 'Téléphone', { type: 'tel', auto: 'tel', ph: '+41 79 000 00 00', req: false })}
-      <p class="aide" style="margin:0">Le téléphone est indispensable pour une livraison Express ou Rapide (le coursier vous appelle), ou si vous choisissez le reçu par SMS.</p>
+      ${champTel()}
+      <p class="aide" style="margin:0">Le téléphone est indispensable pour une livraison Express (le coursier vous appelle) ou si vous choisissez le reçu par SMS.</p>
       <div class="canal-recu" style="margin-top:1.2rem"><b style="display:block;margin-bottom:.5rem">Comment souhaitez-vous recevoir votre reçu ?</b>
         <div class="liv-choix" role="radiogroup" aria-label="Canal du reçu de commande">
           <label class="liv-carte"><input type="radio" name="canal" value="email" checked>${icon('mail')}<span><b>Par e-mail</b><small>Reçu détaillé et lien de suivi.</small></span></label>
@@ -101,7 +124,8 @@ function bind() {
   const cad = $('#cadeau'); $('#cadeau-actif').addEventListener('change', (e) => { cad.classList.toggle('on', e.target.checked); S.setCadeau({ actif: e.target.checked }); });
   $('#cadeau-msg').addEventListener('input', (e) => S.setCadeau({ message: e.target.value })); $('#cadeau-de').addEventListener('input', (e) => S.setCadeau({ de: e.target.value }));
   S.on('cart', () => { if (!S.cartCount()) vide(); else { recap(); const n = $('#ecrin-n'); if (n) n.textContent = S.ecrins(); } });
-  const connu = Profil.remplirCommande(); if (connu) { verifZone(); recap(); }   // coordonnées retenues lors d’une commande précédente
+  $('#tel-ind').addEventListener('change', majPhTel); $('#tel').addEventListener('change', rangeTel);
+  const connu = Profil.remplirCommande(); rangeTel(); if (connu) { verifZone(); recap(); }   // coordonnées retenues lors d’une commande précédente
   $('#form-commande').addEventListener('submit', submit);
 }
 
@@ -122,17 +146,18 @@ async function submit(e) {
   if (!v('prenom')) local.prenom = 'Prénom requis'; if (!v('nom')) local.nom = 'Nom requis';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) local.email = 'E-mail invalide';
   if (!v('rue')) local.rue = 'Adresse requise'; if (!v('npa')) local.npa = 'NPA requis'; if (!v('ville')) local.ville = 'Ville requise';
-  if ((livraison === 'express' || livraison === 'rapide') && v('tel').replace(/\D/g, '').length < 9) local.tel = 'Téléphone requis pour la livraison Express / Rapide';
+  const telNum = telComplet().replace(/\D/g, '');
+  if (livraison === 'express' && telNum.length < 9) local.tel = 'Téléphone requis pour la livraison Express';
   const canalRecu = $('input[name="canal"]:checked')?.value === 'sms' ? 'sms' : 'email';
-  if (canalRecu === 'sms' && v('tel').replace(/\D/g, '').length < 9) local.tel = 'Numéro de téléphone requis pour recevoir le reçu par SMS';
+  if (canalRecu === 'sms' && telNum.length < 9) local.tel = 'Numéro de téléphone requis pour recevoir le reçu par SMS';
   erreurs(local); $('#err-global').textContent = '';
   if (!verifZone()) { $('#err-global').textContent = 'Cette adresse est hors de la zone Express : demandez un devis de livraison (appelez le +41 79 851 00 79 ou écrivez à info@magalai.ch) ou choisissez un autre mode.'; return; }
   if (Object.keys(local).length) { $('#err-global').textContent = 'Merci de compléter les champs en rouge.'; return; }
-  if ($('#retenir')?.checked) Profil.enregistrer({ email: v('email'), prenom: v('prenom'), nom: v('nom'), tel: v('tel'), rue: v('rue'), complement: v('complement'), npa: v('npa'), ville: v('ville'), pays: $('#pays').value }); else Profil.oublier();
+  if ($('#retenir')?.checked) Profil.enregistrer({ email: v('email'), prenom: v('prenom'), nom: v('nom'), tel: telComplet(), rue: v('rue'), complement: v('complement'), npa: v('npa'), ville: v('ville'), pays: $('#pays').value }); else Profil.oublier();
   const btn = $('#btn-confirmer'); btn.disabled = true; btn.textContent = 'Enregistrement…';
   const g = S.state.cadeau;
   const payload = {
-    client: { prenom: v('prenom'), nom: v('nom'), email: v('email'), tel: v('tel'), canalRecu, promo: !!$('#promo')?.checked },
+    client: { prenom: v('prenom'), nom: v('nom'), email: v('email'), tel: telComplet(), canalRecu, promo: !!$('#promo')?.checked },
     adresse: { rue: v('rue'), complement: v('complement'), npa: v('npa'), ville: v('ville'), pays: $('#pays').value },
     lang: document.documentElement.lang || 'fr', livraison, paiement: $('input[name="paiement"]:checked')?.value || '',   // vide : le serveur applique le mode configuré (TWINT hors démo)
     ecrins: S.ecrins(), cadeau: { actif: g.actif, message: g.message, de: g.de }, lignes: S.state.cart.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.couleur ? { couleur: l.couleur } : {}) })),

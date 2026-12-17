@@ -259,7 +259,7 @@ export function createOrder(input) {
     const zones = SHOP.livraison.find((x) => x.id === 'express')?.zones || [];
     if (zones.length && !zones.includes(adresse.npa.replace(/\s/g, ''))) errors['adresse.npa'] = `Express : Genève uniquement (NPA ${zones.join(', ')}). Pour une autre adresse, demandez un devis de livraison : appelez le +41 79 851 00 79 ou écrivez à info@magalai.ch`;
   }
-  if ((modeId === 'express' || modeId === 'rapide') && client.tel.replace(/\D/g, '').length < 9) errors['client.tel'] = 'Téléphone requis pour la livraison express/rapide';
+  if (modeId === 'express' && client.tel.replace(/\D/g, '').length < 9) errors['client.tel'] = 'Téléphone requis pour la livraison express';
   const lignes = Array.isArray(input.lignes) ? input.lignes : [];
   if (!lignes.length) errors.lignes = 'Votre panier est vide';
   if (Object.keys(errors).length) throw new OrderError('Merci de vérifier le formulaire.', { fields: errors });

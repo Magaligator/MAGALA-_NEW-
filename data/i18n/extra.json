@@ -246,5 +246,21 @@
 "Coursier à la maison, au bureau ou au restaurant — vous choisissez · commande passée avant midi · Genève ; hors zone : sur devis (appelez le +41 79 851 00 79 ou écrivez à info@magalai.ch)": [
 "Courier to your home, office or restaurant — you choose · order placed before noon · Geneva; outside the area: on quote (call +41 79 851 00 79 or email info@magalai.ch)",
 "Kurier zu Ihnen nach Hause, ins Büro oder ins Restaurant — Sie wählen · Bestellung vor 12 Uhr · Genf; außerhalb des Gebiets: auf Anfrage (Anruf unter +41 79 851 00 79 oder E-Mail an info@magalai.ch)"
+],
+"Le téléphone est indispensable pour une livraison Express (le coursier vous appelle) ou si vous choisissez le reçu par SMS.": [
+"A phone number is required for Express delivery (the courier calls you) or if you choose to receive the receipt by SMS.",
+"Für die Lieferung per Express (der Kurier ruft Sie an) oder wenn Sie die Quittung per SMS erhalten möchten, ist eine Telefonnummer erforderlich."
+],
+"Téléphone requis pour la livraison Express": [
+"Phone number required for Express delivery",
+"Telefonnummer für die Express-Lieferung erforderlich"
+],
+"Pour l’Express, indiquez un numéro de téléphone : le coursier vous appelle.": [
+"For Express, give a phone number: the courier will call you.",
+"Geben Sie für Express eine Telefonnummer an: Der Kurier ruft Sie an."
+],
+"Indicatif téléphonique": [
+"Country code",
+"Ländervorwahl"
 ]
 }
