@@ -131,7 +131,7 @@ function metaForFr(route, ctx) {
   switch (route.page) {
     case 'home':
       return { ...base, path: '/', title: 'MAGALAÏ | Boucles d’oreilles zircon et argent',
-        description: 'Boucles d’oreilles MAGALAÏ, Genève (Suisse) : Essentielles, Éclatantes, Précieuses, Audacieuses, Nomades. Écrin cadeau, Express le jour même à Genève.',
+        description: 'Chaque boucle d’oreilles MAGALAÏ porte un prénom et une histoire. Trouvez celle qui vous ressemble, livrée le jour même à Genève. Découvrez la boutique !',
         ogImage: ogImageFor('default'), ld: [organizationLd(), websiteLd()] };
     case 'boutique': {
       const ps = cat.produits;
