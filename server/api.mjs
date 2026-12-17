@@ -81,7 +81,8 @@ export function processOrder(input) {
   // reçu au choix de la cliente : SMS ou e-mail. Tant que les SMS ne sont pas réellement envoyés (mode simulation), l'e-mail part aussi.
   const num = commande.client.canalRecu === 'sms' ? sms.normalizePhone(commande.client.tel) : '';
   if (num) {
-    sms.send({ to: num, text: sms.texteRecuCommande(commande), type: 'commande-recu', ref: commande.numero });
+    // si le SMS part en erreur (numéro refusé, Twilio indisponible…), la cliente reçoit quand même son reçu par e-mail
+    sms.send({ to: num, text: sms.texteRecuCommande(commande), type: 'commande-recu', ref: commande.numero, onEchec: () => mail.send(mail.templates.commandeCliente(commande)) });
     if (config.sms.mode !== 'twilio') mail.send(mail.templates.commandeCliente(commande));
   } else mail.send(mail.templates.commandeCliente(commande));
   if (commande.client.promo) {   // consentement donné au panier, sur le canal du reçu

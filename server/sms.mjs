@@ -72,11 +72,13 @@ export async function flush() {
         const wa = m.canal === 'whatsapp';
         if (wa ? config.whatsapp.mode === 'twilio' : config.sms.mode === 'twilio') {
           const sid = await twilioSend(m.destinataire, m.texte, { canal: m.canal, contentSid: m.content_sid, variables: m.variables });
+          console.log(`[sms] envoyé #${m.id} (${m.canal}) sid=${sid}`);
           getDb().prepare("UPDATE sms SET statut = 'envoye', sid = ?, erreur = NULL, tentatives = tentatives + 1, sent_at = ? WHERE id = ?").run(sid, now(), m.id); r.envoyes++;
         } else {
           getDb().prepare("UPDATE sms SET statut = 'simule', tentatives = tentatives + 1, sent_at = ? WHERE id = ?").run(now(), m.id); r.simules++;
         }
       } catch (e) {
+        console.error(`[sms] échec #${m.id} (${m.canal}, tentative ${m.tentatives + 1}/${MAX_TENTATIVES}) : ${String(e.message || e).slice(0, 200)}`);
         const dernier = m.tentatives + 1 >= MAX_TENTATIVES;
         getDb().prepare('UPDATE sms SET statut = ?, erreur = ?, tentatives = tentatives + 1 WHERE id = ?').run(dernier ? 'abandonne' : 'erreur', String(e.message || e).slice(0, 300), m.id); r.erreurs++;
       }
@@ -85,11 +87,21 @@ export async function flush() {
   return r;
 }
 
-/** Met en file puis envoie sans bloquer la requête. Ne lève jamais d'erreur : un SMS raté ne doit pas bloquer une commande. */
+/** Statut courant d'un message de la file */
+export const statutDe = (id) => getDb().prepare('SELECT statut FROM sms WHERE id = ?').get(id)?.statut || null;
+
+/** Met en file puis envoie sans bloquer la requête. Ne lève jamais d'erreur : un SMS raté ne doit pas bloquer une commande.
+ *  `onEchec` (facultatif) est appelé si le premier envoi échoue (ex. e-mail de secours pour que la cliente reçoive quand même son reçu). */
 export function send(msg) {
   try {
-    const id = queue(msg);
-    if (id) setImmediate(() => { flush().catch(() => {}); });
+    const { onEchec, ...m } = msg;
+    const id = queue(m);
+    if (id) setImmediate(() => {
+      flush().then(() => {
+        const st = statutDe(id);
+        if (onEchec && (st === 'erreur' || st === 'abandonne')) { try { onEchec(st); } catch (e) { console.error('[sms] secours', e.message); } }
+      }).catch(() => {});
+    });
     return id;
   } catch (e) { console.error('[sms]', e.message); return null; }
 }

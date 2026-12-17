@@ -2,7 +2,7 @@
 import net from 'node:net';
 import tls from 'node:tls';
 import os from 'node:os';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { config, SHOP } from './config.mjs';
 import { insertEmail, emailsToSend, markEmail, getEmail } from './db.mjs';
@@ -17,7 +17,7 @@ function layout(titre, corpsHtml) {
   return `<!doctype html><html lang="fr"><body style="margin:0;background:#f7f1e6;font-family:Georgia,'Times New Roman',serif;color:#2b1519">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#f7f1e6;padding:24px 12px"><tr><td align="center">
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #eadfcb">
-<tr><td style="background:#6e1423;padding:26px 28px;text-align:center"><span style="font:300 30px Georgia,serif;letter-spacing:.32em;color:#f1d682">MAGALAÏ</span><br><span style="font:12px Arial,sans-serif;letter-spacing:.2em;color:#f1d682;text-transform:uppercase">Every earring tells her story</span></td></tr>
+<tr><td align="center" bgcolor="#6e1423" style="background:#6e1423;padding:26px 28px;text-align:center"><img src="${base()}/assets/img/email/logo-entete.png" width="230" alt="MAGALAÏ" style="display:block;margin:0 auto;border:0;width:230px;max-width:100%;height:auto"><div style="font:11px Arial,sans-serif;letter-spacing:.24em;color:#f1d682;text-transform:uppercase;margin-top:12px">Every earring tells her story</div></td></tr>
 <tr><td style="padding:28px"><h1 style="margin:0 0 14px;font:400 22px Georgia,serif;color:#6e1423">${esc(titre)}</h1>${corpsHtml}</td></tr>
 <tr><td style="padding:18px 28px;border-top:1px solid #eadfcb;font:12px Arial,sans-serif;color:#7a6b6b;text-align:center">MAGALAÏ · ${esc(SHOP.contact.email)} · ${esc(SHOP.contact.tel)}</td></tr>
 </table></td></tr></table></body></html>`;
@@ -69,12 +69,57 @@ export const templates = {
         + (o.cadeau?.actif ? p(`<b>Cadeau</b> — « ${esc(o.cadeau.message || '')} » ${o.cadeau.de ? '— ' + esc(o.cadeau.de) : ''}`) : '')) };
   },
   commandeCliente(o) {
-    const pay = o.statut === 'payee' ? 'Paiement reçu — merci !' : 'Votre commande est enregistrée ; elle sera préparée dès réception du paiement.';
-    const text = `Bonjour ${o.client.prenom},\n\nMerci pour votre commande ${o.numero}.\n${pay}\n\n${lignesTexte(o)}\n\nLivraison ${modeNom(o.livraison)} (${SHOP.livraison.find((x) => x.id === o.livraison)?.delai || ''}) :\n${adresseTexte(o)}\n\nSuivi de commande : ${base()}/merci?n=${o.numero}&t=${o.token}\n\nEvery earring tells her story.\nMAGALAÏ`;
-    return { to: o.client.email, subject: `Votre commande MAGALAÏ ${o.numero}`, type: 'commande-cliente', ref: o.numero, text,
-      html: layout(`Merci, ${o.client.prenom}`, p(`Votre commande <b>${esc(o.numero)}</b> est bien enregistrée. ${esc(pay)}`) + lignesHtml(o)
-        + p(`Livraison ${esc(modeNom(o.livraison))} : ${esc(SHOP.livraison.find((x) => x.id === o.livraison)?.delai || '')}.`)
-        + p(`<a href="${base()}/merci?n=${o.numero}&t=${o.token}" style="color:#6e1423">Voir ma commande</a>`)) };
+    const payee = o.statut === 'payee';
+    const suivi = `${base()}/merci?n=${o.numero}&t=${o.token}`;
+    const liv = SHOP.livraison.find((x) => x.id === o.livraison);
+    const quand = new Intl.DateTimeFormat('fr-CH', { timeZone: 'Europe/Zurich', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(o.createdAt || Date.now()));
+    const enLigne = o.paiement === 'stripe';
+    const payDetail = payee ? 'Votre règlement a bien été reçu, merci !'
+      : enLigne ? 'Réglez par carte bancaire ou TWINT sur la page sécurisée de notre partenaire Stripe. Votre commande part dès réception du paiement.'
+      : `Réglez par TWINT au ${config.twintNumber}, en indiquant « ${o.numero} » dans le message. Votre commande part dès réception du paiement.`;
+    const payTexte = (payee ? 'Paiement reçu — ' : 'Paiement en attente — ') + payDetail;
+    const gift = o.cadeau?.actif ? `Cadeau — message : « ${o.cadeau.message || '(aucun)'} »${o.cadeau.de ? ' — de ' + o.cadeau.de : ''}` : '';
+    const text = `Bonjour ${o.client.prenom},\n\nMerci pour votre commande ${o.numero}, passée le ${quand}.\n${payTexte}\n${!payee && enLigne ? `Payer ma commande : ${suivi}\n` : ''}\n${lignesTexte(o)}\n\nLivraison ${modeNom(o.livraison)} (${liv?.delai || ''}) :\n${adresseTexte(o)}\n${gift ? `\n${gift}\n` : ''}\nSuivi de commande : ${suivi}\n\nÉchange possible sous ${SHOP.retours.jours} jours. Une question : ${SHOP.contact.email} · ${SHOP.contact.tel}\n\nEvery earring tells her story.\nMAGALAÏ — ${SHOP.contact.site}`;
+    const serif = "Georgia,'Times New Roman',serif"; const sans = "Arial,Helvetica,sans-serif";
+    const th = `font:11px ${sans};letter-spacing:.18em;text-transform:uppercase;color:#8a6a1c`;
+    const miniature = (l) => (/^[a-z0-9-]+$/i.test(String(l.slug || '')) && existsSync(new URL(`../public/assets/img/email/${l.slug}.jpg`, import.meta.url))
+      ? `<img src="${base()}/assets/img/email/${esc(l.slug)}.jpg" width="72" height="72" alt="" style="display:block;border:0;width:72px;height:72px;background:#f6f1e8">`
+      : `<table width="72" height="72" cellpadding="0" cellspacing="0" bgcolor="#f6f1e8"><tr><td align="center" style="font:22px Georgia,serif;color:#b8923a">&#9670;</td></tr></table>`);
+    const lignes = o.lignes.map((l) => `<tr>
+<td width="84" valign="top" style="padding:14px 0;border-bottom:1px solid #e2d8c7">${miniature(l)}</td>
+<td valign="top" style="padding:14px 8px;border-bottom:1px solid #e2d8c7;font:15px/1.4 ${serif};color:#2b1519"><b style="font-weight:600">${esc(l.nom)}</b><br><span style="font:13px ${sans};color:#6e6163">Quantité ${l.qty} × ${chf(l.prix)}</span></td>
+<td valign="top" align="right" style="padding:14px 0;border-bottom:1px solid #e2d8c7;font:15px ${sans};color:#2b1519;white-space:nowrap">${chf(l.prix * l.qty)}</td></tr>`).join('');
+    const ligneTotal = (nom, val, fort) => `<tr><td style="padding:6px 0;font:${fort ? '600 16px' : '14px'} ${sans};color:${fort ? '#6e1423' : '#6e6163'}">${nom}</td><td align="right" style="padding:6px 0;font:${fort ? '600 18px' : '14px'} ${sans};color:${fort ? '#6e1423' : '#2b1519'};white-space:nowrap">${val}</td></tr>`;
+    const bouton = (url, label) => `<table cellpadding="0" cellspacing="0" style="margin:0 auto"><tr><td align="center" bgcolor="#6e1423" style="background:#6e1423;border-radius:2px"><a href="${url}" style="display:inline-block;padding:14px 34px;font:600 12px ${sans};letter-spacing:.2em;text-transform:uppercase;color:#f1d682;text-decoration:none">${label}</a></td></tr></table>`;
+    const carte = (titre, corps) => `<td width="50%" valign="top" style="padding:0 8px 0 0"><div style="${th};margin-bottom:8px">${titre}</div><div style="font:14px/1.6 ${sans};color:#2b1519">${corps}</div></td>`;
+    const adresse = `${esc(o.client.prenom)} ${esc(o.client.nom)}<br>${esc(o.adresse.rue)}${o.adresse.complement ? '<br>' + esc(o.adresse.complement) : ''}<br>${esc(o.adresse.npa)} ${esc(o.adresse.ville)}<br>${esc(o.adresse.pays)}`;
+    const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>Votre commande MAGALAÏ ${esc(o.numero)}</title></head>
+<body style="margin:0;padding:0;background:#f6f1e8;color:#2b1519">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f6f1e8">Merci ${esc(o.client.prenom)} — votre commande ${esc(o.numero)} (${chf(o.total)}) est bien enregistrée.</div>
+<table width="100%" cellpadding="0" cellspacing="0" bgcolor="#f6f1e8" style="background:#f6f1e8"><tr><td align="center" style="padding:24px 10px">
+<table width="600" cellpadding="0" cellspacing="0" bgcolor="#fcfaf6" style="width:100%;max-width:600px;background:#fcfaf6;border:1px solid #e2d8c7">
+<tr><td align="center" bgcolor="#6e1423" style="background:#6e1423;padding:30px 24px 24px"><img src="${base()}/assets/img/email/logo-entete.png" width="240" alt="MAGALAÏ" style="display:block;margin:0 auto;border:0;width:240px;max-width:100%;height:auto"><div style="font:11px ${sans};letter-spacing:.26em;color:#f1d682;text-transform:uppercase;margin-top:14px">Every earring tells her story</div></td></tr>
+<tr><td height="3" style="height:3px;line-height:3px;font-size:0;background:#f1d682">&nbsp;</td></tr>
+<tr><td style="padding:34px 32px 8px;text-align:center"><div style="${th}">Confirmation de commande</div>
+<h1 style="margin:10px 0 12px;font:400 32px/1.2 ${serif};color:#6e1423">Merci, ${esc(o.client.prenom)}</h1>
+<p style="margin:0;font:15px/1.7 ${sans};color:#4a3a3d">Votre commande est bien enregistrée. Voici votre reçu.</p></td></tr>
+<tr><td style="padding:22px 32px 6px"><table width="100%" cellpadding="0" cellspacing="0" bgcolor="#f6f1e8" style="background:#f6f1e8;border:1px solid #e2d8c7"><tr>
+<td width="50%" style="padding:14px 16px"><div style="${th}">Commande</div><div style="font:600 17px ${sans};color:#2b1519;margin-top:4px">${esc(o.numero)}</div></td>
+<td width="50%" style="padding:14px 16px"><div style="${th}">Date</div><div style="font:14px ${sans};color:#2b1519;margin-top:5px">${esc(quand)}</div></td></tr></table></td></tr>
+<tr><td style="padding:14px 32px 4px"><table width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:14px 16px;border-left:3px solid ${payee ? '#3f7a4f' : '#b8923a'};background:${payee ? '#eef5ef' : '#fbf4dc'};font:14px/1.6 ${sans};color:#2b1519"><b>${payee ? 'Paiement reçu' : 'Paiement en attente'}</b><br>${esc(payDetail)}</td></tr></table>
+${!payee && enLigne ? `<div style="padding:18px 0 4px">${bouton(suivi, 'Payer ma commande')}</div>` : ''}</td></tr>
+<tr><td style="padding:22px 32px 0"><div style="${th};padding-bottom:6px;border-bottom:1px solid #b8923a">Votre sélection</div>
+<table width="100%" cellpadding="0" cellspacing="0">${lignes}</table>
+<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px">${ligneTotal('Sous-total', chf(o.sousTotal))}${o.ecrins ? ligneTotal(`Écrin cadeau × ${o.ecrins}`, chf(o.ecrins * o.ecrinPrix)) : ''}${ligneTotal(`Livraison ${esc(modeNom(o.livraison))}`, o.frais ? chf(o.frais) : 'offerte')}<tr><td colspan="2" style="border-top:1px solid #b8923a;font-size:0;line-height:0;height:6px">&nbsp;</td></tr>${ligneTotal('Total', chf(o.total), true)}</table></td></tr>
+<tr><td style="padding:26px 32px 0"><table width="100%" cellpadding="0" cellspacing="0"><tr>
+${carte('Livraison', `<b>${esc(modeNom(o.livraison))}</b> · ${esc(liv?.delai || '')}<br>${adresse}`)}
+${carte('Contact', `${esc(o.client.email)}${o.client.tel ? '<br>' + esc(o.client.tel) : ''}`)}</tr></table></td></tr>
+${gift ? `<tr><td style="padding:20px 32px 0"><table width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:14px 16px;background:#f7ecec;border-left:3px solid #6e1423;font:italic 15px/1.6 ${serif};color:#3d0a13">${esc(gift)}</td></tr></table></td></tr>` : ''}
+<tr><td style="padding:30px 32px 10px">${bouton(suivi, 'Suivre ma commande')}</td></tr>
+<tr><td style="padding:14px 32px 30px;text-align:center;font:13px/1.7 ${sans};color:#6e6163">Échange possible sous ${SHOP.retours.jours} jours. Une question ? Écrivez-nous à <a href="mailto:${esc(SHOP.contact.email)}" style="color:#6e1423">${esc(SHOP.contact.email)}</a> ou appelez le ${esc(SHOP.contact.tel)}.</td></tr>
+<tr><td align="center" bgcolor="#3d0a13" style="background:#3d0a13;padding:20px 24px;font:12px/1.8 ${sans};color:#d9c9a8"><span style="letter-spacing:.3em;color:#f1d682;font:300 15px ${serif}">MAGALAÏ</span><br>${esc(SHOP.contact.site)} · ${esc(SHOP.contact.email)} · ${esc(SHOP.contact.tel)}<br>Instagram @${esc(SHOP.contact.instagram)}</td></tr>
+</table></td></tr></table></body></html>`;
+    return { to: o.client.email, subject: `Votre commande MAGALAÏ ${o.numero}`, type: 'commande-cliente', ref: o.numero, text, html };
   },
   /** Demande de retour (07/12/2026) → boutique, puis accusé de réception → cliente */
   retourProprietaire(x) {
