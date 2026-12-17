@@ -9,7 +9,6 @@ Deux façons de raconter la même boutique, **sur le même serveur, avec le mêm
 | **Maquette 3 « Les Histoires »** | `/histoires` | Le registre clair de « La Maison » (maquette préférée), raconté comme les sites Glowbar et Murith : récit en chapitres, aide « Comment pouvons-nous vous aider ? » |
 | **Maquette 4 « Suspendues »** | `/suspendues` | Conçue librement (aucun emprunt aux sites clients) : boucles suspendues qui se balancent, filtres en direct, mur de prénoms, fiche rapide |
 | Comparer + stock en direct | `/maquettes` | Page interne (non indexée) : captures, accès à la vente privée, tableau du stock lié |
-| Visite 3D de la boutique | `/visite` | L'ancienne page d'accueil 3D (promenade dans une boutique voûtée), conservée |
 | Vente privée | `/event` | Interface **séparée**, reliée au stock (voir `README-EVENEMENT.md` §7 et §7bis) |
 
 Lancer : `npm start` (ou double-clic sur `lancer.command`) puis ouvrir <http://localhost:8800/maquettes>.

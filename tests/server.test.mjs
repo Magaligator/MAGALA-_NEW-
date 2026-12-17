@@ -54,8 +54,8 @@ test('« me prévenir » : e-mail à la boutique, puis e-mail à la cliente au r
 });
 test('l’API et l’admin ne sont pas indexables', async () => { assert.match((await fetch(B + '/api/catalogue')).headers.get('x-robots-tag'), /noindex/); assert.match((await fetch(B + '/admin')).headers.get('x-robots-tag'), /noindex/); });
 
-test('maquettes : /visite, /atelier et /maquettes sont servies, jamais indexées, et absentes du plan du site', async () => {
-  assert.equal((await fetch(B + '/visite')).status, 200);
+test('maquettes : /atelier et /maquettes sont servies, jamais indexées, et absentes du plan du site', async () => {
+  const v = await fetch(B + '/visite', { redirect: 'manual' }); assert.equal(v.status, 301); assert.equal(v.headers.get('location'), '/');   // visite 3D retirée
   for (const p of ['/atelier', '/histoires', '/suspendues', '/maquettes']) { const r = await fetch(B + p); assert.equal(r.status, 200, p); assert.match(r.headers.get('x-robots-tag') || '', /noindex/, p); assert.match(await r.text(), /name="robots" content="noindex/, p); }
   assert.ok(!/atelier|histoires|suspendues|maquettes/.test(await (await fetch(B + '/sitemap.xml')).text()));
   assert.match(await (await fetch(B + '/robots.txt')).text(), /Sitemap:/);

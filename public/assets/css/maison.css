@@ -161,16 +161,6 @@
 .vp-fig { margin: 0; justify-self: center; width: min(100%, 420px); } .vp-fig .arche { aspect-ratio: 4 / 5; margin: 11px; } .vp-fig .arche img { width: 100%; height: 100%; object-fit: cover; border-radius: 999px 999px 0 0; }
 @media (max-width: 900px) { .vp-in { grid-template-columns: 1fr; } .vp-fig { order: -1; width: min(66%, 300px); } }
 
-/* ---------- visite 3D ---------- */
-.visite { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); background: var(--creme); min-height: clamp(420px, 46vw, 640px); overflow: hidden; }
-.visite-txt { align-self: center; display: grid; gap: 1.2rem; justify-items: start; padding: clamp(2.4rem, 6vw, 5rem) clamp(1.6rem, 5vw, 5rem) clamp(2.4rem, 6vw, 5rem) max(1.5rem, calc((100vw - 1360px) / 2)); max-width: 680px; justify-self: end; }
-.visite-txt h2 { font-size: clamp(2.4rem, 4.8vw, 4.2rem); font-weight: 300; } .visite-txt h2 em { color: var(--bordeaux); }
-.visite-txt p { margin: 0; color: var(--gris); font-size: 1.15rem; max-width: 40ch; }
-.visite-fig { margin: 0; position: relative; min-height: 280px; overflow: hidden; }
-.visite-fig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.02); transition: transform 1.8s var(--ease); }
-.visite:hover .visite-fig img { transform: scale(1.07); }
-@media (max-width: 800px) { .visite { grid-template-columns: 1fr; } .visite-fig { order: -1; aspect-ratio: 16 / 10; min-height: 0; } .visite-txt { padding: 2rem 1.5rem 2.6rem; max-width: none; } }
-
 /* ---------- pour vous ---------- */
 .gouts { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin: 0 0 2rem; }
 .gouts .puce[aria-pressed="true"] { background: var(--bordeaux); color: #fff; border-color: var(--bordeaux); }

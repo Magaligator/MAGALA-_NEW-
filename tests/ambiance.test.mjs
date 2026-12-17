@@ -18,7 +18,7 @@ test('ambiance : chargée sur les pages de la boutique, pas sur la visite 3D ni 
   for (const p of ['/', '/boutique', '/produit/camila', '/commande', '/histoire', '/occasions', '/livraison', '/contact', '/infos', '/boutique/nomades']) {
     assert.match(await (await fetch(B + p)).text(), /assets\/css\/ambiance\.css/, p);
   }
-  for (const p of ['/visite', '/atelier', '/histoires', '/suspendues', '/event']) assert.ok(!/ambiance\.css/.test(await (await fetch(B + p)).text()), p + ' ne doit pas charger l’ambiance');
+  for (const p of ['/atelier', '/histoires', '/suspendues', '/event']) assert.ok(!/ambiance\.css/.test(await (await fetch(B + p)).text()), p + ' ne doit pas charger l’ambiance');
 });
 test('ambiance : réduction des animations et désactivation par page prévues', () => {
   const css = readFileSync(path.join(ROOT, 'public/assets/css/ambiance.css'), 'utf8'), js = readFileSync(path.join(ROOT, 'public/assets/js/ambiance.js'), 'utf8');
