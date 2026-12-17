@@ -73,7 +73,7 @@ test('écrans : pastilles dans le catalogue de la soirée et des vendeuses, coul
 
 test('photos plus légères sur mobile : versions réduites + srcset (slider, écrin, galerie, histoire), grandes photos gardées', () => {
   const idx = rd('public/index.html');
-  for (const n of ['christel', 'daniela', 'magali']) assert.ok(idx.includes(`ivoire/${n}/porte-1-480.webp`) && idx.includes(`ivoire/${n}/porte-1.webp`), 'gros plan ' + n);   // ouverture « gros plan » : miniature légère + grande photo
+  assert.ok(idx.includes('organisatrice-ordinateur-800.webp 800w') && idx.includes('organisatrice-ordinateur-1400.webp 1400w'), 'photo d’ouverture : srcset léger + grande photo');
   assert.match(idx, /ecrin-photo-700\.webp 700w/); assert.doesNotMatch(idx, /<img[^>]+src="assets\/img\/packaging\/ecrin-photo-originale\.jpg"/);
   assert.match(rd('public/assets/js/pages/galerie.js'), /-600\.webp/);
   for (const f of ['public/contact.html', 'public/histoire.html', 'public/assets/js/pages/merci.js']) assert.doesNotMatch(rd(f), /ecrin-photo-originale-s\.jpg/, f);
