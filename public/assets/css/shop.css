@@ -230,7 +230,7 @@
 .fg-lb-x { top: .8rem; right: .8rem; } .fg-lb-p { left: .8rem; top: 50%; } .fg-lb-n { right: .8rem; top: 50%; }
 @media (max-width: 960px) {
   .fiche { grid-template-columns: 1fr; } .fiche .infos { position: static; }
-  .fg { margin-inline: calc((var(--w) - 100vw) / 2); }
+  .fg { margin-inline: calc(50% - 50vw); }                /* pleine largeur d'écran, centré sur la colonne (l'ancienne formule débordait de 16 px) */
   .fg-piste { display: flex; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .fg-piste::-webkit-scrollbar { display: none; }
   .fg-vue { flex: 0 0 100%; scroll-snap-align: center; }

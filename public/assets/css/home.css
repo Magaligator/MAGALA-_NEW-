@@ -135,7 +135,7 @@
 
 /* ---------- pages d'information ---------- */
 .prose { max-width: 760px; margin-inline: auto; } .prose h2 { font-size: 2rem; margin: 2.2rem 0 .8rem; } .prose p, .prose li { color: var(--gris); } .prose ul { list-style: disc; padding-left: 1.3rem; }
-.grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.4rem, 4vw, 4rem); align-items: start; }
+.grille2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.4rem, 4vw, 4rem); align-items: start; }
 .cartes3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4rem; }
 .cartes3 .mode { background: var(--blanc); border-color: var(--ligne); backdrop-filter: none; } .cartes3 .mode b { color: var(--bordeaux); } .cartes3 .mode small { color: var(--gris); } .cartes3 .mode .px { color: var(--bordeaux); } .cartes3 .mode .ic { color: var(--or-ink); }
 .liv-grand { display: grid; gap: .8rem; text-align: center; padding: 2.2rem 1.4rem; border: 1px solid var(--ligne); background: var(--blanc); position: relative; }
@@ -147,5 +147,7 @@
 .scenario { background: var(--blanc); border: 1px solid var(--ligne); display: grid; grid-template-rows: auto 1fr; transition: box-shadow .5s, transform .5s var(--ease); } .scenario:hover { box-shadow: var(--ombre-carte); transform: translateY(-4px); }
 .scenario .ph { aspect-ratio: 16 / 11; background: var(--creme); display: flex; gap: .5rem; justify-content: center; align-items: center; padding: .8rem; overflow: hidden; } .scenario .ph img { max-height: 92%; max-width: 32%; object-fit: contain; filter: drop-shadow(0 12px 10px rgba(61,10,19,.2)); }
 .scenario .tx { padding: 1.2rem 1.3rem 1.4rem; display: grid; gap: .4rem; align-content: start; } .scenario h3 { font-size: 1.6rem; } .scenario p { margin: 0; color: var(--gris); font-size: 1rem; } .scenario .kicker { font-size: .66rem; }
-@media (max-width: 900px) { .cartes3, .scenarios, .etapes4, .grille2 { grid-template-columns: 1fr; } .liv-grand.vedette { transform: none; } .etapes4 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 900px) { .cartes3, .scenarios, .etapes4, .grille2 { grid-template-columns: minmax(0, 1fr); } .liv-grand.vedette { transform: none; } .etapes4 { grid-template-columns: 1fr 1fr; } }
 .q-r { border-bottom: 1px solid var(--ligne); } .q-r summary { padding: 1.1rem 0; cursor: pointer; font-family: var(--f-titre); font-size: 1.5rem; color: var(--bordeaux); list-style: none; display: flex; justify-content: space-between; } .q-r summary::-webkit-details-marker { display: none; } .q-r summary::after { content: '+'; } .q-r[open] summary::after { content: '–'; } .q-r p { color: var(--gris); padding-bottom: 1rem; }
+
+.grille2 > * { min-width: 0; }
