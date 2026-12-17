@@ -294,8 +294,11 @@ export function ssrGrille(cat, col) {
   const ps = cat.produits.filter((p) => !col || p.collection === col.id).sort(col ? (a, b) => a.nom.localeCompare(b.nom, 'fr') : (a, b) => (b.stock > 0) - (a.stock > 0) || b.vedette - a.vedette || b.nouveau - a.nouveau);   // page d'un univers : A–Z (16/12)
   return `<h2 class="sr-only">${col ? esc(col.nom) + ' : les pièces' : 'Toutes les pièces'}</h2>` + ps.map((p, i) => carteHtml(p, cat, { eager: i < 4 })).join('');
 }
+// 17/12/2026 : sur la page Boutique (sans univers), guide « Choisir sa paire » (mêmes textes que la page Histoire)
+const GUIDE_PAIRE = `<div class="univers-texte seo-texte"><div class="ut-tete"><span class="kicker">Choisir sa paire</span><h2>Quelle paire pour <em>quelle envie ?</em></h2></div><div class="ut-corps"><h3>Créoles</h3><p>Elles encadrent le visage et se portent du matin au soir : le geste libre et facile.</p><h3>Puces</h3><p>Légères et discrètes, elles suivent toutes les tenues et s’associent à d’autres bijoux.</p><h3>Pendantes</h3><p>Elles bougent avec vous, allongent le cou et donnent du mouvement à la silhouette.</p><h3>Grimpantes</h3><p>Elles remontent le long de l’oreille pour un effet plus graphique, sans percer davantage.</p><h3>Statement</h3><p>La pièce qui s’impose : une seule suffit à faire la tenue.</p></div></div>`;
 export function ssrSeoText(col) {
-  if (!col?.long) return '';
+  if (!col) return GUIDE_PAIRE;
+  if (!col.long) return '';
   return `<div class="univers-texte seo-texte"><div class="ut-tete"><span class="kicker">Notre univers</span><h2>${esc(col.nom)}</h2></div><div class="ut-corps">${col.long.map((t) => `<p>${esc(t)}</p>`).join('')}</div></div>`;
 }
 /** Livraison, écrin et échanges : texte lisible par les moteurs de recherche (les mêmes chiffres que le panier : un seul endroit, config.mjs) */

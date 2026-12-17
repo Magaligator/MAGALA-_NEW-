@@ -30,11 +30,14 @@ function renderHead() {
       <p class="kicker centre" style="margin-top:1rem">${esc(col.accroche)}</p><p class="chapo">${esc(col.texte)}</p>`;
     const seo = $('#seotexte'); if (seo && col.long?.length && !seo.children.length) seo.innerHTML = `<div class="univers-texte seo-texte"><div class="ut-tete"><span class="kicker">Notre univers</span><h2>${esc(col.nom)}</h2></div><div class="ut-corps">${col.long.map((t) => `<p>${esc(t)}</p>`).join('')}</div></div>`;
   } else if (st.favoris) {
+    { const seo = $('#seotexte'); if (seo) seo.innerHTML = ''; }
     document.title = 'Mes favoris | MAGALAÏ';
     w.innerHTML = `<nav class="fil"><a href="${urlPage('index')}">Accueil</a><span>/</span>Favoris</nav><h1>Mes <em>favoris</em></h1><p class="chapo">Les pièces que vous avez aimées, gardées au chaud.</p>`;
   } else if (st.q) {
+    { const seo = $('#seotexte'); if (seo) seo.innerHTML = ''; }
     w.innerHTML = `<nav class="fil"><a href="${urlPage('index')}">Accueil</a><span>/</span>Recherche</nav><h1>Résultats pour <em>« ${esc(st.q)} »</em></h1>`;
   } else {
+    { const seo = $('#seotexte'); if (seo && !seo.children.length) seo.innerHTML = `<div class="univers-texte seo-texte"><div class="ut-tete"><span class="kicker">Choisir sa paire</span><h2>Quelle paire pour <em>quelle envie ?</em></h2></div><div class="ut-corps"><h3>Créoles</h3><p>Elles encadrent le visage et se portent du matin au soir : le geste libre et facile.</p><h3>Puces</h3><p>Légères et discrètes, elles suivent toutes les tenues et s’associent à d’autres bijoux.</p><h3>Pendantes</h3><p>Elles bougent avec vous, allongent le cou et donnent du mouvement à la silhouette.</p><h3>Grimpantes</h3><p>Elles remontent le long de l’oreille pour un effet plus graphique, sans percer davantage.</p><h3>Statement</h3><p>La pièce qui s’impose : une seule suffit à faire la tenue.</p></div></div>`; }
     w.innerHTML = `<nav class="fil"><a href="${urlPage('index')}">Accueil</a><span>/</span>Boutique</nav><h1>La <em>boutique</em></h1><p class="chapo">Une seule signature : chaque boucle d’oreilles porte un prénom et raconte une histoire.</p>`;
   }
 }
