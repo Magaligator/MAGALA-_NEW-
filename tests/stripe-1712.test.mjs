@@ -75,3 +75,14 @@ test('hors mode stripe, rien ne change : TWINT manuel', () => {
   assert.equal(stripe.enabled(), false);
   config.paymentMode = 'stripe';
 });
+
+test('reçu client : rien à la création (Stripe), un seul envoi une fois le paiement confirmé', async () => {
+  const nb = () => db.getDb().prepare("SELECT COUNT(*) AS n FROM emails WHERE type = 'commande-cliente'").get().n;
+  const avant = nb();
+  const { commande } = processOrder(cmd());
+  assert.equal(nb(), avant, 'pas de reçu avant paiement');
+  await handleStripeEvent(evt(commande));
+  assert.equal(nb(), avant + 1, 'reçu envoyé au paiement');
+  await handleStripeEvent(evt(commande));
+  assert.equal(nb(), avant + 1, 'rejeu du webhook : pas de second reçu');
+});

@@ -73,18 +73,25 @@ export function catalogueResponse() {
   };
 }
 
+/** Reçu au choix de la cliente : SMS ou e-mail. Si le SMS part en erreur (numéro refusé, Twilio indisponible…), elle reçoit quand même son reçu par e-mail.
+ *  Tant que les SMS ne sont pas réellement envoyés (mode simulation), l'e-mail part aussi. */
+export function envoyerRecu(commande) {
+  const num = commande.client.canalRecu === 'sms' ? sms.normalizePhone(commande.client.tel) : '';
+  if (num) {
+    sms.send({ to: num, text: sms.texteRecuCommande(commande), type: 'commande-recu', ref: commande.numero, onEchec: () => mail.send(mail.templates.commandeCliente(commande)) });
+    if (config.sms.mode !== 'twilio') mail.send(mail.templates.commandeCliente(commande));
+  } else mail.send(mail.templates.commandeCliente(commande));
+}
+
 /** Traite une commande : écrit en base, envoie les e-mails (cliente, boutique, ruptures) */
 export function processOrder(input) {
   const { commande, epuises, bas } = db.createOrder(input);
   ED.bus.emit('change', { kind: 'stock', id: null, at: Date.now() });   // les écrans de la vente privée voient aussitôt le stock mis à jour par cette commande
   mail.send(mail.templates.commandeProprietaire(commande));
-  // reçu au choix de la cliente : SMS ou e-mail. Tant que les SMS ne sont pas réellement envoyés (mode simulation), l'e-mail part aussi.
+  // Paiement en ligne (Stripe) : le reçu n'est envoyé qu'une fois la commande réellement payée (webhook) — voir envoyerRecu() ci-dessous.
+  const attendPaiementEnLigne = commande.paiement === 'stripe' && commande.statut === 'en_attente_paiement';
   const num = commande.client.canalRecu === 'sms' ? sms.normalizePhone(commande.client.tel) : '';
-  if (num) {
-    // si le SMS part en erreur (numéro refusé, Twilio indisponible…), la cliente reçoit quand même son reçu par e-mail
-    sms.send({ to: num, text: sms.texteRecuCommande(commande), type: 'commande-recu', ref: commande.numero, onEchec: () => mail.send(mail.templates.commandeCliente(commande)) });
-    if (config.sms.mode !== 'twilio') mail.send(mail.templates.commandeCliente(commande));
-  } else mail.send(mail.templates.commandeCliente(commande));
+  if (!attendPaiementEnLigne) envoyerRecu(commande);
   if (commande.client.promo) {   // consentement donné au panier, sur le canal du reçu
     try { db.addAbonne({ canal: num ? 'sms' : 'email', adresse: num || commande.client.email, prenom: commande.client.prenom, source: 'commande', ref: commande.numero }); } catch (e) { console.error('[abonnes]', e.message); }
   }
@@ -119,6 +126,7 @@ export async function handleStripeEvent(ev) {
   if (o.statut !== 'en_attente_paiement') return { deja: o.statut };
   const { commande } = db.setOrderStatus(o.id, 'payee');
   mail.send({ to: config.ownerEmail, subject: `Paiement reçu — commande ${commande.numero}`, type: 'paiement-recu', ref: commande.numero, text: `Paiement en ligne reçu pour la commande ${commande.numero} (${Number(commande.total).toFixed(2)} CHF). Elle passe en « payée » : vous pouvez la préparer.\n` });
+  envoyerRecu(commande);   // la cliente reçoit son reçu (SMS ou e-mail) maintenant que le paiement est confirmé
   return { payee: commande.numero };
 }
 
