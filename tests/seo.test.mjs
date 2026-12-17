@@ -10,8 +10,9 @@ test('chaque produit : title ≤ 68, description ≤ 160, canonical absolu, JSON
   for (const p of cat.produits) {
     const m = seo.metaFor({ page: 'produit', product: p }, { cat });
     assert.ok(m.title.length <= 68, `${p.slug} title ${m.title.length}`); assert.ok(m.description.length <= 160, `${p.slug} desc ${m.description.length}`);
-    const ld = m.ld.find((x) => x['@type'] === 'Product');
-    assert.equal(ld.offers.priceCurrency, 'CHF'); assert.match(ld.offers.availability, /InStock|OutOfStock/); assert.ok(ld.offers.shippingDetails.length === 3); assert.ok(ld.offers.hasMerchantReturnPolicy.merchantReturnDays > 0);
+    const ld = m.ld.find((x) => x['@type'] === 'Product' || x['@type'] === 'ProductGroup');
+    const offres = ld['@type'] === 'ProductGroup' ? ld.hasVariant.map((v) => v.offers) : [ld.offers];   // 17/12 : couleur épuisée affichée → ProductGroup, une offre par couleur
+    for (const o of offres) { assert.equal(o.priceCurrency, 'CHF'); assert.match(o.availability, /InStock|OutOfStock/); assert.ok(o.shippingDetails.length === 3); assert.ok(o.hasMerchantReturnPolicy.merchantReturnDays > 0); }
     assert.ok(seo.headTags(m).includes(`<link rel="canonical" href="https://www.magalai.ch/produit/${p.slug}">`));
   }
 });

@@ -40,7 +40,7 @@ if (document.querySelector('link[href*="ambiance.css"]') && document.body.datase
     suivi: () => `Un numéro de suivi vous est envoyé par e-mail dès l’expédition (livraisons Rapide et Standard). Pour Express, le coursier vous appelle avant de se présenter : indiquez bien votre téléphone. Une question sur une commande ? ${liens()}`,
     stock: () => 'Chaque fiche indique l’état du stock en direct (« Plus que 2 exemplaires »). Si une pièce est épuisée, le bouton « Me prévenir » vous écrit dès son retour.',
     entretien: () => 'Rangez vos boucles d’oreilles dans leur pochette, à l’abri de l’humidité. Évitez parfums, crèmes, eau de mer ou de piscine, et essuyez-les d’un chiffon doux après le port.',
-    matieres: () => `Nos collections : <b>Les Essentiels</b> (boucles faciles à porter au quotidien), <b>Les Éclatantes</b> (zircons et pierres scintillantes), <b>Les Précieuses</b> (argent, plaqué or 14 k, plaqué or rose 14 k ou rhodié), <b>Les Audacieuses</b> (pièces sculptées et affirmées) et <b>Les Nomades</b> (influences africaines, bohèmes ou venues d’ailleurs). <a href="${urlBoutique()}">Voir la boutique</a>`,
+    matieres: () => `Nos collections : <b>Les Essentielles</b> (boucles faciles à porter au quotidien), <b>Les Éclatantes</b> (zircons et pierres scintillantes), <b>Les Précieuses</b> (argent, plaqué or 14 k, plaqué or rose 14 k ou rhodié), <b>Les Audacieuses</b> (pièces sculptées et affirmées) et <b>Les Nomades</b> (influences africaines, bohèmes ou venues d’ailleurs). <a href="${urlBoutique()}">Voir la boutique</a>`,
     privee: () => 'La vente privée se fait sur invitation. Si vous avez reçu la vôtre, utilisez le bouton « Vente privée » en haut du site (ou le QR code de votre invitation).',
     contact: () => `Nous sommes à votre écoute :${liens()}`,
     inconnu: () => `Je ne suis pas sûre d’avoir bien compris. Essayez avec un prénom, une couleur ou un style (« zircon vert », « créoles dorées », « soirée »), ou parlez directement à l’équipe :${liens()}`,
@@ -66,7 +66,7 @@ if (document.querySelector('link[href*="ambiance.css"]') && document.body.datase
       const r = search(q, S.produits());
       const items = (r.items || []).slice(0, 3);
       if (!items.length) return null;
-      const cartes = items.map((p) => `<a class="as-piece" href="${urlProduit(p.slug)}"><img src="${S.img(p, 0, 'mini')}" alt="" loading="lazy"><span><b>${esc(p.nom)}</b><small>${esc(S.collection(p.collection)?.nom || '')} · ${moneyExact(p.prix)}</small></span></a>`).join('');
+      const cartes = items.map((p) => `<a class="as-piece" href="${urlProduit(p.slug)}"><img src="${S.img(p, 0, 'mini')}" alt="${esc(`Boucles d’oreilles ${p.nom}`)}" loading="lazy"><span><b>${esc(p.nom)}</b><small>${esc(S.collection(p.collection)?.nom || '')} · ${moneyExact(p.prix)}</small></span></a>`).join('');
       return `${r.relaxe ? 'Voici des idées proches :' : 'Voici ce que j’ai trouvé :'}<span class="as-pieces">${cartes}</span><a href="${urlBoutique({ q })}">Voir tous les résultats</a>`;
     } catch { return null; }
   }

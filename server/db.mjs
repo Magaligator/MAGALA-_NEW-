@@ -73,8 +73,25 @@ export function openDb(file = config.dbFile) {
     db.prepare("UPDATE produits SET details = 'Petites créoles, argent plaqué or 14 k, zircon noir, 2,8 g' WHERE slug = 'nathalie' AND details = 'Petites créoles, argent plaqué or, zircon noir, 2,8 g'").run();
     db.prepare("UPDATE produits SET description = replace(description, 'le doré de l''argent plaqué or, comme', 'le doré de l''argent plaqué or 14 k, comme') WHERE slug = 'nathalie'").run();
   } catch { /* base de test minimale */ }
+  // 17/12/2026 : les adresses des fiches suivent les prénoms (Annie, Valeria, Hermèsa). Renommage sans effet une fois fait ; anciennes adresses : redirection 301 (server.mjs).
+  try { renommerFiches(db); } catch (e) { console.error('[base] renommage des fiches :', e.message); }
   for (let i = 0; i < 2; i++) { const r = repairSchema(db); if (r.length) console.log(`[base] schéma complété : ${r.join(', ')}`); else break; }   // 2 passages : un index peut dépendre d'une colonne ajoutée au 1er
   return db;
+}
+/** Fiches dont l'adresse (slug) change : [ancien, nouveau, prénom affiché]. Le stock, les commandes, les alertes et les photos suivent. */
+export const FICHES_RENOMMEES = Object.freeze([['agnie', 'annie', null], ['vale', 'valeria', null], ['hermes', 'hermesa', 'Hermèsa']]);
+export function renommerFiches(d) {
+  for (const [ancien, nouveau, nom] of FICHES_RENOMMEES) {
+    const a = d.prepare('SELECT 1 FROM produits WHERE slug = ?').get(ancien); const n = d.prepare('SELECT 1 FROM produits WHERE slug = ?').get(nouveau);
+    if (a && !n) {
+      d.exec('BEGIN IMMEDIATE');
+      try {
+        for (const t of ['produits', 'commande_lignes', 'alertes_stock', 'mouvements_stock', 'galerie']) d.prepare(`UPDATE ${t} SET slug = ? WHERE slug = ?`).run(nouveau, ancien);
+        d.exec('COMMIT');
+      } catch (e) { d.exec('ROLLBACK'); throw e; }
+    }
+    if (nom) d.prepare("UPDATE produits SET nom = ? WHERE slug = ? AND nom <> ?").run(nom, nouveau, nom);
+  }
 }
 export function closeDb() { try { db?.close(); } catch { /* */ } db = undefined; }
 export const getDb = () => db || openDb();

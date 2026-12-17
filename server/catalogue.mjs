@@ -21,10 +21,10 @@ export function matierePublique(m) {
   return String(m || '').split(',').map((x) => x.trim()).filter((x) => x && !/nature à confirmer/i.test(x)).join(', ');
 }
 export function publicProduct(p) {
-  const { cout, notes_internes, nomSource, provisoire, aValider, refListing, prixModifieLe, couleursEpuisees, ...rest } = p;   // prixModifieLe, couleursEpuisees : admin seulement
+  const { cout, notes_internes, nomSource, provisoire, aValider, refListing, prixModifieLe, ...rest } = p;   // prixModifieLe : admin seulement ; couleursEpuisees est public (17/12/2026 : on montre qu'elle a existé)
   const out = { ...rest, nomSvg: nomSvg(p.nom) };
-  // couleur épuisée (16/12/2026) : ses photos, sa pastille et son filtre disparaissent partout dans la boutique
-  const ep = cleEpuisees(p); if (ep.length) { out.images = imagesVisibles(p); if (Array.isArray(out.couleurs)) out.couleurs = out.couleurs.filter((c) => !ep.includes(String(c).toLowerCase())); }
+  // couleur épuisée (17/12/2026) : ses photos et sa pastille restent visibles, marquées « Épuisée » (elles passent après les couleurs disponibles) ; elle n'est plus proposée au filtre ni à l'achat
+  const ep = cleEpuisees(p); if (ep.length) { const vis = imagesVisibles(p); const vs = new Set(vis.map((i) => i.src)); out.images = [...vis, ...(p.images || []).filter((i) => !vs.has(i.src))]; if (Array.isArray(out.couleurs)) out.couleurs = out.couleurs.filter((c) => !ep.includes(String(c).toLowerCase())); }
   if (out.matiere != null) out.matiere = matierePublique(out.matiere);
   if (out.details != null) out.details = String(out.details).replace(/\s*\((?:nature à confirmer)\)/gi, '').replace(/^pierre en ivoire,?\s*/i, '').trim();
   return out;

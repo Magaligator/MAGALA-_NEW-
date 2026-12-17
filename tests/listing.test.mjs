@@ -52,7 +52,7 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
   assert.equal(liees.reduce((s, p) => s + p.stock, 0) + argentee.stock + nefertiti.stock + jackie.stock, 194);
   assert.equal(cat.produits.find((p) => p.slug === 'jessica').stock, 4);
   const alana = cat.produits.find((p) => p.slug === 'alana'); assert.equal(alana.ref, 'MG-001'); assert.equal(alana.stock, 6); assert.equal(alana.refListing, 'BO-L002');
-  assert.equal(cat.produits.find((p) => p.slug === 'hermes').ref, 'MG-021');
+  assert.equal(cat.produits.find((p) => p.slug === 'hermesa').ref, 'MG-021');
   // Elisabeth et Nayla : prix provisoires (110 / 90 ; Lilianne 75 / Rochelle 85 ajoutées le même jour) posés le 05/12/2026 à sa demande, mises en vente
   const nouveaux = cat.produits.filter((p) => /^MG-(049|05\d)$/.test(p.ref) && !['elisabeth', 'nayla', 'lilianne', 'rochelle', 'daniela-argentee', 'rose', 'nefertiti'].includes(p.slug));
   assert.equal(nouveaux.length, 4);   // Rose retirée du site le 11/12/2026
@@ -74,7 +74,7 @@ test('graine du catalogue : tout le listing, sans doublon, 194 unités, identifi
 
 test('collections : cinq collections, noms et accroches demandés', () => {
   assert.deepEqual(cat.collections.map((c) => [c.nom, c.accroche]), [
-    ['Les Essentiels', 'L’élégance au quotidien'], ['Les Éclatantes', 'La lumière en mouvement'], ['Les Précieuses', 'L’univers des métaux précieux'],
+    ['Les Essentielles', 'L’élégance au quotidien'], ['Les Éclatantes', 'La lumière en mouvement'], ['Les Précieuses', 'L’univers des métaux précieux'],
     ['Les Audacieuses', 'L’expression du caractère'], ['Les Nomades', 'L’élégance comme invitation au voyage']]);
   // chaque collection mène à des produits en vente
   for (const c of cat.collections) assert.ok(cat.produits.some((p) => p.collection === c.id && p.actif), c.nom);
@@ -95,10 +95,10 @@ test('import en base : simulation sans écriture, puis application protégée (v
   dbm.closeDb(); const db = dbm.openDb(dbFile);
   const base = { collection: 'essentielles', type: 'puces', prix: 40, description: 'provisoire', personnalite: 'x', images: [], provisoire: true };
   dbm.upsertProduct({ ...base, slug: 'alana', nom: 'Alana', nomSource: 'Alana', ref: 'MG-001', stock: 7 });
-  dbm.upsertProduct({ ...base, slug: 'hermes', nom: 'Hermès', nomSource: 'Hermès', ref: 'MG-021', collection: 'eclatantes', stock: 1 });
+  dbm.upsertProduct({ ...base, slug: 'hermesa', nom: 'Hermèsa', nomSource: 'Hermès', ref: 'MG-021', collection: 'eclatantes', stock: 1 });
   dbm.upsertProduct({ ...base, slug: 'nadine', nom: 'Nadine', nomSource: 'Nadine Mundeba', ref: 'MG-032', stock: 4, actif: false });
-  dbm.upsertProduct({ ...base, slug: 'agnie', nom: 'Agnie', nomSource: 'Tantine Agnie', ref: 'MG-043', stock: 5 });
-  dbm.adjustStock('hermes', -1, 'commande', 'CMD-TEST');            // une vraie vente : son stock ne doit pas être écrasé
+  dbm.upsertProduct({ ...base, slug: 'annie', nom: 'Annie', nomSource: 'Tantine Agnie', ref: 'MG-043', stock: 5 });
+  dbm.adjustStock('hermesa', -1, 'commande', 'CMD-TEST');            // une vraie vente : son stock ne doit pas être écrasé
   const avant = db.prepare('SELECT slug, stock, prix, actif, ref FROM produits ORDER BY slug').all();
   dbm.closeDb();
   const run = (...a) => execFileSync(process.execPath, ['tools/import-listing.mjs', '--db', dbFile, ...a], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DB_FILE: dbFile } });
@@ -112,14 +112,14 @@ test('import en base : simulation sans écriture, puis application protégée (v
   assert.ok(readdirSync(tmp).some((f) => f.startsWith('avant.db.avant-import-')), 'sauvegarde de la base avant import');
   const d = new d2(dbFile); const P = (s) => d.prepare('SELECT * FROM produits WHERE slug = ?').get(s);
   assert.equal(P('alana').stock, 6, 'jamais bougé → quantité du listing');
-  assert.equal(P('hermes').stock, 0, 'déjà vendu → stock conservé, à rapprocher');
+  assert.equal(P('hermesa').stock, 0, 'déjà vendu → stock conservé, à rapprocher');
   assert.equal(P('nadine').stock, 0); assert.equal(P('nadine').actif, 0); assert.match(P('nadine').a_valider, /stock/);
-  assert.equal(P('agnie').ref_listing, 'BO-L053'); assert.equal(P('alana').ref, 'MG-001'); assert.equal(P('alana').prix, 40, 'prix existant intact');
+  assert.equal(P('annie').ref_listing, 'BO-L053'); assert.equal(P('alana').ref, 'MG-001'); assert.equal(P('alana').prix, 40, 'prix existant intact');
   assert.equal(d.prepare('SELECT COUNT(*) AS n FROM produits').get().n, 57, 'aucun doublon : 57 références');
   assert.equal(d.prepare('SELECT COUNT(DISTINCT ref_listing) AS n FROM produits').get().n, 57);
   const inactifs = d.prepare('SELECT COUNT(*) AS n FROM produits WHERE actif = 0 AND prix = 0').get().n; assert.equal(inactifs, 53, 'nouvelles références : inactives, aucun prix inventé');
   assert.equal(d.prepare('SELECT SUM(stock) AS n FROM produits').get().n, 190, '194 − 4 (Hermès vendu, conservé) ; inconnues = 0');
-  assert.equal(d.prepare("SELECT COUNT(*) AS n FROM mouvements_stock WHERE slug = 'hermes' AND raison LIKE 'import%'").get().n, 0);
+  assert.equal(d.prepare("SELECT COUNT(*) AS n FROM mouvements_stock WHERE slug = 'hermesa' AND raison LIKE 'import%'").get().n, 0);
   const mv = d.prepare('SELECT COUNT(*) AS n FROM mouvements_stock').get().n; d.close();
 
   run('--apply');                                                       // idempotent : rien de plus
@@ -150,7 +150,7 @@ test('accueil : un seul slide « La Maison » (photo du trio, 3 repères), un se
   for (const slug of ['christel', 'daniela', 'magali']) { assert.ok(h.includes(`data-slug="${slug}"`), 'repère ' + slug); assert.equal((await fetch(`${B}/produit/${slug}`)).status, 200); }
   for (const [n, w] of [['christel', 'porte-1-480'], ['christel', 'porte-1'], ['daniela', 'porte-1'], ['magali', 'porte-1']]) { const r = await fetch(`${B}/assets/img/ivoire/${n}/${w}.webp`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); }
   assert.equal((await fetch(B + '/assets/css/phares.css')).status, 200); assert.equal((await fetch(B + '/assets/js/phares.js')).status, 200);
-  assert.match(h, /<title>La Maison de MAGALAÏ/);
+  assert.match(h, /<title>MAGALAÏ \|/);
 });
 
 test('slider : prefers-reduced-motion respecté (CSS et JS)', () => {

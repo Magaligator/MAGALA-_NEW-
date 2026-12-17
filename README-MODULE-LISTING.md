@@ -1,6 +1,6 @@
 # Module « Pièces phares » + listing (57 références) — 28/11/2026
 
-Installé dans **La Maison de MAGALAÏ** à partir de `Magalai_module_complet.zip`. Sauvegarde complète avant modification : dossier `Magalai La Maison SAUVEGARDE avant module 2026-11-28_17h17`.
+Installé dans **MAGALAÏ** à partir de `Magalai_module_complet.zip`. Sauvegarde complète avant modification : dossier `Magalai La Maison SAUVEGARDE avant module 2026-11-28_17h17`.
 
 ## Ce qui a été ajouté
 | Élément | Où |

@@ -41,7 +41,7 @@ export function colNom(c, size) {
 
 // ---- photos (SEO / vitesse, 10/12/2026) : version 480 px des photos studio pour les cartes et les vignettes ; grandes photos intactes
 export const petite = (src) => (/\/img\/ivoire\/.+\.webp$/.test(src) && !/(mini|-480)\.webp$/.test(src) ? src.replace(/\.webp$/, '-480.webp') : src);
-/** Texte alternatif descriptif : « Boucles d’oreilles Anissa, Les Essentiels — motif géométrique…, bleu » */
+/** Texte alternatif descriptif : « Boucles d’oreilles Anissa, Les Essentielles — motif géométrique…, bleu » */
 export function altPhoto(p, label) {
   const col = collection(p.collection)?.nom; const det = p.details ? String(p.details).replace(/\.$/, '') : '';
   const lab = label && !/^(vue d.ensemble|vue \d+)$/i.test(label) ? String(label).toLowerCase() : '';
@@ -52,7 +52,7 @@ export function altPhoto(p, label) {
 //  Pastilles de couleur sur les cartes et la fiche : un clic montre la boucle d'oreilles de cette couleur.
 export { teintes, couleurDe } from './teintes.js';
 import { teintes } from './teintes.js';
-const pastilles = (T, attrs) => `<div class="teintes" role="group" aria-label="Couleurs disponibles">${T.map((t, k) => `<button type="button" class="teinte${k === 0 ? ' on' : ''}" ${attrs(t, k)} style="--t:${t.fond}" aria-label="Couleur : ${esc(t.nom)}" aria-pressed="${k === 0}" title="${esc(t.nom)}"></button>`).join('')}</div>`;
+const pastilles = (T, attrs) => `<div class="teintes" role="group" aria-label="Couleurs">${T.map((t, k) => `<button type="button" class="teinte${k === 0 ? ' on' : ''}${t.epuisee ? ' epuisee' : ''}" ${attrs(t, k)} style="--t:${t.fond}" aria-label="Couleur : ${esc(t.nom)}${t.epuisee ? ' (épuisée)' : ''}" aria-pressed="${k === 0}" title="${esc(t.nom)}${t.epuisee ? ' — épuisée' : ''}"></button>`).join('')}</div>`;
 export const pastillesFiche = (T) => pastilles(T, (t, k) => `data-teinte-f="${k}"`);
 if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
   const b = e.target.closest?.('[data-teinte-c]'); const c = b?.closest('.carte'); if (!c) return;
@@ -70,7 +70,7 @@ export function carte(p, { ajout = true } = {}) {
   return `<article class="carte${p.stock === 0 ? ' epuise' : ''}" data-slug="${p.slug}">
   <a class="carte-visuel" href="${urlProduit(p.slug)}" aria-label="${esc(p.nom)}">
     ${!src ? '<span class="sans-photo">Photo<br>à venir</span>' : `<img class="a${b ? ' avec-b' : ''}" src="${src}" alt="${esc(altPhoto(p, p.images?.[0]?.label))}" loading="lazy" decoding="async" width="480" height="600">`}
-    ${src && b ? `<img class="b" src="${petite(asset(b.src))}" alt="" loading="lazy" decoding="async" aria-hidden="true" width="480" height="600">` : ''}
+    ${src && b ? `<img class="b" src="${petite(asset(b.src))}" alt="${esc(altPhoto(p, b.label || 'portée'))}" loading="lazy" decoding="async" aria-hidden="true" width="480" height="600">` : ''}
     <span class="pastilles">${p.stock === 0 ? '<i class="epuise">Épuisée</i>' : ''}${p.nouveau && p.stock > 0 ? '<i>Nouveau</i>' : ''}${bas ? `<i class="bas">Plus que ${p.stock}</i>` : ''}</span>
   </a>
   <button class="coeur" data-fav="${p.slug}" aria-pressed="${isFav(p.slug)}" aria-label="Ajouter ${esc(p.nom)} aux favoris">${icon('heart')}</button>

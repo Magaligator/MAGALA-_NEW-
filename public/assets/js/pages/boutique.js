@@ -53,7 +53,7 @@ function renderAutres() {
   const autres = st.collection ? S.collections().filter((c) => c.id !== st.collection) : [];
   box.innerHTML = autres.length ? `<div class="autres-tete"><span class="kicker">Poursuivre</span><h2>Découvrir <em>un autre univers</em></h2></div>
     <div class="autres-rang">${autres.map((c) => { const p = S.produits().find((x) => x.collection === c.id && x.vedette) || S.parCollection(c.id)[0];
-      return `<a class="autre-carte" href="${urlCollection(c.id)}"><span class="arche">${p?.images?.[0] ? `<img src="${asset(p.images[0].src)}" alt="" loading="lazy" width="320" height="320">` : ''}</span><b>${esc(c.nom)}</b><small>${esc(c.accroche)}</small></a>`; }).join('')}</div>` : '';
+      return `<a class="autre-carte" href="${urlCollection(c.id)}"><span class="arche">${p?.images?.[0] ? `<img src="${asset(p.images[0].src)}" alt="${esc(`Boucles d’oreilles ${p.nom} — ${c.nom}`)}" loading="lazy" width="320" height="320">` : ''}</span><b>${esc(c.nom)}</b><small>${esc(c.accroche)}</small></a>`; }).join('')}</div>` : '';
 }
 
 // ---- base de résultats (recherche) puis filtres

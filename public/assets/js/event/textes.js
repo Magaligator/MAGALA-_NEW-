@@ -59,7 +59,7 @@ export const T = {
   accesEnCours: 'Un instant…',
   porteConfidentialiteTitre: 'Vos informations et votre confidentialité',
   porteConfidentialite: 'Votre prénom, votre nom, votre adresse e-mail, votre téléphone et vos sélections servent uniquement à organiser et à accompagner votre soirée : préparer votre commande, vous prévenir lorsqu’elle est prête et vous accueillir à l’espace Caisse MAGALAÏ. Notre équipe voit votre sélection pour vous accompagner ; rien n’est réservé tant que vous ne l’avez pas validée. Vos informations ne sont ni vendues ni utilisées pour de la publicité, et aucun compte n’est créé.',
-  porteDroits: 'Responsable : La Maison de MAGALAÏ, info@magalai.ch. Vous pouvez à tout moment demander l’accès à vos informations, leur correction ou leur suppression en écrivant à cette adresse.',
+  porteDroits: 'Responsable : MAGALAÏ, info@magalai.ch. Vous pouvez à tout moment demander l’accès à vos informations, leur correction ou leur suppression en écrivant à cette adresse.',
   porteFermee: 'La vente privée est terminée. Merci de votre présence.',
   porteIntrouvable: 'Ce lien ne correspond à aucune vente privée en cours.',
   pasVous: 'Ce n’est pas vous ?',

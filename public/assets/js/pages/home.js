@@ -1,4 +1,4 @@
-// Accueil de La Maison de MAGALAÏ : slider « Pièces phares » (phares.js), collections, écrin (photo d'origine), nouveautés, histoire, occasions
+// Accueil de MAGALAÏ : slider « Pièces phares » (phares.js), collections, écrin (photo d'origine), nouveautés, histoire, occasions
 import { initLayout, venteUrl } from '../layout.js';
 import * as S from '../store.js';
 import { asset } from '../api.js';
@@ -34,7 +34,7 @@ $('#rangee-nouveautes').innerHTML = nouveautes.map((p) => carte(p)).join('');
 // Une pièce par collection, portée par une mannequin différente (photo « porte-1 ») ; la carte « Pour offrir » reste.
 const CREATIONS = [
   { slug: 'magali', t: 'Pour vos <em>soirées</em>', p: 'Une paire Éclatante, qui prend la lumière quand la nuit commence.' },
-  { slug: 'claire', t: 'Au <em>bureau</em>', p: 'Un Essentiel : une élégance discrète pour les journées qui comptent.' },
+  { slug: 'claire', t: 'Au <em>bureau</em>', p: 'Une Essentielle : une élégance discrète pour les journées qui comptent.' },
   { offrir: true, t: 'Pour <em>offrir</em>', p: 'Écrin cadeau à 2.90 CHF et message personnel — livré le jour même, chez vous ou à votre bureau.', l: 'Idées cadeaux', href: urlBoutique({ occasion: 'cadeau' }) },
   { slug: 'mande', t: 'Pour vos <em>événements</em>', p: 'Une Audacieuse : mariage, cocktail, grande date, l’élégance qui reste dans les photos.' },
   { slug: 'nayla', t: 'Une touche <em>discrète</em>', p: 'Une Précieuse : un éclat fin, sans en faire trop.' },

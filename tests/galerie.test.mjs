@@ -27,11 +27,11 @@ test('admin : ajout, modification, masquage, ordre, suppression — la galerie p
   const v0 = (await (await fetch(B + '/api/galerie')).json()); const n0 = v0.items.length;
   assert.equal((await post('/api/admin/galerie-ajouter', { data: webp() })).status, 401, 'sans connexion : refusé');
   assert.equal((await post('/api/admin/galerie-ajouter', { data: Buffer.from('pas une image '.repeat(40)).toString('base64') }, { cookie })).status, 422, 'fichier non image refusé');
-  const add = await (await post('/api/admin/galerie-ajouter', { data: webp(), titre: 'Soirée de lancement', evenement: 'Soirées', date: '2026-12-11', legende: 'Camille porte Hermès.', slug: 'hermes', w: 800, h: 1000 }, { cookie })).json();
+  const add = await (await post('/api/admin/galerie-ajouter', { data: webp(), titre: 'Soirée de lancement', evenement: 'Soirées', date: '2026-12-11', legende: 'Camille porte Hermès.', slug: 'hermesa', w: 800, h: 1000 }, { cookie })).json();
   assert.ok(add.photo.id); assert.ok(existsSync(path.join(config.galerieDir, path.basename(add.photo.src))), 'fichier écrit');
   let j = await (await fetch(B + '/api/galerie')).json();
   assert.equal(j.items.length, n0 + 1); assert.notEqual(j.version, v0.version);
-  const it = j.items.find((x) => x.id === add.photo.id); assert.equal(it.titre, 'Soirée de lancement'); assert.equal(it.boucle?.slug, 'hermes'); assert.equal(it.date, '2026-12-11');
+  const it = j.items.find((x) => x.id === add.photo.id); assert.equal(it.titre, 'Soirée de lancement'); assert.equal(it.boucle?.slug, 'hermesa'); assert.equal(it.date, '2026-12-11');
   // modification, masquage
   await post('/api/admin/galerie-modifier', { id: add.photo.id, titre: 'Cocktail', evenement: 'Soirées', date: '', slug: '', legende: '', actif: false }, { cookie });
   j = await (await fetch(B + '/api/galerie')).json(); assert.ok(!j.items.some((x) => x.id === add.photo.id), 'masquée : retirée du site');

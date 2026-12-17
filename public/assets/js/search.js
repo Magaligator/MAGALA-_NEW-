@@ -40,7 +40,7 @@ const RULES = [
   ['occasion', 'cadeau', 'Cadeau', ['cadeau', 'cadeaux', 'offrir', 'noel', 'saint valentin', 'valentin', 'fete des meres', 'anniversaire', 'surprise', 'gift']],
   ['occasion', 'quotidien', 'Au quotidien', ['quotidien', 'tous les jours', 'basique', 'basiques', 'daily', 'everyday', 'casual']],
   ['occasion', 'bureau', 'Au bureau', ['bureau', 'travail', 'professionnel', 'professionnelle', 'discret', 'discrete', 'sobre', 'office']],
-  ['collection', 'essentielles', 'Les Essentiels', ['essentielle', 'essentielles', 'essentiel', 'essentiels']],
+  ['collection', 'essentielles', 'Les Essentielles', ['essentielle', 'essentielles', 'essentiel', 'essentiels']],
   ['collection', 'eclatantes', 'Les Éclatantes', ['eclatante', 'eclatantes', 'eclat']],
   ['collection', 'precieuses', 'Les Précieuses', ['precieuse', 'precieuses', 'precieux']],
   ['collection', 'audacieuses', 'Les Audacieuses', ['audacieuse', 'audacieuses', 'audacieux', 'audace', 'oser', 'osee', 'osees']],

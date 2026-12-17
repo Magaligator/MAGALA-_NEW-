@@ -34,7 +34,7 @@ function wrap(titre, corps) {
 }
 const lignesHtml = (its) => `<ul style="padding-left:18px;margin:0 0 12px;font:15px/1.6 Arial,sans-serif">${its.map((i) => `<li>${esc(i.name)} × ${i.qty} — ${chfC(i.unit_cents * i.qty)}</li>`).join('')}</ul>`;
 const lignesTxt = (its) => its.map((i) => `  - ${i.name} × ${i.qty} : ${chfC(i.unit_cents * i.qty)}`).join('\n');
-const SIGNATURE = 'À très vite,\nLa Maison de MAGALAÏ';
+const SIGNATURE = 'À très vite,\nMAGALAÏ';
 
 /** Les règles, dites simplement (les mêmes mots que sur le site) */
 export const regles = (ev) => {
@@ -57,7 +57,7 @@ export function messageFor(kind, r) {
     const intro = `Merci pour votre sélection ! Votre commande ${r.ref} est en cours de préparation. Nous vous informerons dès qu’elle sera prête à être récupérée.`;
     return { subject: `Votre commande MAGALAÏ ${r.ref} est en préparation`, type: 'vp-reservation',
       text: `Bonjour ${r.first_name},\n\n${intro}\n\n${lignesTxt(its)}\nTotal : ${chfC(total)}\n\nVotre suivi en direct : ${lien}\n\n${SIGNATURE}\n`,
-      html: wrap('Merci pour votre sélection', P(`Bonjour ${esc(r.first_name)},`) + P(esc(intro)) + lignesHtml(its) + P(`<b>Total : ${chfC(total)}</b>`) + BTN(lien, 'SUIVRE MA COMMANDE') + P('À très vite,<br>La Maison de MAGALAÏ')),
+      html: wrap('Merci pour votre sélection', P(`Bonjour ${esc(r.first_name)},`) + P(esc(intro)) + lignesHtml(its) + P(`<b>Total : ${chfC(total)}</b>`) + BTN(lien, 'SUIVRE MA COMMANDE') + P('À très vite,<br>MAGALAÏ')),
       whatsapp: `Bonjour ${r.first_name}, ${intro}\n${lien}`,
       sms: `MAGALAÏ : merci ${r.first_name}, votre commande ${r.ref} est en préparation. Nous vous prévenons dès qu’elle est prête. Suivi : ${lien}` };
   }
@@ -66,7 +66,7 @@ export function messageFor(kind, r) {
     const corps = `Bonne nouvelle ! Votre sélection MAGALAÏ est prête. Vous pouvez dès maintenant venir régler et récupérer votre commande. Vos pièces vous sont réservées pendant ${st.pickupMinutes} minutes.`;   // texte demandé le 07/12/2026
     return { subject: `Votre sélection MAGALAÏ ${r.ref} est prête`, type: 'vp-pret',
       text: `Bonjour ${r.first_name},\n\n${corps}\n\nCommande ${r.ref} · votre suivi : ${lien}\n\n${SIGNATURE}\n`,
-      html: wrap('Votre sélection est prête', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + P(`Commande ${esc(r.ref)}`) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>La Maison de MAGALAÏ')),
+      html: wrap('Votre sélection est prête', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + P(`Commande ${esc(r.ref)}`) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>MAGALAÏ')),
       whatsapp: `Bonjour ${r.first_name}, ${corps}\nCommande ${r.ref}\n${lien}`,
       sms: `MAGALAÏ : ${r.first_name}, votre sélection ${r.ref} est prête ! Elle vous est réservée pendant ${st.pickupMinutes} min. Suivi : ${lien}` };
   }
@@ -75,7 +75,7 @@ export function messageFor(kind, r) {
     const corps = 'Votre sélection MAGALAÏ vous attend encore ! Il vous reste 10 minutes pour venir régler et récupérer votre commande avant que vos articles soient remis en vente. Si vous êtes dans la file d’attente, merci de vous adresser à un membre de notre équipe.';   // texte demandé le 07/12/2026
     return { subject: `Votre sélection MAGALAÏ ${r.ref} vous attend encore`, type: 'vp-deballer',
       text: `Bonjour ${r.first_name},\n\n${corps}\n\nCommande ${r.ref} · votre suivi : ${lien}\n\n${SIGNATURE}\n`,
-      html: wrap('Votre sélection vous attend encore', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + P(`Commande ${esc(r.ref)}`) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>La Maison de MAGALAÏ')),
+      html: wrap('Votre sélection vous attend encore', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + P(`Commande ${esc(r.ref)}`) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>MAGALAÏ')),
       whatsapp: `Bonjour ${r.first_name}, ${corps}\nCommande ${r.ref}\n${lien}`,
       sms: `MAGALAÏ : ${r.first_name}, votre sélection ${r.ref} vous attend encore. Il vous reste ${D.UNPACK_MINUTES} min avant la remise en vente. Suivi : ${lien}` };
   }
@@ -84,7 +84,7 @@ export function messageFor(kind, r) {
     const corps = `Votre sélection MAGALAÏ ${r.ref} vous attend à l’espace Caisse MAGALAÏ : vos pièces vous sont désormais réservées jusqu’à ${hhmm(r.expires_at)}.`;
     return { subject: `Votre réservation MAGALAÏ ${r.ref} est prolongée`, type: 'vp-prolongation',
       text: `Bonjour ${r.first_name},\n\n${corps}\n\nVotre suivi : ${lien}\n\n${SIGNATURE}\n`,
-      html: wrap('Votre réservation est prolongée', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>La Maison de MAGALAÏ')),
+      html: wrap('Votre réservation est prolongée', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + BTN(lien, 'VOIR MON SUIVI') + P('À très vite,<br>MAGALAÏ')),
       whatsapp: `Bonjour ${r.first_name}, ${corps}\n${lien}`,
       sms: `MAGALAÏ : votre réservation ${r.ref} est prolongée jusqu’à ${hhmm(r.expires_at)}. Suivi : ${lien}` };
   }
@@ -93,7 +93,7 @@ export function messageFor(kind, r) {
     const corps = `Votre réservation ${r.ref} est arrivée à échéance. Si vous souhaitez toujours ces pièces, vous pouvez vérifier leur disponibilité ou vous adresser à notre équipe.`;
     return { subject: `Votre réservation MAGALAÏ ${r.ref} est arrivée à échéance`, type: 'vp-echeance',
       text: `Bonjour ${r.first_name},\n\n${corps}\n\n${lien}\n\n${SIGNATURE}\n`,
-      html: wrap('Votre réservation est arrivée à échéance', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + BTN(lien, 'VÉRIFIER LA DISPONIBILITÉ') + P('À très vite,<br>La Maison de MAGALAÏ')),
+      html: wrap('Votre réservation est arrivée à échéance', P(`Bonjour ${esc(r.first_name)},`) + P(esc(corps)) + BTN(lien, 'VÉRIFIER LA DISPONIBILITÉ') + P('À très vite,<br>MAGALAÏ')),
       whatsapp: `Bonjour ${r.first_name}, ${corps}\n${lien}`,
       sms: `MAGALAÏ : votre réservation ${r.ref} est arrivée à échéance. Disponibilité des pièces : ${lien}` };
   }
@@ -294,7 +294,7 @@ export function invoiceWhatsapp(id, actor) {
   const r = rowOf(Number(id)); if (!r) throw new EventError('not_found', 'Réservation introuvable', { status: 404 });
   const inv = issueInvoice(r.id); const n = waNumber(r.whatsapp || r.phone);
   if (!n) throw new EventError('no_whatsapp', 'Aucun numéro de téléphone pour cette commande', { status: 422 });
-  const msg = `Bonjour ${r.first_name}, merci pour votre achat ! Voici votre facture MAGALAÏ n° ${inv.number} (commande ${r.ref}) : ${invoiceLink(inv.number)}\nÀ très vite, La Maison de MAGALAÏ`;
+  const msg = `Bonjour ${r.first_name}, merci pour votre achat ! Voici votre facture MAGALAÏ n° ${inv.number} (commande ${r.ref}) : ${invoiceLink(inv.number)}\nÀ très vite, MAGALAÏ`;
   D.tx((d) => { d.prepare('UPDATE invoices SET whatsapp_at = ? WHERE id = ?').run(D.nowMs(), inv.id); D.audit(d, { type: 'staff', id: actor.id, name: actor.display_name }, 'invoice.whatsapp', 'reservation', r.id, { ref: r.ref, no: inv.number }, r.event_id); });
   return { link: `https://wa.me/${n}?text=${encodeURIComponent(msg)}`, number: inv.number };
 }

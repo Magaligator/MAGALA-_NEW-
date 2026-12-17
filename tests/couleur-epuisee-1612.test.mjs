@@ -1,4 +1,4 @@
-// Couleur épuisée (ex. Anissa blanche) : disparaît de la boutique, du panier, des commandes et de la vente privée ; l'historique reste (16/12/2026)
+// Couleur épuisée (ex. Anissa blanche) : reste VISIBLE (photos + pastille « Épuisée ») mais ne s'achète plus (panier, commandes, vente privée) ; l'historique reste (16/12 puis 17/12/2026)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb, commande } from './helpers.mjs';
@@ -15,11 +15,20 @@ test('teintes : la couleur épuisée est connue (historique) mais n’est plus p
   assert.deepEqual(teintesDispo(p).map((t) => t.nom).sort(), ['Bleu', 'Noir']);
   assert.equal(couleurEpuisee(p, 'Blanc'), true); assert.equal(couleurEpuisee(p, 'Bleu'), false);
 });
-test('boutique publique : plus de photo, ni de filtre, ni de champ interne pour la couleur épuisée', () => {
+test('boutique publique : la couleur épuisée reste visible (photos, pastille) mais n’est plus filtrable ; les photos disponibles passent en premier', () => {
   const pub = publicProduct(db.getProduct('anissa'));
-  assert.ok(pub.images.every((i) => !/blanc/i.test(i.label)), 'photos blanches retirées');
-  assert.ok(!pub.couleurs.includes('blanc')); assert.equal(pub.couleursEpuisees, undefined);
+  assert.ok(pub.images.some((i) => /blanc/i.test(i.label)), 'photos blanches conservées');
+  assert.equal(pub.images[0].id, 'vue-2', 'la première photo est celle d’une couleur disponible');
+  assert.ok(!pub.couleurs.includes('blanc'), 'plus proposée au filtre'); assert.deepEqual(pub.couleursEpuisees, ['blanc']);
+  const t = teintes(pub); assert.equal(t.find((x) => x.nom === 'Blanc').epuisee, true); assert.equal(t.find((x) => x.nom === 'Bleu').epuisee, false);
   assert.equal(imagesVisibles(db.getProduct('anissa'))[0].id, 'vue-2');
+});
+test('données structurées : ProductGroup, variante blanche en OutOfStock, les autres en InStock', async () => {
+  const { productLd } = await import('../server/seo.mjs');
+  const ld = productLd(publicProduct(db.getProduct('anissa')), { collections: [] }, 'https://x/og.jpg');
+  assert.equal(ld['@type'], 'ProductGroup'); assert.equal(ld.variesBy, 'https://schema.org/color');
+  const dispo = Object.fromEntries(ld.hasVariant.map((v) => [v.color, v.offers.availability.split('/').pop()]));
+  assert.equal(dispo.Blanc, 'OutOfStock'); assert.equal(dispo.Bleu, 'InStock'); assert.equal(dispo.Noir, 'InStock');
 });
 test('commande : Blanc refusée (409, rien n’est modifié), Bleu acceptée', () => {
   const avant = db.getProduct('anissa').stock;
