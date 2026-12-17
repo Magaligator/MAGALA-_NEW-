@@ -151,3 +151,11 @@
 .q-r { border-bottom: 1px solid var(--ligne); } .q-r summary { padding: 1.1rem 0; cursor: pointer; font-family: var(--f-titre); font-size: 1.5rem; color: var(--bordeaux); list-style: none; display: flex; justify-content: space-between; } .q-r summary::-webkit-details-marker { display: none; } .q-r summary::after { content: '+'; } .q-r[open] summary::after { content: '–'; } .q-r p { color: var(--gris); padding-bottom: 1rem; }
 
 .grille2 > * { min-width: 0; }
+
+/* ---------- Retouches de mise en forme mobile (17/12) ---------- */
+@media (max-width: 560px) {
+  .collections4 > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - .4rem); }   /* la 5e collection n'est plus seule à gauche */
+  .etapes4 { grid-template-columns: minmax(0, 1fr); }                                                              /* les 4 étapes : une par ligne, texte lisible */
+  .etapes4 > div { padding: 1.1rem 1.2rem; }
+  .q-r summary { gap: 1rem; align-items: flex-start; font-size: 1.32rem; } .q-r summary::after { flex: none; }      /* le « + » ne colle plus au texte */
+}

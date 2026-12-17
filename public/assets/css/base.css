@@ -247,6 +247,9 @@ p { margin: 0 0 1em; }
 .nav-main { position: relative; font-size: .72rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; padding: .5rem 0; color: var(--encre); }
 .nav-main::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: var(--or-deep); transform: scaleX(0); transform-origin: left; transition: transform .45s var(--ease); }
 .nav-item:hover .nav-main::after, .nav-item.open .nav-main::after, .nav-main[aria-current="page"]::after { transform: scaleX(1); }
+/* une seule ligne sous « Boutique » : elle couvre le mot ET la flèche (la flèche n'a plus sa propre ligne, qui faisait un décrochement) */
+.nav > .nav-item > button::after { display: none; }
+.nav-item .nav-main::after { right: -20px; }
 .nav-main[aria-current="page"] { color: var(--bordeaux); }
 /* menu Boutique : chaque collection reste dans sa colonne (nom et accroche à la ligne si besoin) */
 .mega a.col { grid-template-columns: minmax(0, 1fr); }
@@ -288,3 +291,6 @@ a.mega-t:hover span, a.mega-t:focus-visible span { transform: translateX(3px); }
 .pied .pc-retour { margin: 0; font-size: .92rem; color: #fff; }
 @media (max-width: 860px) { .pied-contact { grid-template-columns: 1fr; gap: 1.6rem; padding-bottom: 2.6rem; margin-bottom: 2.6rem; } }
 @media (max-width: 560px) { .pied form.pc-form { grid-template-columns: 1fr; } .pied form.pc-form .pc-envoyer { width: 100%; } }
+
+/* petit titre centré entre deux filets : tient sur une ligne sur téléphone */
+@media (max-width: 480px) { .kicker.centre { letter-spacing: .16em; font-size: .64rem; gap: .5rem; flex-wrap: nowrap; white-space: nowrap; } .kicker.centre::before, .kicker.centre::after { flex: none; width: 18px; } }
