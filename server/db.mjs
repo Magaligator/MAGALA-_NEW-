@@ -68,6 +68,10 @@ export function openDb(file = config.dbFile) {
   try {
     db.prepare("UPDATE produits SET description = replace(description, 'quatre harmonies : blanc, bleu, violet mélangé et noir mélangé', 'trois harmonies : bleu, violet mélangé et noir mélangé') WHERE slug = 'anissa'").run();
     db.prepare("UPDATE produits SET details = 'Géométrique; bleu, violet mélangé, noir mélangé' WHERE slug = 'anissa' AND details = 'Géométrique; blanc, bleu, violet mélangé, noir mélangé'").run();
+    // Nathalie : « plaqué or 14 k » (précisé le 17/12) — seulement si la fiche porte encore l'ancien texte
+    db.prepare("UPDATE produits SET matiere = 'Argent plaqué or 14 k, Zircon' WHERE slug = 'nathalie' AND matiere = 'Argent plaqué or, Zircon'").run();
+    db.prepare("UPDATE produits SET details = 'Petites créoles, argent plaqué or 14 k, zircon noir, 2,8 g' WHERE slug = 'nathalie' AND details = 'Petites créoles, argent plaqué or, zircon noir, 2,8 g'").run();
+    db.prepare("UPDATE produits SET description = replace(description, 'le doré de l''argent plaqué or, comme', 'le doré de l''argent plaqué or 14 k, comme') WHERE slug = 'nathalie'").run();
   } catch { /* base de test minimale */ }
   for (let i = 0; i < 2; i++) { const r = repairSchema(db); if (r.length) console.log(`[base] schéma complété : ${r.join(', ')}`); else break; }   // 2 passages : un index peut dépendre d'une colonne ajoutée au 1er
   return db;
