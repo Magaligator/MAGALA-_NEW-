@@ -26,6 +26,29 @@ function init(root) {
     });
   }).catch(() => { /* on garde les liens du HTML */ });
 
+  // « gros plan » : trois boucles à choisir (miniatures), rotation douce tant que personne ne touche
+  const gp = root.querySelector('.gp-scene');
+  if (gp) {
+    const lien = gp.querySelector('.gp-lien'), img = gp.querySelector('.gp-img'), nomEl = gp.querySelector('.gp-label b'), sousEl = gp.querySelector('.gp-label em');
+    const bts = [...gp.querySelectorAll('.gp-sel button')]; let k = 0, tm = 0;
+    const montre = (i) => {
+      k = i; const b = bts[i];
+      bts.forEach((x, j) => x.classList.toggle('on', j === i));
+      img.style.opacity = '0';
+      clearTimeout(tm);
+      tm = setTimeout(() => {
+        const nom = b.querySelector('b').textContent, sous = b.querySelector('em').textContent;
+        img.onload = () => { img.style.opacity = '1'; };
+        img.src = b.dataset.src; img.alt = b.dataset.alt; nomEl.textContent = nom; sousEl.textContent = sous;
+        lien.dataset.slug = b.dataset.slug; lien.href = urlProduit(b.dataset.slug); lien.setAttribute('aria-label', `${nom} — ${sous}`);
+        if (img.complete) img.style.opacity = '1';
+      }, 380);
+    };
+    bts.forEach((b, i) => b.addEventListener('click', () => { montre(i); clearInterval(gp._t); }));
+    bts[0].classList.add('on');
+    if (!reduit.matches && bts.length > 1) gp._t = setInterval(() => { if (!survol && !focus && visible && !document.hidden) montre((k + 1) % bts.length); }, 5500);
+  }
+
   // commandes
   ctrl.innerHTML = `<div class="ph-fl"><button class="ph-btn ph-prec" type="button" aria-label="Pièce précédente">${FLECHE(PREC)}</button><button class="ph-btn ph-suiv" type="button" aria-label="Pièce suivante">${FLECHE(SUIV)}</button>
     <button class="ph-btn ph-pause" type="button" aria-label="Mettre en pause le défilement automatique"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>

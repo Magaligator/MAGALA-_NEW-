@@ -146,9 +146,9 @@ test('accueil : un seul slide « La Maison » (photo du trio, 3 repères), un se
   assert.equal((h.match(/<h1[ >]/g) || []).length, 1);
   assert.match(h, /id="phares"/); assert.equal((h.match(/class="ph-slide[^"]*"/g) || []).length, 1, 'un seul slide : le gros plan');
   assert.ok(!/magalai-bijoux\/images\/BO-00[123]/.test(h), 'les trois autres boucles d’oreilles ne sont plus dans le slider');
-  assert.match(h, /organisatrice-ordinateur-1400\.webp/); assert.match(h, /class="gp-scene"/);
-  for (const slug of ['christel', 'daniela', 'magali']) assert.equal((await fetch(`${B}/produit/${slug}`)).status, 200);
-  for (const w of [800, 1400]) { const r = await fetch(`${B}/assets/img/soiree-lancement/soiree-lancement-magalai-11-decembre-2026-12-organisatrice-ordinateur-${w}.webp`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); }
+  assert.match(h, /ivoire\/christel\/porte-1\.webp/); assert.match(h, /class="gp-scene"/);
+  for (const slug of ['christel', 'daniela', 'magali']) { assert.ok(h.includes(`data-slug="${slug}"`), 'repère ' + slug); assert.equal((await fetch(`${B}/produit/${slug}`)).status, 200); }
+  for (const [n, w] of [['christel', 'porte-1-480'], ['christel', 'porte-1'], ['daniela', 'porte-1'], ['magali', 'porte-1']]) { const r = await fetch(`${B}/assets/img/ivoire/${n}/${w}.webp`); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/webp'); }
   assert.equal((await fetch(B + '/assets/css/phares.css')).status, 200); assert.equal((await fetch(B + '/assets/js/phares.js')).status, 200);
   assert.match(h, /<title>La Maison de MAGALAÏ/);
 });
