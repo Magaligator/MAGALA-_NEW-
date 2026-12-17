@@ -264,9 +264,10 @@ export function createOrder(input) {
   // Paiement : hors démonstration, SEUL TWINT (manuel) est accepté → la commande reste « en attente de paiement » jusqu'à la
   // validation par la boutique. Jamais de commande « payée » sans paiement réel (« demo » et « carte » simulée refusés).
   const demoPay = config.paymentMode === 'demo';
-  let paiement = input.paiement == null || input.paiement === '' ? (demoPay ? 'demo' : 'twint') : String(input.paiement);
+  const stripePay = config.paymentMode === 'stripe';   // carte / TWINT via Stripe Checkout : la commande reste en attente jusqu'au webhook signé
+  let paiement = input.paiement == null || input.paiement === '' ? (demoPay ? 'demo' : stripePay ? 'stripe' : 'twint') : String(input.paiement);
   if (demoPay) { if (!['demo', 'twint', 'carte', 'facture'].includes(paiement)) paiement = 'demo'; }
-  else if (paiement !== 'twint') throw new OrderError('Ce moyen de paiement n’est pas disponible : le règlement se fait par TWINT.', { status: 422, code: 'paiement', fields: { paiement: 'Choisissez TWINT' } });
+  else if (paiement !== (stripePay ? 'stripe' : 'twint')) throw new OrderError(stripePay ? 'Ce moyen de paiement n’est pas disponible : le règlement se fait en ligne par carte ou TWINT.' : 'Ce moyen de paiement n’est pas disponible : le règlement se fait par TWINT.', { status: 422, code: 'paiement', fields: { paiement: 'Choisissez TWINT' } });
 
   d.exec('BEGIN IMMEDIATE');
   try {

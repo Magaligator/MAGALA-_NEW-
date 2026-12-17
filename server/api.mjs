@@ -7,6 +7,7 @@ import * as db from './db.mjs';
 import { publicProduct, nomSvg, slugify, OCCASIONS } from './catalogue.mjs';
 import * as mail from './mail.mjs';
 import * as sms from './sms.mjs';
+import * as stripe from './stripe.mjs';
 import * as ED from './event/domain.mjs';
 import * as RT from './retours.mjs';
 import { parcoursVente } from './event/live.mjs';
@@ -106,6 +107,20 @@ export function afterStockChange(slug, avant, apres) {
   }
 }
 
+/** Événement Stripe vérifié → commande payée. Montant et devise contrôlés ; idempotent (un rejeu ne change rien). */
+export async function handleStripeEvent(ev) {
+  const type = ev?.type; const s = ev?.data?.object;
+  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(type) || !s) return { ignore: true };
+  const o = db.getOrderByNumero(String(s.client_reference_id || s.metadata?.numero || ''));
+  if (!o) return { ignore: 'commande inconnue' };
+  if (s.payment_status !== 'paid') return { attente: true };   // paiement asynchrone pas encore confirmé
+  if (s.currency !== 'chf' || s.amount_total !== Math.round(o.total * 100)) { console.error('[stripe] montant inattendu', o.numero, s.amount_total, s.currency); return { refuse: 'montant' }; }
+  if (o.statut !== 'en_attente_paiement') return { deja: o.statut };
+  const { commande } = db.setOrderStatus(o.id, 'payee');
+  mail.send({ to: config.ownerEmail, subject: `Paiement reçu — commande ${commande.numero}`, type: 'paiement-recu', ref: commande.numero, text: `Paiement en ligne reçu pour la commande ${commande.numero} (${Number(commande.total).toFixed(2)} CHF). Elle passe en « payée » : vous pouvez la préparer.\n` });
+  return { payee: commande.numero };
+}
+
 const orderPublic = (o) => ({ numero: o.numero, statut: o.statut, livraison: o.livraison, sousTotal: o.sousTotal, frais: o.frais, total: o.total, lignes: o.lignes, ecrins: o.ecrins, ecrinPrix: o.ecrinPrix, cadeau: o.cadeau, createdAt: o.createdAt, client: { prenom: o.client.prenom, canalRecu: o.client.canalRecu === 'sms' ? 'sms' : 'email' }, paiement: o.paiement });
 
 // ------------------------------------------------------------------ routeur
@@ -127,7 +142,26 @@ export async function handleApi(req, res, url) {
       if (limited(req, 'order', 20, 60_000)) return json(res, 429, { erreur: 'Trop de tentatives, réessayez dans une minute.' });
       const input = await readJson(req);
       const { commande, epuises } = processOrder(input);
-      return json(res, 201, { commande: orderPublic(commande), token: commande.token, epuises: epuises.map((p) => p.slug), paiement: { mode: config.paymentMode, twint: config.twintNumber } });
+      const pay = { mode: config.paymentMode, twint: config.twintNumber };
+      if (stripe.enabled() && commande.paiement === 'stripe') {
+        try { pay.url = (await stripe.createCheckout(commande, { lang: input.lang })).url; } catch (e) { console.error('[stripe]', e.message); pay.erreur = true; }   // la commande existe : la cliente peut réessayer depuis la page de confirmation
+      }
+      return json(res, 201, { commande: orderPublic(commande), token: commande.token, epuises: epuises.map((p) => p.slug), paiement: pay });
+    }
+    if (route === 'POST /api/commandes/payer') {   // nouvelle page de paiement pour une commande encore impayée (retour arrière, session expirée)
+      if (limited(req, 'payer', 10, 60_000)) return json(res, 429, { erreur: 'Trop de tentatives, réessayez dans une minute.' });
+      const b = await readJson(req);
+      const o = db.getOrderByNumero(String(b.n || ''));
+      if (!o || o.token !== String(b.t || '')) return json(res, 404, { erreur: 'Commande introuvable' });
+      if (!stripe.enabled() || o.paiement !== 'stripe' || o.statut !== 'en_attente_paiement') return json(res, 409, { erreur: 'Cette commande n’est pas à payer en ligne.' });
+      try { return json(res, 200, { url: (await stripe.createCheckout(o, { lang: b.lang })).url }); } catch (e) { console.error('[stripe]', e.message); return json(res, 502, { erreur: 'Le paiement en ligne est momentanément indisponible. Écrivez-nous à info@magalai.ch.' }); }
+    }
+    if (route === 'POST /api/stripe/webhook') {   // appelé par Stripe : corps brut + signature ; aucune session, aucune donnée de la cliente
+      const raw = await readBody(req, 200_000);
+      if (!stripe.verifySignature(raw, req.headers['stripe-signature'])) return json(res, 400, { erreur: 'Signature invalide' });
+      let ev; try { ev = JSON.parse(raw.toString('utf8')); } catch { return json(res, 400, { erreur: 'JSON invalide' }); }
+      const r = await handleStripeEvent(ev);
+      return json(res, 200, { recu: true, ...r });
     }
     if (route === 'GET /api/commandes') {
       const o = db.getOrderByNumero(url.searchParams.get('n') || '');

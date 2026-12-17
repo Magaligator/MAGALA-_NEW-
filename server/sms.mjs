@@ -97,7 +97,7 @@ export function send(msg) {
 /** Reçu de commande de la boutique (SMS choisi par la cliente) : numéro, total, paiement TWINT si besoin, lien de suivi. */
 export function texteRecuCommande(o) {
   const base = (config.publicUrl || `http://localhost:${config.port}`).replace(/\/$/, '');
-  const paiement = o.statut === 'payee' ? 'Paiement recu.' : `A regler par TWINT au ${config.twintNumber} (message : ${o.numero}).`;
+  const paiement = o.statut === 'payee' ? 'Paiement recu.' : o.paiement === 'stripe' ? 'Paiement en ligne (carte ou TWINT) a finaliser via le lien.' : `A regler par TWINT au ${config.twintNumber} (message : ${o.numero}).`;
   return `MAGALAI : merci ${o.client.prenom} ! Commande ${o.numero}, ${Number(o.total).toFixed(2)} CHF. ${paiement} Suivi : ${base}/merci?n=${o.numero}&t=${o.token}`;
 }
 

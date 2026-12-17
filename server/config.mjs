@@ -79,6 +79,8 @@ export const config = {
   // Paiement : « demo » = simulation (aucun vrai débit) ; « twint-manuel » = instructions de virement TWINT
   paymentMode: env('PAYMENT_MODE', 'demo'),
   twintNumber: env('TWINT_NUMBER', '+41 79 953 12 97'),
+  // Stripe (PAYMENT_MODE=stripe) : clé secrète et secret de signature des webhooks (jamais dans le dépôt : fichier .env du serveur)
+  stripe: { secretKey: env('STRIPE_SECRET_KEY', ''), webhookSecret: env('STRIPE_WEBHOOK_SECRET', '') },
 };
 
 /** Livraison (3 modes) — prix et délais à confirmer par la boutique */
