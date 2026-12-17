@@ -26,27 +26,41 @@ function init(root) {
     });
   }).catch(() => { /* on garde les liens du HTML */ });
 
-  // « gros plan » : trois boucles à choisir (miniatures), rotation douce tant que personne ne touche
+  // « gros plan » : trois boucles à choisir (miniatures), rotation douce tant que personne ne touche.
+  // Transition : fondu enchaîné entre deux calques (la nouvelle photo se précise : léger flou + zoom qui se posent), l'étiquette glisse en douceur.
   const gp = root.querySelector('.gp-scene');
   if (gp) {
-    const lien = gp.querySelector('.gp-lien'), img = gp.querySelector('.gp-img'), nomEl = gp.querySelector('.gp-label b'), sousEl = gp.querySelector('.gp-label em');
-    const bts = [...gp.querySelectorAll('.gp-sel button')]; let k = 0, tm = 0;
-    const montre = (i) => {
+    const lien = gp.querySelector('.gp-lien'), img1 = gp.querySelector('.gp-img'), label = gp.querySelector('.gp-label');
+    const nomEl = label.querySelector('b'), sousEl = label.querySelector('em');
+    const img2 = img1.cloneNode(false); img2.removeAttribute('fetchpriority'); img2.alt = ''; img2.setAttribute('aria-hidden', 'true'); img2.style.opacity = '0'; img1.after(img2);
+    const couches = [img1, img2], bts = [...gp.querySelectorAll('.gp-sel button')];
+    let k = 0, haut = 0, en = [];
+    const EASE = 'cubic-bezier(.22, .61, .36, 1)';
+    const precharge = () => bts.forEach((b) => { const im = new Image(); im.src = b.dataset.src; });
+    const montre = async (i) => {
+      if (i === k) return;
       k = i; const b = bts[i];
-      bts.forEach((x, j) => x.classList.toggle('on', j === i));
-      img.style.opacity = '0';
-      clearTimeout(tm);
-      tm = setTimeout(() => {
-        const nom = b.querySelector('b').textContent, sous = b.querySelector('em').textContent;
-        img.onload = () => { img.style.opacity = '1'; };
-        img.src = b.dataset.src; img.alt = b.dataset.alt; nomEl.textContent = nom; sousEl.textContent = sous;
+      bts.forEach((x, j) => { x.classList.toggle('on', j === i); x.setAttribute('aria-current', String(j === i)); });
+      en.forEach((a) => { try { a.finish(); } catch { /* déjà terminée */ } }); en = [];
+      const cur = couches[haut], nxt = couches[1 - haut], nom = b.querySelector('b').textContent, sous = b.querySelector('em').textContent;
+      nxt.src = b.dataset.src; nxt.alt = b.dataset.alt; nxt.removeAttribute('aria-hidden'); cur.alt = ''; cur.setAttribute('aria-hidden', 'true');
+      try { await nxt.decode(); } catch { /* on enchaîne quand même */ }
+      const d = reduit.matches ? 0 : 1500;
+      nxt.style.zIndex = '2'; cur.style.zIndex = '1';
+      en.push(nxt.animate([{ opacity: 0, transform: 'scale(1.07)', filter: 'blur(8px)' }, { opacity: 1, transform: 'scale(1)', filter: 'blur(0px)' }], { duration: d, easing: EASE, fill: 'forwards' }));
+      en.push(cur.animate([{ opacity: 1, transform: 'scale(1)', filter: 'blur(0px)' }, { opacity: 0, transform: 'scale(1.03)', filter: 'blur(3px)' }], { duration: d, easing: EASE, fill: 'forwards' }));
+      haut = 1 - haut;
+      const sort = label.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(10px)' }], { duration: d * .3, easing: 'ease-in', fill: 'forwards' });
+      en.push(sort);
+      sort.finished.then(() => {
+        nomEl.textContent = nom; sousEl.textContent = sous;
         lien.dataset.slug = b.dataset.slug; lien.href = urlProduit(b.dataset.slug); lien.setAttribute('aria-label', `${nom} — ${sous}`);
-        if (img.complete) img.style.opacity = '1';
-      }, 380);
+        en.push(label.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: d * .55, delay: d * .12, easing: EASE, fill: 'forwards' }));
+      }).catch(() => {});
     };
-    bts.forEach((b, i) => b.addEventListener('click', () => { montre(i); clearInterval(gp._t); }));
-    bts[0].classList.add('on');
-    if (!reduit.matches && bts.length > 1) gp._t = setInterval(() => { if (!survol && !focus && visible && !document.hidden) montre((k + 1) % bts.length); }, 5500);
+    bts.forEach((b, i) => { b.addEventListener('click', () => { montre(i); clearInterval(gp._t); }); b.addEventListener('pointerenter', precharge, { once: true }); });
+    bts[0].classList.add('on'); bts[0].setAttribute('aria-current', 'true');
+    if (!reduit.matches && bts.length > 1) gp._t = setInterval(() => { if (!survol && !focus && visible && !document.hidden) montre((k + 1) % bts.length); }, 6500);
   }
 
   // commandes
