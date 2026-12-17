@@ -206,3 +206,9 @@ html.am .page-tete .nom-xl, html.am .infos .nom-xl, html.am .nom-xl, html.am .no
 .retenir { display: flex; align-items: flex-start; gap: .7rem; margin-top: 1rem; cursor: pointer; font-size: .92rem; line-height: 1.45; }
 .retenir input { flex: none; width: 18px; height: 18px; margin-top: .2rem; accent-color: var(--bordeaux); }
 .retenir small { display: block; margin-top: .15rem; font-size: .78rem; color: var(--gris); }
+
+/* Pages des univers, mobile : la photo remplit tout le cadre (comme les cartes de l'accueil), sans second cadre beige autour */
+@media (max-width: 640px) {
+  html.am .grille .carte-visuel { margin: 0; outline: 0; }
+  html.am .grille .carte-visuel img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+}
