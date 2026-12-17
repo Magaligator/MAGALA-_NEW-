@@ -26,9 +26,9 @@ test('refus hors zone : rien n’est modifié (stock intact)', () => {
   assert.throws(() => db.createOrder(commande([{ slug: 'nala', qty: 1 }], { livraison: 'express', adresse: { ...adresse, npa: '1290' } })));
   assert.equal(db.getProduct('nala').stock, avant);
 });
-test('les zones sont annoncées sur la page Livraison et dans la page de commande', () => {
+test('la page Livraison indique seulement « hors zone : sur devis » ; les zones restent dans la page de commande', () => {
   const l = readFileSync(new URL('../public/livraison.html', import.meta.url), 'utf8');
-  assert.match(l, /1201, 1202, 1203 à 1208, 1212, 1223 et 1227/); assert.match(l, /devis de livraison/);
+  assert.doesNotMatch(l, /1201, 1202/); assert.match(l, /Hors zone/); assert.match(l, /devis de livraison/); assert.match(l, /info@magalai\.ch/);
   const c = readFileSync(new URL('../public/assets/js/pages/commande.js', import.meta.url), 'utf8');
   assert.match(c, /verifZone/); assert.match(c, /devis de livraison/);
 });
