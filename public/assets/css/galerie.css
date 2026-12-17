@@ -48,6 +48,7 @@
 /* 16/12/2026 — « Soirée de lancement » : galerie en mosaïque, photos prises dans le HTML ; les suivantes s'ouvrent avec le bouton */
 .soiree { padding-bottom: clamp(1rem, 2vw, 2rem); }
 .soiree-grille { column-count: 3; column-gap: clamp(.7rem, 1.6vw, 1.4rem); margin-top: clamp(1.4rem, 3vw, 2.4rem); }
+.soiree-grille.en-colonnes { column-count: auto; display: flex; gap: clamp(.7rem, 1.6vw, 1.4rem); align-items: flex-start; } .soiree-col { flex: 1 1 0; min-width: 0; }
 .soiree-item { break-inside: avoid; margin: 0 0 clamp(.7rem, 1.6vw, 1.4rem); }
 .soiree-item.plus { display: none; } .soiree-grille.tout .soiree-item.plus { display: block; }
 .soiree-btn { display: block; width: 100%; padding: 0; border: 0; background: var(--champagne, #F6E9D8); cursor: zoom-in; overflow: hidden; border-radius: 3px; }
