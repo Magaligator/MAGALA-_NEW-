@@ -8,6 +8,20 @@ if (grille && lb) {
   const plus = document.getElementById('soiree-plus'), figs = [...grille.querySelectorAll('.soiree-item')];
   const img = document.getElementById('soiree-lb-img'), cap = document.getElementById('soiree-lb-cap');
   let cur = 0;
+  // Mosaïque en colonnes : chaque photo va dans la colonne la moins haute, dans l'ordre de la page. Les 12 premières ont donc exactement
+  // la même place avec ou sans « Voir toutes les photos » (les colonnes CSS, elles, redistribuaient tout à l'ouverture).
+  const nbCol = () => (matchMedia('(max-width: 900px)').matches ? 2 : 3);
+  let colsActuelles = 0;
+  const range = () => {
+    const n = nbCol(); if (n === colsActuelles) return; colsActuelles = n;
+    const cols = Array.from({ length: n }, () => { const c = document.createElement('div'); c.className = 'soiree-col'; return c; }), h = new Array(n).fill(0);
+    for (const f of figs) {
+      const i = h.indexOf(Math.min(...h)); cols[i].append(f);
+      const im = f.querySelector('img'); h[i] += (Number(im.getAttribute('height')) / Number(im.getAttribute('width'))) || 1;
+    }
+    grille.replaceChildren(...cols); grille.classList.add('en-colonnes');
+  };
+  range(); matchMedia('(max-width: 900px)').addEventListener('change', range);
   const montre = (k) => {
     cur = (k + figs.length) % figs.length; const src = figs[cur].querySelector('img');
     const base = src.currentSrc || src.src;

@@ -37,7 +37,7 @@ const SECURITY = {
   'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'X-Content-Type-Options': 'nosniff',
 };
-const PAGES = new Set(['boutique', 'occasions', 'livraison', 'histoire', 'contact', 'vente-privee', 'infos', 'commande', 'merci', 'visite', 'retour']);
+const PAGES = new Set(['boutique', 'occasions', 'livraison', 'histoire', 'contact', 'vente-privee', 'infos', 'commande', 'merci', 'retour']);
 
 /** Catalogue public (même forme que /api/catalogue) pour le rendu serveur */
 function catalogue() {
@@ -115,7 +115,8 @@ export function createServer() {
       // ---- adresses canoniques : une seule URL par page (301)
       if (p === '/index.html') return redirect(res, wl('/') + url.search);
       let m;
-      if ((m = /^\/(boutique|occasions|livraison|histoire|contact|infos|commande|merci|visite|retour)\.html$/.exec(p))) return redirect(res, wl('/' + m[1]) + url.search);
+      if ((m = /^\/(boutique|occasions|livraison|histoire|contact|infos|commande|merci|retour)\.html$/.exec(p))) return redirect(res, wl('/' + m[1]) + url.search);
+      if (p === '/visite' || p === '/visite.html') return redirect(res, wl('/') + url.search);   // la visite 3D a été retirée du site
       if (p === '/produit.html' && url.searchParams.get('p')) return redirect(res, wl('/produit/' + encodeURIComponent(url.searchParams.get('p'))));
       if (p.length > 1 && p.endsWith('/') && !p.startsWith('/admin')) return redirect(res, wl(p.replace(/\/+$/, '')) + url.search);
 

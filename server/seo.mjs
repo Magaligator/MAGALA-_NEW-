@@ -157,9 +157,6 @@ function metaForFr(route, ctx) {
         ld: [productLd(p, cat, og), crumbs(['Boutique', '/boutique'], [colName(cat, p.collection), `/boutique/${p.collection}`], [p.nom, null])],
         price: { amount: Number(p.prix).toFixed(2), currency: 'CHF', availability: p.stock > 0 ? 'instock' : 'out of stock' }, preloadImg: p.images?.[0] ? '/' + p.images[0].src : null };
     }
-    case 'visite':
-      return { ...base, path: '/visite', title: 'Visite 3D de la boutique | MAGALAÏ', description: 'Promenez-vous dans la boutique MAGALAÏ en 3D : chaque boucle d’oreilles est présentée de face, collection par collection, jusqu’à l’écrin cadeau.',
-        ogImage: ogImageFor('default'), ld: [crumbs(['Visite 3D', null])] };
     case 'occasions':
       return { ...base, path: '/occasions', title: 'Occasions spéciales et soirée de lancement | MAGALAÏ', description: 'Les boucles d’oreilles MAGALAÏ portées pour de vrai : revivez en photos la soirée de lancement du 11 décembre 2026.', ogImage: ogImageFor('default'), ld: [crumbs(['Occasions spéciales', null]), soireeLd()].filter(Boolean) };
     case 'livraison':
@@ -337,7 +334,7 @@ export function sitemapXml(cat, { lastmod = {} } = {}) {
     u('/', '1.0', 'weekly'), u('/boutique', '0.9', 'daily'),
     ...cat.collections.map((c) => u(`/boutique/${c.id}`, '0.8', 'weekly')),
     ...cat.produits.map((p) => u(`/produit/${p.slug}`, '0.7', 'weekly', (p.images || []).map((i) => `<image:image><image:loc>${esc(abs('/' + i.src))}</image:loc><image:title>${esc(altPhoto(p, cat, i.label))}</image:title></image:image>`).join(''), p.updatedAt?.slice(0, 10))),
-    u('/occasions', '0.7', 'monthly', soireeSitemap()), u('/visite', '0.5', 'monthly'), u('/livraison', '0.5', 'monthly'), u('/histoire', '0.5', 'monthly'), u('/contact', '0.4', 'yearly'), u('/infos', '0.2', 'yearly'),
+    u('/occasions', '0.7', 'monthly', soireeSitemap()), u('/livraison', '0.5', 'monthly'), u('/histoire', '0.5', 'monthly'), u('/contact', '0.4', 'yearly'), u('/infos', '0.2', 'yearly'),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${rows.join('\n')}\n</urlset>\n`;
 }
