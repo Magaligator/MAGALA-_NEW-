@@ -143,6 +143,10 @@
   [
    "^— boucles d[’']oreilles(.*)$",
    "— earrings{1}"
+  ],
+  [
+   "^L[’']Express est réservé à Genève \\(NPA ([\\d, ]+)\\)\\. Pour cette adresse, la livraison est sur devis :\\s*$",
+   "Express is reserved for Geneva (postcodes $1). For this address, delivery is on quote: "
   ]
  ],
  "de": [
@@ -285,6 +289,10 @@
   [
    "^— boucles d[’']oreilles(.*)$",
    "— Ohrringe{1}"
+  ],
+  [
+   "^L[’']Express est réservé à Genève \\(NPA ([\\d, ]+)\\)\\. Pour cette adresse, la livraison est sur devis :\\s*$",
+   "Express ist Genf vorbehalten (PLZ $1). Für diese Adresse erfolgt die Lieferung auf Anfrage: "
   ]
  ]
 }
