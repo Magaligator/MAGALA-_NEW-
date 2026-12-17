@@ -3,12 +3,12 @@
   "collections": [
     {
       "id": "essentielles",
-      "nom": "Les Essentiels",
+      "nom": "Les Essentielles",
       "accroche": "L’élégance au quotidien",
       "texte": "Des boucles d’oreilles intemporelles qui subliment votre quotidien.",
       "matieres": "Acier inoxydable doré, perles et zircons",
       "long": [
-        "Les Essentiels réunissent les boucles d’oreilles faciles à porter au quotidien, petites ou grandes, pour le travail comme pour les sorties. On y trouve des puces, des créoles et des grimpantes : légères, simples à associer entre elles, elles se portent seules ou en duo.",
+        "Les Essentielles réunissent les boucles d’oreilles faciles à porter au quotidien, petites ou grandes, pour le travail comme pour les sorties. On y trouve des puces, des créoles et des grimpantes : légères, simples à associer entre elles, elles se portent seules ou en duo.",
         "Chaque pièce porte un prénom et arrive dans son écrin MAGALAÏ : c’est aussi le petit cadeau idéal, à glisser dans un sac ou à offrir pour un anniversaire. Commandée le matin, une paire peut être livrée le jour même grâce à la livraison Express."
       ]
     },
@@ -1202,8 +1202,8 @@
     },
     {
       "ref": "MG-021",
-      "slug": "hermes",
-      "nom": "Hermesa",
+      "slug": "hermesa",
+      "nom": "Hermèsa",
       "nomSource": "Hermès",
       "collection": "eclatantes",
       "type": "pendantes",
@@ -2380,7 +2380,7 @@
     },
     {
       "ref": "MG-043",
-      "slug": "agnie",
+      "slug": "annie",
       "nom": "Annie",
       "nomSource": "Agnie (Tantine)",
       "collection": "nomades",
@@ -2528,7 +2528,7 @@
     },
     {
       "ref": "MG-046",
-      "slug": "vale",
+      "slug": "valeria",
       "nom": "Valeria",
       "nomSource": "Vale - Jimmy",
       "collection": "nomades",

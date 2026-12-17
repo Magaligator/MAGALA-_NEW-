@@ -1,4 +1,4 @@
-// « Pièces phares » — slider d'ouverture de La Maison de MAGALAÏ.
+// « Pièces phares » — slider d'ouverture de MAGALAÏ.
 // Script autonome (aucune attente du catalogue) : le slider s'anime dès que la page est prête.
 // Navigation : flèches, segments nommés, balayage tactile, clavier (← →), pause. Lecture auto : pause au survol / focus / onglet masqué / hors écran.
 // Réduction des animations : aucune lecture auto, aucune parallaxe, transitions instantanées (voir phares.css).
@@ -32,7 +32,7 @@ function init(root) {
   if (gp) {
     const lien = gp.querySelector('.gp-lien'), img1 = gp.querySelector('.gp-img'), label = gp.querySelector('.gp-label');
     const nomEl = label.querySelector('b'), sousEl = label.querySelector('em');
-    const img2 = img1.cloneNode(false); img2.removeAttribute('fetchpriority'); img2.alt = ''; img2.setAttribute('aria-hidden', 'true'); img2.style.opacity = '0'; img1.after(img2);
+    const img2 = img1.cloneNode(false); img2.removeAttribute('fetchpriority'); img2.alt = img1.alt; img2.setAttribute('aria-hidden', 'true'); img2.style.opacity = '0'; img1.after(img2);
     const couches = [img1, img2], bts = [...gp.querySelectorAll('.gp-sel button')];
     let k = 0, haut = 0, en = [];
     const EASE = 'cubic-bezier(.22, .61, .36, 1)';
@@ -43,7 +43,7 @@ function init(root) {
       bts.forEach((x, j) => { x.classList.toggle('on', j === i); x.setAttribute('aria-current', String(j === i)); });
       en.forEach((a) => { try { a.finish(); } catch { /* déjà terminée */ } }); en = [];
       const cur = couches[haut], nxt = couches[1 - haut], nom = b.querySelector('b').textContent, sous = b.querySelector('em').textContent;
-      nxt.src = b.dataset.src; nxt.alt = b.dataset.alt; nxt.removeAttribute('aria-hidden'); cur.alt = ''; cur.setAttribute('aria-hidden', 'true');
+      nxt.src = b.dataset.src; nxt.alt = b.dataset.alt; nxt.removeAttribute('aria-hidden'); cur.setAttribute('aria-hidden', 'true');
       try { await nxt.decode(); } catch { /* on enchaîne quand même */ }
       const d = reduit.matches ? 0 : 1500;
       nxt.style.zIndex = '2'; cur.style.zIndex = '1';

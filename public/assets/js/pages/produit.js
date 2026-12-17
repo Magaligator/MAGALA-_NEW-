@@ -33,6 +33,8 @@ const vues = [...(p.images || []).filter((im) => !estPortee(im)), ...(p.images |
 let cur = 0;
 // ---- couleurs (10/12/2026) : pastilles ; un clic montre la boucle d'oreilles de cette couleur (lien des cartes : #couleur=<clé>)
 const T = teintes(p);
+const photosEpuisees = new Set(T.filter((t) => t.epuisee).flatMap((t) => [...t.vues, t.porte].filter(Boolean).map((im) => asset(im.src))));   // photos d'une couleur épuisée : visibles, marquées « Épuisée »
+vues.forEach((v) => { v.epuisee = photosEpuisees.has(v.src); });
 const vueDe = (t) => Math.max(0, vues.findIndex((v) => v.src === asset((t.vues[0] || t.porte).src)));
 // ---- finitions : les pièces du même prénom (ex. Daniela dorée / argentée) — chacune garde ses photos et son stock
 const finitions = S.produits().filter((x) => x.nom.toLowerCase() === p.nom.toLowerCase() && x.finition).sort((a, b) => a.ordre - b.ordre || a.ref.localeCompare(b.ref));
@@ -58,8 +60,8 @@ function renderFiche() {
   <nav class="fil" aria-label="Fil d’Ariane" style="justify-content:flex-start"><a href="${urlPage('index')}">Accueil</a><span>/</span><a href="${urlPage('boutique')}">Boutique</a><span>/</span><a href="${urlCollection(p.collection)}">${esc(col?.nom || '')}</a><span>/</span>${esc(p.nom)}</nav>
   <div class="fiche">
     <div class="fg${vues.length > 1 ? ' avec-vignettes' : ''}" aria-label="Photos de ${esc(p.nom)}">
-      ${vues.length > 1 ? `<div class="fg-vignettes" role="tablist" aria-label="Vues de ${esc(p.nom)}">${vues.map((v, i) => `<button type="button" class="fg-vignette${v.plein ? ' plein' : ''}" role="tab" data-v="${i}" aria-selected="${i === 0}" aria-label="${esc(v.label)}"><img src="${petite(v.src)}" alt="" loading="lazy" decoding="async" width="480" height="600"></button>`).join('')}</div>` : ''}
-      ${vues.length ? `<div class="fg-piste" id="fg-piste">${vues.map((v, i) => `<figure class="fg-vue${i === 0 ? ' premiere actif' : ''}${v.plein ? ' plein' : ''}"><button type="button" class="fg-agrandir" data-v="${i}" aria-label="Agrandir : ${esc(v.label)}"><img src="${v.src}"${petite(v.src) !== v.src ? ` srcset="${petite(v.src)} 480w, ${v.src} 1000w" sizes="(max-width: 900px) 100vw, 46vw"` : ''} alt="${esc(altPhoto(p, v.label))}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" width="1000" height="1250"></button>${v.portee ? '<span class="fg-tag">Portée</span>' : ''}</figure>`).join('')}</div>
+      ${vues.length > 1 ? `<div class="fg-vignettes" role="tablist" aria-label="Vues de ${esc(p.nom)}">${vues.map((v, i) => `<button type="button" class="fg-vignette${v.plein ? ' plein' : ''}${v.epuisee ? ' epuisee' : ''}" role="tab" data-v="${i}" aria-selected="${i === 0}" aria-label="${esc(v.label)}"><img src="${petite(v.src)}" alt="${esc(altPhoto(p, v.label))}" loading="lazy" decoding="async" width="480" height="600"></button>`).join('')}</div>` : ''}
+      ${vues.length ? `<div class="fg-piste" id="fg-piste">${vues.map((v, i) => `<figure class="fg-vue${i === 0 ? ' premiere actif' : ''}${v.plein ? ' plein' : ''}"><button type="button" class="fg-agrandir" data-v="${i}" aria-label="Agrandir : ${esc(v.label)}"><img src="${v.src}"${petite(v.src) !== v.src ? ` srcset="${petite(v.src)} 480w, ${v.src} 1000w" sizes="(max-width: 900px) 100vw, 46vw"` : ''} alt="${esc(altPhoto(p, v.label))}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" width="1000" height="1250"></button>${v.portee ? '<span class="fg-tag">Portée</span>' : ''}${v.epuisee ? '<span class="fg-tag fg-tag-ep">Épuisée</span>' : ''}</figure>`).join('')}</div>
       ${vues.length > 1 ? `<div class="fg-points" aria-hidden="true">${vues.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}`
       : '<div class="fg-vide">Photo à venir</div>'}
     </div>
@@ -124,7 +126,8 @@ function choisirTeinte(k) {
   teinteK = k;
   const t = T[k]; if (!t) return; const i = vueDe(t); choisir(i);
   const piste = $('#fg-piste'); if (piste && getComputedStyle(piste).overflowX !== 'visible') piste.scrollTo({ left: i * piste.clientWidth, behavior: 'smooth' });
-  $('#teinte-nom') && ($('#teinte-nom').textContent = t.nom);
+  $('#teinte-nom') && ($('#teinte-nom').textContent = t.nom + (t.epuisee ? ' — épuisée' : ''));
+  ['#btn-ajout', '#btn-ajout-m'].forEach((s) => { const b = $(s); if (!b) return; if (t.epuisee) { b.disabled = true; b.dataset.ep = '1'; } else if (b.dataset.ep) { b.disabled = false; delete b.dataset.ep; } });
   $$('[data-teinte-f]').forEach((x) => { const on = Number(x.dataset.teinteF) === k; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
 }
 function bindGallery() {
@@ -143,6 +146,7 @@ function bindBuy() {
   let qty = 1; const dispo = S.resteDispo(p.slug);
   $('#qte')?.addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (!b) return; qty = Math.max(1, Math.min(Math.max(1, dispo), qty + Number(b.dataset.d))); $('#qte-val').textContent = qty; });
   const add = () => {
+    if (T[teinteK]?.epuisee) { toast('Cette couleur est épuisée : choisissez-en une autre.'); return; }
     const r = S.addToCart(p.slug, qty, T[teinteK]?.nom || '');
     if (r.ok) { setTimeout(() => openCart(), 150); $('#aide-stock') && ($('#aide-stock').textContent = `${S.inCart(p.slug)} dans votre panier.`); }
     else toast(r.raison === 'max' ? `Il ne reste que ${p.stock} exemplaire(s) — déjà dans votre panier.` : 'Cette pièce est épuisée.');

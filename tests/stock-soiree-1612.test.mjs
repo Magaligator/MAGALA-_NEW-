@@ -121,7 +121,7 @@ test('15/12 : onglet Stock — retenues ni affichées ni déduites (Disponibles 
 test('15/12 soir : Agnie devient Annie (slug et référence gardés) ; Jackie ajoutée avec ses 4 photos', async () => {
   const { existsSync } = await import('node:fs');
   const cat = JSON.parse(readFileSync(new URL('../data/catalogue.json', import.meta.url), 'utf8'));
-  const annie = cat.produits.find((p) => p.slug === 'agnie'); assert.equal(annie.nom, 'Annie'); assert.equal(annie.ref, 'MG-043');
+  const annie = cat.produits.find((p) => p.slug === 'annie'); assert.equal(annie.nom, 'Annie'); assert.equal(annie.ref, 'MG-043');
   assert.ok(!cat.produits.some((p) => p.nom === 'Agnie'));
   const jackie = cat.produits.find((p) => p.slug === 'jackie'); assert.equal(jackie.nom, 'Jackie'); assert.equal(jackie.actif, true);
   assert.deepEqual(jackie.images.map((i) => i.id), ['ensemble', 'vue-1', 'vue-2', 'porte-1']);

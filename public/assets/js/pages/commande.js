@@ -32,7 +32,7 @@ function verifZone() {
 function recap() {
   const lines = S.cartLines(); const sub = S.cartSubtotal(); const sh = S.shipping(livraison, sub); const nEc = S.ecrins(); const tEc = S.ecrinsTotal();
   $('#recap').innerHTML = `<h2>Récapitulatif</h2>
-    ${lines.map((l) => { const { p, qty } = l; return `<div class="ligne-panier"><a class="vignette" href="${urlProduit(p.slug)}"><img src="${S.imgLigne(l)}" alt=""></a><div>${nom(p, '1.15rem')}<small>${l.couleur ? `Couleur : <b>${esc(l.couleur)}</b> · ` : ''}× ${qty}</small></div><div class="prix">${money(p.prix * qty)}</div></div>`; }).join('')}
+    ${lines.map((l) => { const { p, qty } = l; return `<div class="ligne-panier"><a class="vignette" href="${urlProduit(p.slug)}"><img src="${S.imgLigne(l)}" alt="${esc(`Boucles d’oreilles ${p.nom}`)}"></a><div>${nom(p, '1.15rem')}<small>${l.couleur ? `Couleur : <b>${esc(l.couleur)}</b> · ` : ''}× ${qty}</small></div><div class="prix">${money(p.prix * qty)}</div></div>`; }).join('')}
     <div class="tot"><span>Sous-total</span><span>${moneyExact(sub)}</span></div>
     ${nEc ? `<div class="tot"><span>Écrin cadeau × ${nEc}</span><span>${moneyExact(tEc)}</span></div>` : ''}
     <div class="tot"><span>Livraison ${esc(sh?.nom || '')}</span><span>${sh ? (sh.frais ? moneyExact(sh.frais) : 'offerte') : '—'}</span></div>

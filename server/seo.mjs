@@ -2,6 +2,7 @@
 // sitemap.xml, robots.txt, llms.txt, manifest. Tout est généré à partir du catalogue (aucune saisie à refaire).
 import { config, SHOP } from './config.mjs';
 import { nomSvg, matierePublique } from './catalogue.mjs';
+import { teintes, cleEpuisees } from '../public/assets/js/teintes.js';
 import { translatorFor, withLang, LANGS } from './i18n.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -24,7 +25,7 @@ const colName = (cat, id) => cat.collections.find((c) => c.id === id)?.nom || id
 
 // mots-clés par collection (titres / descriptions) — modifiables dans data/catalogue.json (champs seoTitre, seoDescription)
 const COL_SEO = {
-  essentielles: { kw: 'boucles d’oreilles du quotidien', desc: 'Boucles d’oreilles faciles à porter au quotidien, petites ou grandes, du travail aux sorties : Les Essentiels MAGALAÏ. Express le jour même.' },
+  essentielles: { kw: 'boucles d’oreilles du quotidien', desc: 'Boucles d’oreilles faciles à porter au quotidien, petites ou grandes, du travail aux sorties : Les Essentielles MAGALAÏ. Express le jour même.' },
   eclatantes: { kw: 'boucles d’oreilles zircon', desc: 'Boucles d’oreilles ornées de zircons et de pierres scintillantes pour briller en soirée : Les Éclatantes MAGALAÏ. Écrin cadeau, Express le jour même.' },
   precieuses: { kw: 'boucles d’oreilles argent & or', desc: 'Boucles d’oreilles en argent, plaqué or 14 k, plaqué or rose 14 k ou rhodié : la gamme Précieuses MAGALAÏ, pour une élégance raffinée. Écrin cadeau en option.' },
   audacieuses: { kw: 'boucles d’oreilles audacieuses', desc: 'Boucles d’oreilles audacieuses : volumes sculptés, ajours, dorures franches. Les Audacieuses MAGALAÏ, pour celles qui osent. Express le jour même.' },
@@ -44,7 +45,7 @@ export function organizationLd() {
   return {
     '@context': 'https://schema.org', '@type': 'OnlineStore', '@id': ORG_ID(), name: 'MAGALAÏ', alternateName: 'Magalaï',
     url: abs('/'), logo: abs('/assets/img/logo/logo-square.png'), image: abs('/assets/img/og/default.jpg'),
-    slogan: 'Every earring tells her story', description: 'Boutique de boucles d’oreilles fantaisies et précieuses : Essentiels, Éclatantes (zircon), Précieuses (argent, plaqué or 14 k), Audacieuses et Nomades (pièces africaines).',
+    slogan: 'Every earring tells her story', description: 'Boutique de boucles d’oreilles fantaisies et précieuses : Essentielles, Éclatantes (zircon), Précieuses (argent, plaqué or 14 k), Audacieuses et Nomades (pièces africaines).',
     email: c.email, telephone: c.tel.replace(/\s/g, ''), priceRange: 'CHF 25 – CHF 140', currenciesAccepted: 'CHF', areaServed: [{ '@type': 'Country', name: 'Suisse' }, { '@type': 'City', name: 'Genève' }], address: { '@type': 'PostalAddress', addressLocality: 'Genève', addressRegion: 'GE', addressCountry: 'CH' },
     sameAs: [`https://www.instagram.com/${c.instagram}`],
     contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer service', email: c.email, telephone: c.tel.replace(/\s/g, ''), availableLanguage: ['fr', 'en'], areaServed: 'CH' }],
@@ -74,6 +75,25 @@ export function productLd(p, cat, ogImage) {
   const url = abs(`/produit/${p.slug}`);
   const images = [...(p.images || []).map((i) => abs('/' + i.src)), ...(ogImage ? [ogImage] : [])];
   const until = new Date(); until.setFullYear(until.getFullYear() + 1);
+  const T = cleEpuisees(p).length ? teintes(p) : [];   // 17/12/2026 : une couleur épuisée reste affichée → ProductGroup + variantes (la couleur épuisée en OutOfStock, les autres selon le stock)
+  const offre = (u, dispo) => ({
+    '@type': 'Offer', url: u, priceCurrency: 'CHF', price: Number(p.prix).toFixed(2), priceValidUntil: until.toISOString().slice(0, 10),
+    itemCondition: 'https://schema.org/NewCondition', availability: dispo ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    seller: { '@id': ORG_ID() }, shippingDetails: shippingDetails(), hasMerchantReturnPolicy: returnPolicy(),
+  });
+  if (T.length > 1) {
+    const src = (im) => abs('/' + im.src);
+    return {
+      '@context': 'https://schema.org', '@type': 'ProductGroup', '@id': url + '#product', name: `${p.nom} — boucles d’oreilles`, url, productGroupID: p.ref, variesBy: 'https://schema.org/color',
+      description: `${p.description} ${p.personnalite || ''}`.trim(), image: images, category: 'Boucles d’oreilles', brand: { '@type': 'Brand', name: 'MAGALAÏ' },
+      ...(matierePublique(p.matiere) ? { material: matierePublique(p.matiere) } : {}),
+      isPartOf: { '@type': 'CollectionPage', name: colName(cat, p.collection), url: abs(`/boutique/${p.collection}`) },
+      hasVariant: T.map((t) => {
+        const ims = [...t.vues, ...(t.porte ? [t.porte] : [])].map(src);
+        return { '@type': 'Product', '@id': `${url}#couleur-${t.cle}`, name: `${p.nom} — boucles d’oreilles, ${t.nom.toLowerCase()}`, url: `${url}#couleur=${t.cle}`, sku: `${p.ref}-${t.cle}`, mpn: `${p.ref}-${t.cle}`, color: t.nom, ...(ims.length ? { image: ims } : {}), brand: { '@type': 'Brand', name: 'MAGALAÏ' }, offers: offre(`${url}#couleur=${t.cle}`, !t.epuisee && p.stock > 0) };
+      }),
+    };
+  }
   return {
     '@context': 'https://schema.org', '@type': 'Product', '@id': url + '#product', name: `${p.nom} — boucles d’oreilles`, url, sku: p.ref, mpn: p.ref,
     description: `${p.description} ${p.personnalite || ''}`.trim(), image: images, category: 'Boucles d’oreilles', brand: { '@type': 'Brand', name: 'MAGALAÏ' },
@@ -110,8 +130,8 @@ function metaForFr(route, ctx) {
   const crumbs = (...rest) => breadcrumbLd([['Accueil', '/'], ...rest]);
   switch (route.page) {
     case 'home':
-      return { ...base, path: '/', title: 'La Maison de MAGALAÏ | Boucles d’oreilles zircon et argent',
-        description: 'Boucles d’oreilles MAGALAÏ, Genève (Suisse) : Essentiels, Éclatantes, Précieuses, Audacieuses, Nomades. Écrin cadeau, Express le jour même à Genève.',
+      return { ...base, path: '/', title: 'MAGALAÏ | Boucles d’oreilles zircon et argent',
+        description: 'Boucles d’oreilles MAGALAÏ, Genève (Suisse) : Essentielles, Éclatantes, Précieuses, Audacieuses, Nomades. Écrin cadeau, Express le jour même à Genève.',
         ogImage: ogImageFor('default'), ld: [organizationLd(), websiteLd()] };
     case 'boutique': {
       const ps = cat.produits;

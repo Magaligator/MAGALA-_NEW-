@@ -46,7 +46,7 @@ test('photos lots 3 et 5 : bonnes pièces, anciennes photos retirées', () => {
   assert.equal(get('kathy').collection, 'audacieuses'); assert.ok(get('kathy').couleurs.includes('bleu')); assert.match(get('kathy').description, /marbrée/);   // Kathy = boucle marbrée bleue
   assert.deepEqual(ids('magali'), ['ensemble', 'vue-1', 'porte-1']); assert.deepEqual(ids('gihene'), ['ensemble', 'vue-1', 'vue-2', 'porte-1']);   // 22 h : la mannequin ajoutée était celle d'Anaïs
   assert.deepEqual(ids('daniela'), ['ensemble', 'argentee-1', 'argentee-2', 'porte-1']); assert.deepEqual(ids('lucette'), ['ensemble', 'vue-1', 'porte-1']);
-  for (const s of ['agnie', 'fabiola', 'reyhan', 'triana']) {
+  for (const s of ['annie', 'fabiola', 'reyhan', 'triana']) {
     assert.deepEqual(ids(s), ['ensemble', 'vue-1', 'porte-1'], s); assert.ok(!existsSync(path.join(ROOT, 'public/assets/img/produits', s)), s);
     for (const im of get(s).images) assert.ok(existsSync(path.join(ROOT, 'public', im.src)), im.src);
   }

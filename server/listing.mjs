@@ -4,7 +4,7 @@
 import { slugify } from './catalogue.mjs';
 
 export const COLLECTION_IDS = {
-  'Les Essentiels': 'essentielles', 'Les Éclatantes': 'eclatantes', 'Les Précieuses': 'precieuses',
+  'Les Essentiels': 'essentielles', 'Les Essentielles': 'essentielles', 'Les Éclatantes': 'eclatantes', 'Les Précieuses': 'precieuses',
   'Les Audacieuses': 'audacieuses', 'Les Nomades': 'nomades',
 };
 
