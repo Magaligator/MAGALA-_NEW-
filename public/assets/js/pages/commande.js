@@ -79,7 +79,7 @@ function render() {
     <section class="etape"><h2><b>05</b> Paiement</h2>
       <div class="liv-choix">
         ${payMode !== 'demo' ? '' : `<label class="liv-carte"><input type="radio" name="paiement" value="demo" checked>${icon('sparkle')}<span><b>Paiement de démonstration</b><small>Simule un paiement réussi — aucun débit.</small></span><span class="px"></span></label>`}
-        <label class="liv-carte"><input type="radio" name="paiement" value="twint" ${payMode !== 'demo' ? 'checked' : ''}>${icon('phone')}<span><b>TWINT</b><small>Les instructions s’affichent à la confirmation. Votre commande part dès réception du paiement.</small></span><span class="px"></span></label></div></section>
+        ${payMode === 'stripe' ? `<label class="liv-carte"><input type="radio" name="paiement" value="stripe" checked>${icon('check')}<span><b>Carte bancaire ou TWINT</b><small>Paiement sécurisé sur la page de notre partenaire Stripe, à l’étape suivante. Votre commande part dès réception du paiement.</small></span><span class="px"></span></label>` : `<label class="liv-carte"><input type="radio" name="paiement" value="twint" ${payMode !== 'demo' ? 'checked' : ''}>${icon('phone')}<span><b>TWINT</b><small>Les instructions s’affichent à la confirmation. Votre commande part dès réception du paiement.</small></span><span class="px"></span></label>`}</div></section>
     <p class="err" id="err-global" role="alert" style="color:#a5221f"></p>
     <button class="btn plein" id="btn-confirmer" type="submit" ${S.state.cat.mode === 'statique' ? 'disabled' : ''}>Confirmer la commande</button>
     <p class="aide" style="text-align:center;margin-top:.8rem">En confirmant, vous acceptez les <a class="lien" style="display:inline" href="${urlPage('infos')}">conditions de vente</a>.</p>
@@ -134,12 +134,13 @@ async function submit(e) {
   const payload = {
     client: { prenom: v('prenom'), nom: v('nom'), email: v('email'), tel: v('tel'), canalRecu, promo: !!$('#promo')?.checked },
     adresse: { rue: v('rue'), complement: v('complement'), npa: v('npa'), ville: v('ville'), pays: $('#pays').value },
-    livraison, paiement: $('input[name="paiement"]:checked')?.value || '',   // vide : le serveur applique le mode configuré (TWINT hors démo)
+    lang: document.documentElement.lang || 'fr', livraison, paiement: $('input[name="paiement"]:checked')?.value || '',   // vide : le serveur applique le mode configuré (TWINT hors démo)
     ecrins: S.ecrins(), cadeau: { actif: g.actif, message: g.message, de: g.de }, lignes: S.state.cart.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.couleur ? { couleur: l.couleur } : {}) })),
   };
   try {
     const r = await envoyerCommande(payload);
     S.clearCart();
+    if (r.paiement?.url) { location.href = r.paiement.url; return; }   // Stripe : page de paiement sécurisée (carte / TWINT), puis retour sur la confirmation
     location.href = `${urlPage('merci')}?n=${encodeURIComponent(r.commande.numero)}&t=${encodeURIComponent(r.token || 'demo')}`;
   } catch (er) {
     btn.disabled = false; recap();
