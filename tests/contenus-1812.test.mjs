@@ -78,3 +78,13 @@ test('menu : Boutique, Occasions, Livraison à gauche ; Histoire et Journal à d
   assert.ok(g.includes("'occasions'") && g.includes("'livraison'") && !g.includes("'histoire'") && !g.includes('journalLien'));
   assert.match(l, /<nav class="nav nav-droite"[^>]*>\$\{a\('histoire'[^}]*\}\$\{journalLien\(active\)\}<\/nav>/);
 });
+
+test('Journal : photo de l’écrin (soirée) pour « nettoyer », boutons sans le nom, univers comme sur l’accueil', async () => {
+  const h = await get('/journal/nettoyer-entretenir-boucles-oreilles');
+  assert.ok(h.includes('soiree-lancement-magalai-11-decembre-2026-04-ecrin-rouge-800.webp') && !h.includes('pochette-velours'));
+  assert.match(h, /class="btn jr-cta-btn"[^>]*>Retrouvez les boucles<\/a>/);
+  assert.match(await get('/journal/tendances-boucles-oreilles-2027'), /jr-cta-btn"[^>]*>Explorez les inspirations<\/a>/);
+  const j = await get('/journal');
+  assert.ok(j.includes('id="collections"') && j.includes('class="col-carte"') && j.includes('pour chacune') && j.includes('maison.css') && !j.includes('jr-univers-grille'));
+  assert.ok(!(await get('/journal/boucles-oreilles-mariage')).includes('jr-hero'), 'l’en-tête flottant n’existe que sur /journal');
+});

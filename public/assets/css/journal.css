@@ -119,7 +119,7 @@
    18/12/2026 — /journal « comme l'accueil » : bandeau d'ouverture bordeaux (texte à gauche, photo de l'article à la une à droite, carte « à la une »),
    puis cartes en arche sur fond crème, comme les univers de l'accueil.
    ========================================================================== */
-html.am body[data-page="journal"] .header { margin-bottom: calc(-1 * var(--h-header)); }   /* l'en-tête flotte sur le bandeau, comme sur l'accueil */
+html.am body:has(.jr-hero) .header { margin-bottom: calc(-1 * var(--h-header)); }   /* l'en-tête flotte sur le bandeau, comme sur l'accueil */
 .jr-hero { position: relative; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); min-height: clamp(560px, 80svh, 780px); padding-top: var(--h-header); overflow: hidden; isolation: isolate;
   color: #fff; background: radial-gradient(120% 110% at 18% 0%, #5E1220 0%, var(--bordeaux-deep) 62%); }
 .jr-hero-txt { align-self: center; justify-self: end; width: 100%; max-width: 760px; display: grid; gap: 1.4rem; justify-items: start;
@@ -167,3 +167,35 @@ html.am body[data-page="journal"] .header { margin-bottom: calc(-1 * var(--h-hea
 @media (max-width: 620px) { .jr-btn-or { width: 100%; } .jr-hero-cta { width: 100%; } .jr-hero-carte { max-width: calc(100% - 1.6rem); left: .8rem; bottom: .8rem; padding: .85rem 1rem; } }
 @media (prefers-reduced-motion: reduce) { .jr-hero-fig img { transition: none !important; transform: none !important; } }
 @media (max-width: 620px) { .jr-cats { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin-inline: -1.5rem; padding: 0 1.5rem .4rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .jr-cats::-webkit-scrollbar { display: none; } .jr-cats a { white-space: nowrap; flex: none; } }
+
+.fil-fin { display: inline-block; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+
+/* ==========================================================================
+   Article — version mobile : bandeau bordeaux (comme l'ouverture de /journal), titre aligné à gauche, photo en arche qui chevauche le bandeau
+   ========================================================================== */
+@media (max-width: 720px) {
+  html.am body:not([data-ambiance="off"]) .jr-art-tete { background: radial-gradient(130% 90% at 15% 0%, #5E1220 0%, var(--bordeaux-deep) 70%); padding: 1.4rem 0 5.2rem; border-bottom: 0; }
+  .jr-art-tete .jr-etroit { width: calc(100% - 3rem); text-align: left; display: grid; justify-items: start; gap: 0; }
+  .jr-art-tete .fil, .jr-art-tete .fil a { color: rgba(255, 255, 255, .6); } .jr-art-tete .fil { margin: 0 0 1.4rem; justify-content: flex-start; font-size: .64rem; }
+  .jr-art-tete .fil-fin { max-width: 13ch; }
+  .jr-art-tete .jr-cat { display: flex; align-items: center; gap: .8rem; margin: 0 0 .9rem; color: var(--or); }
+  .jr-art-tete .jr-cat::before { content: ''; width: 26px; height: 1px; background: var(--or-deep); }
+  .jr-art-tete .jr-cat a { color: var(--or); }
+  .jr-art-tete h1 { font-size: clamp(2.15rem, 9.4vw, 2.7rem); line-height: 1.06; font-weight: 300; color: #FFF8EC; text-align: left; }
+  .jr-art-tete .chapo { max-width: none; margin: 1.1rem 0 0; font-size: 1.22rem; line-height: 1.45; color: rgba(255, 248, 236, .86); text-align: left; }
+  .jr-art-tete .jr-meta { margin: 1.2rem 0 0; padding-top: .9rem; width: 100%; border-top: 1px solid rgba(241, 214, 130, .28); color: rgba(255, 255, 255, .66); font-size: .74rem; letter-spacing: .1em; }
+  .jr-art-tete .jr-boutique { margin-top: 1rem; color: var(--or); border-bottom-color: var(--or-deep); }
+  .jr-couv { position: relative; z-index: 2; margin: -3.6rem 0 1.8rem; }
+  .jr-couv img { width: min(80%, 330px); border-radius: 999px 999px 0 0; border: 1px solid rgba(184, 146, 58, .65); box-shadow: 0 26px 50px -30px rgba(61, 10, 19, .8); }
+}
+
+/* photos de la soirée de lancement (écrin) : cadrer sur le coffret et les boucles, pas sur le haut du coffret */
+.jr-couv img[src*="/soiree-lancement/"], .jr-carte-visuel img[src*="/soiree-lancement/"], .jr-hero-fig img[src*="/soiree-lancement/"] { object-position: 50% 88%; }
+@media (max-width: 720px) {
+  html.am body .jr-art-tete .fil, html.am body .jr-art-tete .fil a { color: rgba(255, 255, 255, .66); }
+  html.am body .jr-art-tete .chapo { color: rgba(255, 248, 236, .9); }
+  html.am body .jr-art-tete .jr-meta { color: rgba(255, 255, 255, .72); }
+  html.am body .jr-art-tete .jr-cat, html.am body .jr-art-tete .jr-cat a { color: var(--or); }
+}
+/* les attributs width/height des photos ne doivent pas imposer une hauteur de 1250 px : le cadre 4/5 décide */
+.jr-couv img, .jr-carte-visuel img { height: auto; aspect-ratio: 4 / 5; } .jr-carte-visuel img { height: 100%; }

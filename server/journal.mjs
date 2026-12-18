@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.mjs';
 import { getDb } from './db.mjs';
-import { esc, abs, trunc, carteHtml, breadcrumbLd, colNomHtml } from './seo.mjs';
+import { esc, abs, trunc, carteHtml, breadcrumbLd, colNomHtml, ssrCollectionsHome } from './seo.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SEED = path.join(ROOT, 'data/journal/articles.json');
@@ -183,7 +183,7 @@ const carteArticle = (a, { grand = false, eager = false } = {}) => `<article cla
 <div class="jr-carte-txt"><p class="jr-cat">${esc(catNom(a.categorie))}</p><h3><a href="/journal/${a.slug}">${esc(a.titre)}</a></h3><p class="jr-extrait">${esc(trunc(a.chapeau, grand ? 190 : 120))}</p><p class="jr-meta">${tempsLecture(a)} min de lecture</p></div></article>`;
 
 // ------------------------------------------------------------------ pages
-const filArianne = (...rest) => `<nav class="fil" aria-label="Fil d’Ariane"><a href="/">Accueil</a><span>/</span>${rest.join('<span>/</span>')}</nav>`;
+const filArianne = (...rest) => `<nav class="fil" aria-label="Fil d’Ariane"><a href="/">Accueil</a><span>/</span>${rest.map((r, i) => (i === rest.length - 1 ? `<span class="fil-fin">${r}</span>` : r)).join('<span>/</span>')}</nav>`;
 const bandeauBoutique = (cls = '') => `<a class="jr-boutique ${cls}" href="/boutique">Découvrir la boutique <span aria-hidden="true">→</span></a>`;
 
 /** Page /journal. `categorie` : filtre optionnel (page non indexée : la page de référence reste /journal). */
@@ -196,9 +196,10 @@ export function pageIndex(cat, { categorie = '', now = Date.now() } = {}) {
   let corps;
   if (!vedette) corps = `<p class="jr-vide-page">Les premiers articles arrivent très bientôt. En attendant, <a href="/boutique">découvrez la boutique</a>.</p>`;
   else corps = `${reste.length ? `<h2 class="sr-only">Tous les articles</h2><div class="jr-mosaique">${reste.map((a) => carteArticle(a)).join('')}</div>` : ''}`;
-  const univers = `<section class="jr-univers" aria-labelledby="jr-univers-t"><div class="wrap"><div class="section-tete"><span class="kicker centre">Nos univers</span><h2 id="jr-univers-t">Découvrez <em>nos univers</em></h2></div>
-<div class="jr-univers-grille">${cat.collections.map((c) => { const p = cat.produits.find((x) => x.collection === c.id && x.vedette && x.images?.[0]) || cat.produits.find((x) => x.collection === c.id && x.images?.[0]); return `<a class="jr-col" href="/boutique/${c.id}"><span class="jr-col-img">${p ? `<img src="/${esc(p.images[0].src)}" alt="Boucles d’oreilles ${esc(p.nom)} — ${esc(c.nom)}" loading="lazy" width="520" height="520">` : ''}</span>${colNomHtml(c, '1.9rem')}<small>${esc(c.accroche)}</small></a>`; }).join('')}</div>
-<p class="jr-univers-cta"><a class="btn" href="/boutique">Découvrir la boutique</a></p></div></section>`;
+  // même présentation que l'accueil (arches dorées, accroche, description) : mêmes classes, même fabrique (seo.ssrCollectionsHome), mêmes règles CSS (#collections)
+  const univers = `<section class="section" id="collections" aria-labelledby="t-collections"><div class="wrap"><header class="section-tete rev"><span class="kicker centre">Nos univers</span><h2 id="t-collections">Une boucle d’oreilles <em>pour chacune</em></h2><p class="chapo">Du quotidien aux grandes soirées, des pièces d’argent aux créations audacieuses : trouvez celle qui vous ressemble.</p></header></div>
+<div class="car"><div class="car-track" id="grille-collections" tabindex="0" role="region" aria-label="Nos univers — faites défiler">${ssrCollectionsHome(cat)}</div></div>
+<div class="wrap section-bouton" style="text-align:center;margin-top:clamp(1.6rem,3vw,2.6rem)"><a class="btn" href="/boutique">Voir toute la collection</a></div></section>`;
   const hero = vedette
     ? `<section class="jr-hero" data-header="sombre" aria-labelledby="jr-h1"><div class="jr-hero-txt">${filArianne('Le Journal')}<p class="jr-kick">Conseils, inspirations, histoires</p><h1 id="jr-h1">Le Journal <em>MAGALAÏ</em></h1><p class="jr-hero-p">L’art de porter ses boucles d’oreilles : des conseils, des inspirations et des histoires pour révéler chaque allure.</p><div class="jr-hero-cta"><a class="jr-btn-or" href="/journal/${vedette.slug}">Lire l’article à la une</a><a class="jr-lien-or" href="/boutique">Découvrir la boutique <span aria-hidden="true">→</span></a></div></div>
 <a class="jr-hero-fig" href="/journal/${vedette.slug}" aria-label="${esc(vedette.titre)}">${couvertureImg(vedette, { eager: true, sizes: '(max-width: 900px) 100vw, 54vw' })}<span class="jr-hero-carte"><small>À la une · ${esc(catNom(vedette.categorie))}</small><b>${esc(vedette.titre)}</b><i>${tempsLecture(vedette)} min de lecture</i></span></a></section>`
