@@ -218,3 +218,7 @@ html.am .page-tete .nom-xl, html.am .infos .nom-xl, html.am .nom-xl, html.am .no
 .teinte.epuisee::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; background: linear-gradient(to top right, transparent calc(50% - 1px), var(--bordeaux) calc(50% - 1px), var(--bordeaux) calc(50% + 1px), transparent calc(50% + 1px)); pointer-events: none; }
 .fg-vignette.epuisee img { opacity: .55; }
 .fg-tag.fg-tag-ep { left: auto; right: .8rem; background: var(--bordeaux); color: #fff; }
+
+/* 18/12/2026 : références de modèles sous chaque type du guide « Quelle paire pour quelle envie ? » */
+.univers-texte .modeles,.histoire-home .modeles{margin:-.2rem 0 1.1rem;font-size:.95em;font-style:italic}
+.univers-texte .modeles a,.histoire-home .modeles a{font-style:normal;font-weight:600;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
