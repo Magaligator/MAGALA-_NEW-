@@ -1,4 +1,4 @@
-// Le Journal MAGALAÏ : import en brouillons, rien de public sans publication, pages indexables, CTA, plan du site, administration.
+// Le Journal MAGALAÏ : import (publié le 18/12/2026 à la demande de Magali), un brouillon reste invisible, pages indexables, CTA, plan du site, administration.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, existsSync } from 'node:fs';
@@ -17,10 +17,14 @@ const publier = async (slug, extra = {}) => { const a = JR.getArticle(slug); ret
 before(async () => { srv = await start({ port: 0, quiet: true }); B = `http://127.0.0.1:${srv.port}`; const l = await post('/api/admin/connexion', { motDePasse: 'secret-test' }); cookie = l.headers.get('set-cookie').split(';')[0]; });
 after(() => { srv.server.closeAllConnections?.(); srv.server.close(); });
 
-test('import : 15 articles, tous en brouillon, textes et métadonnées du cahier des charges', () => {
+test('import : 15 articles publiés (demande de Magali, 18/12/2026), textes et métadonnées du cahier des charges', async () => {
   assert.equal(seed.articles.length, 15);
   const l = JR.listeAdmin(); assert.equal(l.length, 15);
-  assert.ok(l.every((a) => a.statut === 'brouillon' && !a.publieLe), 'aucun article publié automatiquement');
+  assert.ok(l.every((a) => a.statut === 'publie' && a.publieLe === JR.PUBLICATION_INITIALE), 'les 15 articles sont publiés à la date décidée');
+  const h = await (await fetch(B + '/journal')).text(); assert.ok(h.includes('class="jr-hero"') && h.includes('jr-mosaique'), 'bandeau d’ouverture + cartes');
+  assert.equal((await fetch(B + '/journal/boucles-oreilles-mariage')).status, 200);
+  // les tests suivants vérifient le parcours « brouillon → publication » : on repasse tout en brouillon (comme si Magali dépubliait)
+  (await import('../server/db.mjs')).getDb().exec("UPDATE journal_articles SET statut = 'brouillon', publie_le = NULL");
   for (const a of l) { assert.ok(a.titre && a.chapeau && a.corps && a.seoTitre && a.seoDescription && a.motCle && a.ctaLabel && a.ctaDest, a.slug); assert.ok(JR.SLUG_RE.test(a.slug)); }
   assert.equal(JR.getArticle('boucles-oreilles-forme-visage').ctaLabel, 'Trouvez les boucles qui vous ressemblent');
   assert.equal(JR.getArticle('boucles-oreilles-mariage').ctaDest, '/boutique/eclatantes');
@@ -35,7 +39,7 @@ test('import idempotent : un deuxième passage ne crée rien et n’écrase aucu
 test('brouillons : invisibles (404), absents du plan du site, du menu d’accueil et de /journal ; /journal vide mais valide', async () => {
   for (const a of seed.articles) assert.equal((await fetch(`${B}/journal/${a.slug}`)).status, 404, a.slug);
   const idx = await fetch(B + '/journal'); assert.equal(idx.status, 200); const h = await idx.text();
-  assert.match(h, /<h1>Le Journal <em>MAGALAÏ<\/em><\/h1>/); assert.ok(!h.includes('/journal/boucles'));
+  assert.match(h, /<h1 id="jr-h1">Le Journal <em><span class="mg">MAGALAÏ<\/span><\/em><\/h1>/); assert.ok(!h.includes('/journal/boucles'));
   assert.ok(!(await (await fetch(B + '/sitemap.xml')).text()).includes('/journal'));
   assert.ok(!(await (await fetch(B + '/')).text()).includes('jr-accueil'), 'aucune section vide sur l’accueil');
   assert.ok(!(await (await fetch(B + '/llms.txt')).text()).includes('Le Journal'));
@@ -78,10 +82,10 @@ test('publier exige un chapeau, un texte, un bouton valide et un ALT de photo ; 
 });
 test('sélection « La sélection MAGALAÏ » : pièces réellement en stock seulement ; aucune pièce = aucun bloc', async () => {
   const h = await (await fetch(`${B}/journal/boucles-oreilles-mariage`)).text();
-  assert.match(h, /La sélection MAGALAÏ/); const n = (h.match(/<article class="carte/g) || []).length; assert.ok(n >= 1 && n <= 3);
+  assert.match(h, /La sélection <span class="mg">MAGALAÏ<\/span>/); const n = (h.match(/<article class="carte/g) || []).length; assert.ok(n >= 1 && n <= 3);
   assert.ok(!/<article class="carte epuise/.test(h));
   await post('/api/admin/journal-enregistrer', { ...JR.getArticle('boucles-oreilles-mariage'), ancienSlug: 'boucles-oreilles-mariage', statut: 'publie', selection: ['collection=inexistante'], produits: [] }, { cookie });
-  assert.ok(!(await (await fetch(`${B}/journal/boucles-oreilles-mariage`)).text()).includes('La sélection MAGALAÏ'));
+  assert.ok(!(await (await fetch(`${B}/journal/boucles-oreilles-mariage`)).text()).includes('jr-selection'));
 });
 test('tableau comparatif : responsive (conteneur défilant), en-têtes de colonnes et de lignes', async () => {
   await publier('argent-925-ou-acier-inoxydable');

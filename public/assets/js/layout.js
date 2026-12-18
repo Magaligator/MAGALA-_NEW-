@@ -9,6 +9,7 @@ import { remplirContacts } from './profil.js';
 import './ambiance.js';
 import './assistant.js';   // assistance (bulle de discussion + bouton Appeler), même condition que l'ambiance   // ambiance « Pièces phares » (active seulement si la page charge ambiance.css)
 import { esc, $, $$, money, moneyExact, nom, colNom, carte, urlPage, urlProduit, urlCollection, urlBoutique, toast, reveal, debounce } from './ui.js';
+import { initNomMarque } from './nom-marque.js';
 
 const logoSvg = () => `<svg viewBox="0 0 ${LOGO.w} ${LOGO.h}" role="img" aria-label="MAGALAÏ"><path d="${LOGO.d}"/></svg>`;
 
@@ -70,12 +71,11 @@ function header(active) {
     </div>
     ${a('occasions', 'Occasions spéciales', 'occasions')}
     ${a('livraison', 'Livraison', 'livraison')}
-    ${a('histoire', 'Histoire', 'histoire')}
-    ${journalLien(active)}
   </nav>
   <button class="icon-btn burger" id="btn-menu" aria-label="Ouvrir le menu">${icon('menu')}</button>
   <a class="logo" href="${urlPage('index')}" aria-label="MAGALAÏ — accueil">${logoSvg()}</a>
   <div class="actions">
+    <nav class="nav nav-droite" aria-label="Le monde MAGALAÏ">${a('histoire', 'Histoire', 'histoire')}${journalLien(active)}</nav>
     ${langues('langues-haut')}
     <button class="icon-btn" id="btn-search" aria-label="Rechercher">${icon('search')}</button>
     <a class="icon-btn" href="${urlBoutique({ favoris: 1 })}" aria-label="Mes favoris">${icon('heart')}<span class="badge-n" id="n-favs" hidden>0</span></a>
@@ -271,5 +271,6 @@ export async function initLayout({ active = '' } = {}) {
   initAnnonce();
   remplirContacts();   // nom et e-mail retenus sur cet appareil
   reveal();
+  initNomMarque();   // le nom MAGALAÏ en écriture Brown Sugar, partout où il apparaît dans un texte
   return S;
 }

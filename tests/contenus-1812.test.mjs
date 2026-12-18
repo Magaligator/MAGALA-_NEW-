@@ -59,3 +59,22 @@ test('Boutique EN/DE : guide traduit, « or » / « oder » intact', async () =>
   const en = await get('/en/boutique'); assert.ok(en.includes('Which pair for <em>which mood?</em>') && en.includes('Our model:') && en.includes('>or<'));
   const de = await get('/de/boutique'); assert.ok(de.includes('Unser Modell:') && de.includes('>oder<'));
 });
+
+test('le nom MAGALAÏ s’écrit en Brown Sugar (logo) dans les textes, jamais dans les adresses ni les balises', async () => {
+  const { habillerNom } = await import('../server/marque.mjs');
+  const h = habillerNom('<head><title>MAGALAÏ | Boutique</title><meta name="description" content="MAGALAÏ"></head><body><p>Bienvenue chez MAGALAÏ. Écrivez à info@magalai.ch ou sur magalai.ch ou @magalai_bouclesdoreilles.</p><script>var x="MAGALAÏ"</script><h1 aria-label="MAGALAÏ">Le Journal <em>MAGALAÏ</em></h1></body>');
+  assert.ok(h.includes('<title>MAGALAÏ | Boutique</title>') && h.includes('<meta name="description" content="MAGALAÏ">'), 'balises du head intactes');
+  assert.ok(h.includes('chez <span class="mg">MAGALAÏ</span>.'), 'nom dans le texte');
+  assert.ok(h.includes('<em><span class="mg">MAGALAÏ</span></em>'));
+  assert.ok(h.includes('info@magalai.ch ou sur magalai.ch ou @magalai_bouclesdoreilles'), 'adresses intactes');
+  assert.ok(h.includes('var x="MAGALAÏ"') && h.includes('aria-label="MAGALAÏ"'), 'scripts et attributs intacts');
+  assert.equal(habillerNom(h), h, 'idempotent');
+  const acc = await (await fetch(B + '/histoire')).text();
+  assert.ok(acc.includes('<span class="mg">MAGALAÏ</span>'));
+});
+test('menu : Boutique, Occasions, Livraison à gauche ; Histoire et Journal à droite avec langues et icônes', () => {
+  const l = readFileSync(path.join(ROOT, 'public/assets/js/layout.js'), 'utf8');
+  const g = l.slice(l.indexOf('<nav class="nav"'), l.indexOf('<nav class="nav nav-droite"'));
+  assert.ok(g.includes("'occasions'") && g.includes("'livraison'") && !g.includes("'histoire'") && !g.includes('journalLien'));
+  assert.match(l, /<nav class="nav nav-droite"[^>]*>\$\{a\('histoire'[^}]*\}\$\{journalLien\(active\)\}<\/nav>/);
+});

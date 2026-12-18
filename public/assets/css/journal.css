@@ -114,3 +114,56 @@
   .jr-texte p { font-size: 1.08rem; }
 }
 @media (prefers-reduced-motion: reduce) { .jr-une-visuel img, .jr-carte-visuel img, .jr-col-img img { transition: none !important; transform: none !important; } }
+
+/* ==========================================================================
+   18/12/2026 — /journal « comme l'accueil » : bandeau d'ouverture bordeaux (texte à gauche, photo de l'article à la une à droite, carte « à la une »),
+   puis cartes en arche sur fond crème, comme les univers de l'accueil.
+   ========================================================================== */
+html.am body[data-page="journal"] .header { margin-bottom: calc(-1 * var(--h-header)); }   /* l'en-tête flotte sur le bandeau, comme sur l'accueil */
+.jr-hero { position: relative; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); min-height: clamp(560px, 80svh, 780px); padding-top: var(--h-header); overflow: hidden; isolation: isolate;
+  color: #fff; background: radial-gradient(120% 110% at 18% 0%, #5E1220 0%, var(--bordeaux-deep) 62%); }
+.jr-hero-txt { align-self: center; justify-self: end; width: 100%; max-width: 760px; display: grid; gap: 1.4rem; justify-items: start;
+  padding: clamp(2rem, 5vw, 4.5rem) clamp(1.6rem, 4vw, 4rem) clamp(2.4rem, 6vw, 5rem) max(1.5rem, calc((100vw - 1360px) / 2)); }
+.jr-hero .fil, .jr-hero .fil a { color: rgba(255, 255, 255, .62); } .jr-hero .fil { margin: 0; }
+.jr-hero .fil a:hover { color: var(--or); }
+.jr-kick { display: flex; align-items: center; gap: .9rem; margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .26em; text-transform: uppercase; color: var(--or); }
+.jr-kick::before { content: ''; width: 34px; height: 1px; background: var(--or-deep); }
+.jr-hero h1 { font-size: clamp(2.8rem, 5.6vw, 5.6rem); font-weight: 300; line-height: 1.02; letter-spacing: -.012em; color: #FFF8EC; }
+.jr-hero h1 em { font-style: italic; color: var(--or); }
+.jr-hero-p { margin: 0; max-width: 36ch; font-family: var(--f-titre); font-style: italic; font-size: clamp(1.2rem, 1.5vw, 1.5rem); line-height: 1.45; color: rgba(255, 248, 236, .86); }
+.jr-hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.8rem; margin-top: .4rem; }
+.jr-btn-or { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 2rem; background: var(--or); color: var(--bordeaux-deep); font-size: .74rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; transition: background .35s var(--ease), transform .35s var(--ease); }
+.jr-btn-or:hover { background: #fff; }
+.jr-lien-or { font-size: .74rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--or); border-bottom: 1px solid var(--or-deep); padding-bottom: .25rem; }
+.jr-lien-or:hover { color: #fff; }
+.jr-hero-fig { position: relative; display: block; min-width: 0; overflow: hidden; }
+.jr-hero-fig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; transition: transform 1.6s var(--ease-out); }
+.jr-hero-fig:hover img { transform: scale(1.03); }
+.jr-hero-fig .jr-vide { position: absolute; inset: 0; }
+.jr-hero-carte { position: absolute; left: clamp(1rem, 3vw, 2.4rem); bottom: clamp(1rem, 3vw, 2.4rem); max-width: min(360px, calc(100% - 2rem)); display: grid; gap: .35rem; padding: 1.05rem 1.3rem 1.15rem; background: rgba(252, 250, 246, .96); color: var(--encre); box-shadow: 0 24px 50px -28px rgba(0, 0, 0, .65); }
+.jr-hero-carte small { font-size: .66rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--or-ink); }
+.jr-hero-carte b { font-family: var(--f-titre); font-weight: 400; font-size: 1.3rem; line-height: 1.15; color: var(--bordeaux); }
+.jr-hero-carte i { font-size: .78rem; letter-spacing: .08em; color: var(--gris); font-style: normal; }
+.jr-hero-seul { grid-template-columns: 1fr; min-height: 0; } .jr-hero-seul .jr-hero-txt { justify-self: center; text-align: center; justify-items: center; padding-top: clamp(3rem, 7vw, 6rem); }
+
+/* corps : fond crème, filtres, cartes en arche */
+.jr-corps { padding-block: clamp(2.4rem, 5vw, 4.4rem) clamp(2.5rem, 5vw, 4.5rem); }
+.jr-cats a { background: transparent; border-color: rgba(184, 146, 58, .55); }
+.jr-cats a:hover { background: #fff; }
+.jr-carte-visuel { border-radius: 999px 999px 0 0; border: 1px solid rgba(184, 146, 58, .45); background: #fff; }
+.jr-carte { gap: 1rem; }
+.jr-carte .jr-cat, .jr-carte h3, .jr-carte .jr-extrait, .jr-carte .jr-meta { padding-inline: .3rem; }
+.jr-carte h3 { font-weight: 300; font-size: clamp(1.55rem, 2.1vw, 2.05rem); }
+.jr-carte h3 a { color: var(--bordeaux); }
+.jr-carte .jr-meta { margin-top: .3rem; }
+.jr-assoc .jr-carte-visuel, .jr-accueil-grille .jr-carte-visuel { border-radius: 999px 999px 0 0; }
+
+@media (max-width: 900px) {
+  .jr-hero { grid-template-columns: 1fr; min-height: 0; }
+  .jr-hero-txt { justify-self: stretch; max-width: none; padding: clamp(1.6rem, 5vw, 2.4rem) 1.5rem 1.8rem; }
+  .jr-hero-fig { aspect-ratio: 4 / 4.2; }
+  .jr-hero-seul .jr-hero-txt { padding-bottom: 3rem; }
+}
+@media (max-width: 620px) { .jr-btn-or { width: 100%; } .jr-hero-cta { width: 100%; } .jr-hero-carte { max-width: calc(100% - 1.6rem); left: .8rem; bottom: .8rem; padding: .85rem 1rem; } }
+@media (prefers-reduced-motion: reduce) { .jr-hero-fig img { transition: none !important; transform: none !important; } }
+@media (max-width: 620px) { .jr-cats { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin-inline: -1.5rem; padding: 0 1.5rem .4rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .jr-cats::-webkit-scrollbar { display: none; } .jr-cats a { white-space: nowrap; flex: none; } }

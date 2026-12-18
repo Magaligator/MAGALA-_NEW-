@@ -2,8 +2,11 @@
 
 **Où ?** `/journal` (page magazine) et `/journal/{slug}` (articles). Français seulement (pas de /en ni /de). Gestion : `/admin` → onglet **Journal**.
 
+## Mise à jour 18/12/2026
+Magali a demandé la publication des 15 articles : ils sont **publiés** (date commune 18/12/2026, classés par ordre ; migration 015 pour les brouillons déjà importés et non retouchés). Pour en retirer un : /admin → Journal → « Dépublier ». /journal reprend le style de l'accueil (bandeau bordeaux avec l'article à la une, cartes en arche).
+
 ## Principe
-- Les 15 articles du cahier des charges (`data/journal/articles.json`, fabriqué par `node tools/journal-import.mjs <fichier.md>`) sont importés **en brouillons** au démarrage du serveur (table `journal_articles`, migration 014). L'import est idempotent par slug : un article déjà présent n'est jamais écrasé.
+- Les 15 articles du cahier des charges (`data/journal/articles.json`, fabriqué par `node tools/journal-import.mjs <fichier.md>`) sont importés au démarrage du serveur (table `journal_articles`, migration 014). L'import est idempotent par slug : un article déjà présent n'est jamais écrasé.
 - **Rien n'est public tant que Magali ne publie pas** (bouton « Publier » ou date programmée). Un brouillon répond 404 au public ; l'administration connectée le voit en « Aperçu » (noindex).
 - Un article programmé apparaît tout seul à l'heure choisie (calculé à chaque lecture, aucune tâche planifiée).
 - Tant qu'aucun article n'est publié : /journal annonce « les premiers articles arrivent bientôt » ; la section de l'accueil, le plan du site et llms.txt n'affichent rien.

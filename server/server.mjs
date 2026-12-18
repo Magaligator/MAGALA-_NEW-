@@ -15,6 +15,7 @@ import * as seo from './seo.mjs';
 import * as journal from './journal.mjs';
 import { isAdmin } from './api.mjs';
 import { translateHtml } from './i18n.mjs';
+import { habillerNom } from './marque.mjs';
 import { splitLang, withLang } from '../public/assets/js/i18n-core.js';
 import { handleEventApi } from './event/api.mjs';
 import { ensureDefaultEvent, expireDue, eventBySlug } from './event/domain.mjs';
@@ -52,7 +53,7 @@ function renderPage(file, meta, ssr = {}, { base = false } = {}) {
   let html = readFileSync(path.join(config.publicDir, file), 'utf8');
   html = seo.injectHead(html, meta, { base: base || lang !== 'fr' });   // en /en et /de, les liens relatifs partent toujours de la racine
   for (const [k, v] of Object.entries(ssr)) html = html.replace(`<!--SSR:${k}-->`, () => v);   // fonction : un « $ » du texte ne doit jamais être interprété
-  return translateHtml(html, lang);
+  return habillerNom(translateHtml(html, lang));   // le nom MAGALAÏ en écriture Brown Sugar
 }
 
 /** Pièces renommées par Magali (07/12/2026) : l'ancienne adresse renvoie vers la nouvelle (301). */

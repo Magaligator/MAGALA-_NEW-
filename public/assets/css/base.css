@@ -113,6 +113,10 @@ p { margin: 0 0 1em; }
 .badge-n { position: absolute; top: 5px; right: 3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bordeaux); color: var(--or); font-size: .68rem; font-weight: 700; display: grid; place-items: center; line-height: 1; }
 .badge-n[hidden] { display: none; }
 .burger { display: none; }
+/* menu en deux moitiés de part et d'autre du logo : l'achat à gauche (Boutique, Occasions, Livraison), la maison à droite (Histoire, Journal), puis langues et icônes */
+.nav-droite { margin-right: clamp(.6rem, 1.4vw, 1.4rem); padding-right: clamp(.6rem, 1.4vw, 1.4rem); border-right: 1px solid var(--ligne); }
+.header-in { column-gap: clamp(1rem, 2.4vw, 2.6rem); }
+@media (max-width: 1200px) { .nav { display: none; } .burger { display: grid; } .header-in { grid-template-columns: auto 1fr auto; } .logo { justify-self: center; } .mega { display: none; } }
 
 /* menu Boutique : panneau pleine largeur sous l'en-tête (collections + occasions + formes) */
 .nav-item { position: static; display: inline-flex; align-items: center; }
@@ -294,3 +298,8 @@ a.mega-t:hover span, a.mega-t:focus-visible span { transform: translateX(3px); }
 
 /* petit titre centré entre deux filets : tient sur une ligne sur téléphone */
 @media (max-width: 480px) { .kicker.centre { letter-spacing: .16em; font-size: .64rem; gap: .5rem; flex-wrap: nowrap; white-space: nowrap; } .kicker.centre::before, .kicker.centre::after { flex: none; width: 18px; } }
+
+/* Le nom MAGALAÏ dans les textes : écriture « Brown Sugar » (le dessin du logo). Le texte reste dans la page ; l'écran montre le logo (masque). Voir assets/js/nom-marque.js et server/marque.mjs */
+.mg { display: inline-block; width: 3.9em; height: .89em; vertical-align: -.1em; overflow: hidden; white-space: nowrap; text-indent: 120%; font-style: normal; letter-spacing: 0; text-transform: none;
+  background-color: currentColor; -webkit-mask: url(../img/logo/magalai-bordeaux.svg) center / contain no-repeat; mask: url(../img/logo/magalai-bordeaux.svg) center / contain no-repeat; user-select: text; }
+@media print { .mg { -webkit-mask: none; mask: none; background: none; width: auto; height: auto; text-indent: 0; overflow: visible; } }

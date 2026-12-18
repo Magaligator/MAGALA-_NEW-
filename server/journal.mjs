@@ -31,6 +31,8 @@ function rowTo(r) {
 export const estPublic = (a, now = Date.now()) => !!a && (a.statut === 'publie' || (a.statut === 'programme' && !!a.publieLe && Date.parse(a.publieLe) <= now));
 
 /** Importe les articles du cahier des charges en brouillons. Idempotent : un article déjà présent (même slug) n'est JAMAIS modifié. */
+/** Date de publication des 15 articles du cahier des charges (décision de Magali, 18/12/2026) */
+export const PUBLICATION_INITIALE = '2026-12-18T12:00:00.000Z';
 export function seedJournal() {
   if (!existsSync(SEED)) return 0;
   const db = getDb(); const data = JSON.parse(readFileSync(SEED, 'utf8')); let n = 0;
@@ -39,7 +41,7 @@ export function seedJournal() {
   for (const a of data.articles) {
     const r = ins.run(a.slug, a.ordre, a.categorie, a.titre, a.seoTitre, a.seoDescription, a.motCle, a.chapeau, a.corps, 'MAGALAÏ', a.coverSrc || null, a.coverAlt || null, a.ctaLabel, a.ctaDest,
       JSON.stringify(a.selection || []), '[]', JSON.stringify(a.associes || []), [a.visuelsNote && `Visuels prévus : ${a.visuelsNote}`, a.integrationNote && `Intégration : ${a.integrationNote}`, a.ctaConsigne && `Consigne du CTA : ${a.ctaConsigne}`].filter(Boolean).join('\n'),
-      'brouillon', null, null, now);
+      'publie', PUBLICATION_INITIALE, null, now);   // 18/12/2026 : Magali demande la publication des 15 articles (même date : ils se classent par ordre)
     n += Number(r.changes);
   }
   return n;
@@ -193,13 +195,15 @@ export function pageIndex(cat, { categorie = '', now = Date.now() } = {}) {
   const nav = actives.length > 1 ? `<nav class="jr-cats" aria-label="Catégories du Journal"><a href="/journal"${!filtre ? ' aria-current="true"' : ''}>Tous</a>${actives.map((c) => `<a href="/journal?categorie=${c.id}"${filtre === c.id ? ' aria-current="true"' : ''}>${esc(c.nom)}</a>`).join('')}</nav>` : '';
   let corps;
   if (!vedette) corps = `<p class="jr-vide-page">Les premiers articles arrivent très bientôt. En attendant, <a href="/boutique">découvrez la boutique</a>.</p>`;
-  else corps = `<article class="jr-une"><a class="jr-une-visuel" href="/journal/${vedette.slug}" tabindex="-1" aria-hidden="true">${couvertureImg(vedette, { eager: true, sizes: '(max-width: 900px) 92vw, 560px' })}</a>
-<div class="jr-une-txt"><p class="jr-cat">À la une · ${esc(catNom(vedette.categorie))}</p><h2><a href="/journal/${vedette.slug}">${esc(vedette.titre)}</a></h2><p class="jr-extrait">${esc(vedette.chapeau)}</p><p class="jr-meta">${tempsLecture(vedette)} min de lecture</p><a class="btn" href="/journal/${vedette.slug}">Lire l’article</a></div></article>
-${reste.length ? `<h2 class="sr-only">Tous les articles</h2><div class="jr-mosaique">${reste.map((a) => carteArticle(a)).join('')}</div>` : ''}`;
+  else corps = `${reste.length ? `<h2 class="sr-only">Tous les articles</h2><div class="jr-mosaique">${reste.map((a) => carteArticle(a)).join('')}</div>` : ''}`;
   const univers = `<section class="jr-univers" aria-labelledby="jr-univers-t"><div class="wrap"><div class="section-tete"><span class="kicker centre">Nos univers</span><h2 id="jr-univers-t">Découvrez <em>nos univers</em></h2></div>
 <div class="jr-univers-grille">${cat.collections.map((c) => { const p = cat.produits.find((x) => x.collection === c.id && x.vedette && x.images?.[0]) || cat.produits.find((x) => x.collection === c.id && x.images?.[0]); return `<a class="jr-col" href="/boutique/${c.id}"><span class="jr-col-img">${p ? `<img src="/${esc(p.images[0].src)}" alt="Boucles d’oreilles ${esc(p.nom)} — ${esc(c.nom)}" loading="lazy" width="520" height="520">` : ''}</span>${colNomHtml(c, '1.9rem')}<small>${esc(c.accroche)}</small></a>`; }).join('')}</div>
 <p class="jr-univers-cta"><a class="btn" href="/boutique">Découvrir la boutique</a></p></div></section>`;
-  const html = `<section class="page-tete jr-tete"><div class="wrap">${filArianne('Le Journal')}<h1>Le Journal <em>MAGALAÏ</em></h1><p class="chapo">L’art de porter ses boucles d’oreilles. Des conseils, des inspirations et des histoires pour révéler chaque allure.</p>${bandeauBoutique('jr-boutique-tete')}</div></section>
+  const hero = vedette
+    ? `<section class="jr-hero" data-header="sombre" aria-labelledby="jr-h1"><div class="jr-hero-txt">${filArianne('Le Journal')}<p class="jr-kick">Conseils, inspirations, histoires</p><h1 id="jr-h1">Le Journal <em>MAGALAÏ</em></h1><p class="jr-hero-p">L’art de porter ses boucles d’oreilles : des conseils, des inspirations et des histoires pour révéler chaque allure.</p><div class="jr-hero-cta"><a class="jr-btn-or" href="/journal/${vedette.slug}">Lire l’article à la une</a><a class="jr-lien-or" href="/boutique">Découvrir la boutique <span aria-hidden="true">→</span></a></div></div>
+<a class="jr-hero-fig" href="/journal/${vedette.slug}" aria-label="${esc(vedette.titre)}">${couvertureImg(vedette, { eager: true, sizes: '(max-width: 900px) 100vw, 54vw' })}<span class="jr-hero-carte"><small>À la une · ${esc(catNom(vedette.categorie))}</small><b>${esc(vedette.titre)}</b><i>${tempsLecture(vedette)} min de lecture</i></span></a></section>`
+    : `<section class="jr-hero jr-hero-seul" data-header="sombre"><div class="jr-hero-txt">${filArianne('Le Journal')}<h1 id="jr-h1">Le Journal <em>MAGALAÏ</em></h1><p class="jr-hero-p">L’art de porter ses boucles d’oreilles : des conseils, des inspirations et des histoires pour révéler chaque allure.</p></div></section>`;
+  const html = `${hero}
 <section class="wrap jr-corps">${nav}${corps}</section>${univers}`;
   const ld = [breadcrumbLd([['Accueil', '/'], ['Le Journal', null]]), { '@context': 'https://schema.org', '@type': 'Blog', name: 'Le Journal MAGALAÏ', url: abs('/journal'), inLanguage: 'fr-CH', description: 'Conseils, inspirations et histoires autour des boucles d’oreilles.', publisher: { '@id': abs('/#organization') },
     blogPost: pub.slice(0, 20).map((a) => ({ '@type': 'BlogPosting', headline: a.titre, url: abs(`/journal/${a.slug}`), datePublished: a.publieLe })) }];

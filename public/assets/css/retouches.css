@@ -233,3 +233,7 @@ html.am .page-tete .nom-xl, html.am .infos .nom-xl, html.am .nom-xl, html.am .no
 .teinte.epuisee::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; background: linear-gradient(to top right, transparent calc(50% - 1px), var(--bordeaux) calc(50% - 1px), var(--bordeaux) calc(50% + 1px), transparent calc(50% + 1px)); pointer-events: none; }
 .fg-vignette.epuisee img { opacity: .55; }
 .fg-tag.fg-tag-ep { left: auto; right: .8rem; background: var(--bordeaux); color: #fff; }
+
+/* en-tête bordeaux (au-dessus d'une photo sombre) : FR · EN · DE restent lisibles */
+.header.sombre .langues-haut { color: #fff; }
+.header.sombre .nav-droite { border-right-color: rgba(255, 255, 255, .28); }
