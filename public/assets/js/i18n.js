@@ -13,7 +13,8 @@ export async function initI18n() {
   if (LANG === 'fr') return;
   try { tr = makeTranslator(await (await fetch(`${ROOT}assets/data/i18n-${LANG}.json`)).json(), LANG); } catch { return; }   // sans dictionnaire : la page reste en français
   const seen = new WeakMap();
-  const text = (n) => { const v = n.nodeValue; if (seen.get(n) === v || !/[A-Za-zÀ-ÿ]/.test(v)) return; const o = tr(v); if (o !== v) n.nodeValue = o; seen.set(n, n.nodeValue); };
+  const text = (n) => { const v = n.nodeValue; if (seen.get(n) === v || !/[A-Za-zÀ-ÿ]/.test(v) || n.parentElement?.closest?.('[data-i18n-done]')) return;   // data-i18n-done : déjà traduit par le serveur, ne pas retraduire (ex. « or » anglais lu comme « or » français = l'or)
+   const o = tr(v); if (o !== v) n.nodeValue = o; seen.set(n, n.nodeValue); };
   const attrs = (el) => { for (const a of ATTRS) { const v = el.getAttribute?.(a); if (v) { const o = tr(v); if (o !== v) el.setAttribute(a, o); } } };
   const tree = (root) => {
     if (root.nodeType === 3) { if (!/^(SCRIPT|STYLE)$/.test(root.parentElement?.tagName || '')) text(root); return; }

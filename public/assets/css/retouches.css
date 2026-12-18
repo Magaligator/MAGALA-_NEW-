@@ -133,6 +133,21 @@ html.am .carte:has(> .coeur:hover) .carte-visuel img.a.avec-b, .carte:has(> .coe
   .univers-texte .ut-corps p { font-size: 1rem; line-height: 1.8; }
   .univers-texte .ut-corps p:first-child { font-size: 1.3rem; line-height: 1.5; }
 }
+/* Guide « Quelle paire pour quelle envie ? » (Boutique + Histoire IV) : un type de boucle, sa phrase, puis le ou les modèles cliquables avec leur petite photo en arche */
+.guide-paire .ut-item h3 { margin: 0 0 .3rem; font-size: 1.3rem; font-weight: 400; color: var(--bordeaux, #6E1423); }
+.guide-paire .ut-item p { margin: 0; }
+.guide-paire .ut-modele { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin-top: .7rem !important; font-size: .95rem; }
+.guide-paire .ut-modele i { color: #6B5A5D; }
+.guide-paire .ut-mod { display: inline-flex; align-items: center; gap: .7rem; text-decoration: none; color: var(--encre); }
+.guide-paire .ut-mod b { font-family: var(--f-titre); font-size: 1.25rem; font-weight: 500; border-bottom: 1px solid currentColor; line-height: 1.2; }
+.guide-paire .ut-mod:hover b, .guide-paire .ut-mod:focus-visible b { color: var(--bordeaux, #6E1423); }
+.guide-paire .ut-mod-img { display: block; width: 72px; height: 90px; flex: none; overflow: hidden; border-radius: 999px 999px 4px 4px; background: #EFE2D8; }
+.guide-paire .ut-mod-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.guide-paire .ut-ou { color: #6B5A5D; font-style: italic; }
+.guide-paire .ut-fin { margin-top: 1.6rem; }
+.univers-texte .ut-corps.ut-corps p.ut-fin { font-family: inherit; }
+.guide-histoire { display: grid; gap: 1.5rem; }
+@media (max-width: 860px) { .guide-paire .ut-mod-img { width: 64px; height: 80px; } }
 
 /* 16/12 — Cartes « Nos univers » : la photo remplit l'arche, sans carré visible ni liseré de couleur autour */
 .col-carte .arche img[src*="/ivoire/"], html.am #collections .col-carte .arche img[src*="/ivoire/"] { inset: 0; width: 100%; height: 100%; transform: none; transform-origin: 50% 50%; border-radius: 999px 999px 0 0; object-position: 50% 45%; }

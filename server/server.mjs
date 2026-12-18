@@ -156,7 +156,7 @@ export function createServer() {
         const cat = catalogue(); const col = m ? cat.collections.find((c) => c.id === m[1]) : null;
         if (m && !col) return notFound(req, res);
         const meta = seo.metaFor(col ? { page: 'collection', collection: col } : { page: 'boutique' }, { cat, query: url.searchParams, lang });
-        return sendHtml(req, res, renderPage('boutique.html', meta, { tete: seo.ssrBoutiqueHead(cat, col), grille: seo.ssrGrille(cat, col), seotexte: seo.ssrSeoText(col) }, { base: !!col }));
+        return sendHtml(req, res, renderPage('boutique.html', meta, { tete: seo.ssrBoutiqueHead(cat, col), grille: seo.ssrGrille(cat, col), seotexte: seo.ssrSeoText(col, cat) }, { base: !!col }));
       }
       if ((m = /^\/([a-z-]+)$/.exec(p)) && PAGES.has(m[1])) {
         const cat = catalogue();

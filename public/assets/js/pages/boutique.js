@@ -3,7 +3,8 @@ import { initLayout } from '../layout.js';
 import { asset } from '../api.js';
 import * as S from '../store.js';
 import { search, facettes, LABELS, COULEURS_HEX, matchesMatiere } from '../search.js';
-import { carte, colNom, urlBoutique, urlCollection, urlPage, esc, $, $$, qs, reveal, nom, money } from '../ui.js';
+import { guidePaireBoutique } from '../guide-paire.js';
+import { carte, colNom, urlBoutique, urlCollection, urlPage, urlProduit, esc, $, $$, qs, reveal, nom, money } from '../ui.js';
 import { pourVous, recemmentVues } from '../reco.js';
 
 await initLayout({ active: 'boutique' });
@@ -30,11 +31,14 @@ function renderHead() {
       <p class="kicker centre" style="margin-top:1rem">${esc(col.accroche)}</p><p class="chapo">${esc(col.texte)}</p>`;
     const seo = $('#seotexte'); if (seo && col.long?.length && !seo.children.length) seo.innerHTML = `<div class="univers-texte seo-texte"><div class="ut-tete"><span class="kicker">Notre univers</span><h2>${esc(col.nom)}</h2></div><div class="ut-corps">${col.long.map((t) => `<p>${esc(t)}</p>`).join('')}</div></div>`;
   } else if (st.favoris) {
+    { const seo = $('#seotexte'); if (seo) seo.innerHTML = ''; }   // le guide « Quelle paire… » n'a pas sa place sur les favoris
     document.title = 'Mes favoris | MAGALAÏ';
     w.innerHTML = `<nav class="fil"><a href="${urlPage('index')}">Accueil</a><span>/</span>Favoris</nav><h1>Mes <em>favoris</em></h1><p class="chapo">Les pièces que vous avez aimées, gardées au chaud.</p>`;
   } else if (st.q) {
+    { const seo = $('#seotexte'); if (seo) seo.innerHTML = ''; }
     w.innerHTML = `<nav class="fil"><a href="${urlPage('index')}">Accueil</a><span>/</span>Recherche</nav><h1>Résultats pour <em>« ${esc(st.q)} »</em></h1>`;
   } else {
+    { const seo = $('#seotexte'); if (seo && !seo.children.length) seo.innerHTML = guidePaireBoutique(S.produits(), { url: urlProduit, img: asset }); }   // aperçu sans serveur : le serveur l'écrit déjà pour Google
     w.innerHTML = `<nav class="fil"><a href="${urlPage('index')}">Accueil</a><span>/</span>Boutique</nav><h1>La <em>boutique</em></h1><p class="chapo">Une seule signature : chaque boucle d’oreilles porte un prénom et raconte une histoire.</p>`;
   }
 }
