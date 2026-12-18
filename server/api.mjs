@@ -12,6 +12,7 @@ import * as ED from './event/domain.mjs';
 import * as RT from './retours.mjs';
 import { parcoursVente } from './event/live.mjs';
 import * as EA from './event/auth.mjs';
+import * as JR from './journal.mjs';
 
 // ------------------------------------------------------------------ utilitaires
 export const json = (res, status, body, headers = {}) => {
@@ -47,6 +48,7 @@ function makeSession() { const exp = Date.now() + 12 * 3600 * 1000; const v = `a
 // espace administrateur UNIQUE boutique + soirée (10/12/2026) : une seule connexion ouvre les deux
 export const adminCookie = () => `mgadm=${makeSession()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200`;
 export const adminCookieClear = 'mgadm=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0';
+export function isAdmin(req) { return checkSession(req); }   // Journal : aperçu des brouillons réservé à l'administration
 function checkSession(req) {
   const m = /(?:^|;\s*)mgadm=([^;]+)/.exec(req.headers.cookie || '');
   if (!m) return false;
@@ -331,6 +333,21 @@ async function handleAdmin(req, res, url, route) {
     images.sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id));
     db.upsertProduct({ ...p, images }, { keepStock: true });
     return json(res, 200, { produit: db.getProduct(p.slug) });
+  }
+  // ---- Le Journal (magazine) : articles, brouillons, publication immédiate ou programmée
+  if (route === 'GET /api/admin/journal') {
+    return json(res, 200, { articles: JR.listeAdmin().map((a) => ({ ...a, public: JR.estPublic(a), minutes: JR.tempsLecture(a) })), categories: JR.CATEGORIES,
+      collections: db.getCollections().map((c) => ({ id: c.id, nom: c.nom })), produits: db.listProducts({ all: true }).map((p) => ({ slug: p.slug, nom: p.nom, collection: p.collection, stock: p.stock, actif: !!p.actif })) });
+  }
+  if (route === 'POST /api/admin/journal-enregistrer') { const b = await readJson(req, 200_000); return json(res, 200, { article: JR.enregistrer(b) }); }
+  if (route === 'POST /api/admin/journal-supprimer') { const b = await readJson(req); return json(res, 200, { ok: JR.supprimer(String(b.slug)) }); }
+  if (route === 'POST /api/admin/journal-image') {   // corps : { slug, data: base64 WebP } — l'admin redimensionne la photo avant l'envoi
+    const b = await readJson(req, 8_000_000); const slug = String(b.slug || '');
+    if (!JR.SLUG_RE.test(slug)) return json(res, 422, { erreur: 'Adresse d’article invalide' });
+    const buf = Buffer.from(String(b.data || ''), 'base64'); if (buf.length < 100 || buf.subarray(8, 12).toString('latin1') !== 'WEBP') return json(res, 422, { erreur: 'Photo non acceptée (WebP attendu)' });
+    const nom = `couverture-${Date.now()}.webp`; const dir = path.join(config.uploadDir, '..', 'journal', slug);
+    mkdirSync(dir, { recursive: true }); writeFileSync(path.join(dir, nom), buf);
+    return json(res, 200, { src: `assets/img/journal/${slug}/${nom}` });
   }
   if (route === 'GET /api/admin/retours') return json(res, 200, { retours: RT.liste(), statuts: RT.STATUTS, motifs: RT.MOTIFS });
   if (route === 'POST /api/admin/retour') { const b = await readJson(req); return json(res, 200, { retour: RT.majDemande(b) }); }

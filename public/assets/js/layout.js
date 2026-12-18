@@ -45,6 +45,8 @@ function initAnnonce() {
 const NOMS_LANGUES = { fr: 'Français', en: 'English', de: 'Deutsch' };
 const langues = (cls = '') => (mode() !== 'serveur' ? '' : `<nav class="langues ${cls}" aria-label="Langue">${['fr', 'en', 'de'].map((l) => `<a href="${esc(PAGE_LANG(l))}" lang="${l}" hreflang="${l === 'fr' ? 'fr-CH' : l}" title="${NOMS_LANGUES[l]}"${l === LANG ? ' aria-current="true"' : ''}>${l.toUpperCase()}</a>`).join('<span aria-hidden="true">·</span>')}</nav>`);
 
+// Le Journal : une seule entrée discrète, français seulement (le magazine n'existe pas en /en ni /de) et seulement avec le serveur
+const journalLien = (active) => (mode() === 'serveur' ? `<a href="/journal"${active === 'journal' ? ' aria-current="page"' : ''}${LANG !== 'fr' ? ' hreflang="fr" lang="fr"' : ''}>Journal</a>` : '');
 function header(active) {
   const col = S.collections();
   const vit = (c) => { const p = S.produits().find((x) => x.collection === c.id && x.vedette) || S.parCollection(c.id)[0]; return p; };
@@ -69,6 +71,7 @@ function header(active) {
     ${a('occasions', 'Occasions spéciales', 'occasions')}
     ${a('livraison', 'Livraison', 'livraison')}
     ${a('histoire', 'Histoire', 'histoire')}
+    ${journalLien(active)}
   </nav>
   <button class="icon-btn burger" id="btn-menu" aria-label="Ouvrir le menu">${icon('menu')}</button>
   <a class="logo" href="${urlPage('index')}" aria-label="MAGALAÏ — accueil">${logoSvg()}</a>
@@ -99,7 +102,7 @@ function footer() {
       <form id="form-news" novalidate><label class="sr-only" for="news-mail">Votre e-mail</label><input id="news-mail" type="email" placeholder="Recevoir les nouveautés" autocomplete="email" required><button type="submit">S’inscrire</button></form></div>
     <div><h4>Boutique</h4><ul>${S.collections().map((x) => `<li><a href="${urlCollection(x.id)}">${esc(x.nom)}</a></li>`).join('')}<li><a href="${urlBoutique({ tri: 'nouveautes' })}">Nouveautés</a></li><li><a href="${urlPage('occasions')}">Occasions spéciales</a></li></ul></div>
     <div><h4>Aide</h4><ul><li><a href="${urlPage('livraison')}">Livraison Express, Rapide, Standard</a></li><li><a href="${urlPage('livraison')}#retours">Échanges sous 3 jours</a></li><li><a href="${urlPage('retour')}">Demande de retour</a></li><li><a href="${urlPage('contact')}">Contact</a></li><li><a href="${urlPage('infos')}">Informations légales</a></li></ul></div>
-    <div><h4>MAGALAÏ</h4><ul><li><a href="${urlPage('histoire')}">Notre histoire</a></li><li><a class="pied-ct" href="mailto:${esc(c.email || 'info@magalai.ch')}">${icon('mail')}${esc(c.email || 'info@magalai.ch')}</a></li><li><a class="pied-ct" href="tel:${esc((c.tel || '').replace(/\s/g, ''))}">${icon('phone')}${esc(c.tel || '')}</a></li><li><a class="pied-ct" href="https://www.instagram.com/${esc(c.instagram || '')}" target="_blank" rel="noopener" aria-label="Instagram @${esc(c.instagram || '')}">${icon('instagram')}@${esc(c.instagram || '')}</a></li></ul></div>
+    <div><h4>MAGALAÏ</h4><ul><li><a href="${urlPage('histoire')}">Notre histoire</a></li>${mode() === 'serveur' ? '<li><a href="/journal">Le Journal</a></li>' : ''}<li><a class="pied-ct" href="mailto:${esc(c.email || 'info@magalai.ch')}">${icon('mail')}${esc(c.email || 'info@magalai.ch')}</a></li><li><a class="pied-ct" href="tel:${esc((c.tel || '').replace(/\s/g, ''))}">${icon('phone')}${esc(c.tel || '')}</a></li><li><a class="pied-ct" href="https://www.instagram.com/${esc(c.instagram || '')}" target="_blank" rel="noopener" aria-label="Instagram @${esc(c.instagram || '')}">${icon('instagram')}@${esc(c.instagram || '')}</a></li></ul></div>
   </div>
   <div class="wrap pied-bas"><span>© ${new Date().getFullYear()} MAGALAÏ — Boucles d’oreilles fantaisies et précieuses · Genève, Suisse</span><span>Paiement par TWINT · Livraison suivie · Échanges sous 3 jours</span>${langues('langues-pied')}<span class="pied-ws">Fait par <a href="https://websituation.ch" target="_blank" rel="noopener">Websituation</a> · <a href="https://websituation.ch" target="_blank" rel="noopener">websituation.ch</a></span></div></footer>`;
 }
@@ -110,7 +113,7 @@ function tiroir() {
   <aside class="tiroir" id="tiroir" aria-label="Panier" aria-hidden="true"><div class="tiroir-tete velours"><h2>Mon panier</h2><button class="icon-btn" data-close aria-label="Fermer le panier">${icon('close')}</button></div>
     <div class="tiroir-corps" id="tiroir-corps"></div><div class="tiroir-pied" id="tiroir-pied"></div></aside>
   <div class="menu-mobile" id="menu-mobile" aria-hidden="true"><div style="display:flex;justify-content:space-between;align-items:center"><a class="logo" href="${urlPage('index')}" style="width:150px">${logoSvg()}</a><button class="icon-btn" data-close-menu aria-label="Fermer le menu">${icon('close')}</button></div>
-    <nav><a href="${urlPage('boutique')}">Boutique</a>${S.collections().map((c) => `<a class="mm-sub" href="${urlCollection(c.id)}">${esc(c.nom)}<small>${esc(c.accroche)}</small></a>`).join('')}<a class="mm-sub" href="${urlBoutique({ tri: 'nouveautes' })}">Nouveautés</a><a href="${urlPage('occasions')}">Occasions spéciales</a><a href="${urlPage('livraison')}">Livraison</a><a href="${urlPage('histoire')}">Histoire</a><a href="${urlPage('contact')}">Contact</a></nav>${langues('langues-menu')}</div>
+    <nav><a href="${urlPage('boutique')}">Boutique</a>${S.collections().map((c) => `<a class="mm-sub" href="${urlCollection(c.id)}">${esc(c.nom)}<small>${esc(c.accroche)}</small></a>`).join('')}<a class="mm-sub" href="${urlBoutique({ tri: 'nouveautes' })}">Nouveautés</a><a href="${urlPage('occasions')}">Occasions spéciales</a><a href="${urlPage('livraison')}">Livraison</a><a href="${urlPage('histoire')}">Histoire</a>${journalLien('')}<a href="${urlPage('contact')}">Contact</a></nav>${langues('langues-menu')}</div>
   <div class="recherche" id="recherche" aria-hidden="true" role="dialog" aria-label="Recherche"><div class="recherche-in">
     <div class="recherche-haut"><span class="kicker">Rechercher</span><button class="icon-btn" data-close-search aria-label="Fermer la recherche">${icon('close')}</button></div>
     <form class="champ-recherche" id="form-recherche" role="search">${icon('search')}<input id="champ-q" type="search" placeholder="Un prénom, « zircon vert », « soirée »…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher une boucle d’oreilles"></form>

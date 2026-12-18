@@ -1,0 +1,116 @@
+/* ==========================================================================
+   MAGALAÏ — Le Journal (magazine). Mêmes jetons que le reste du site : bordeaux, ivoire, or, Cormorant Garamond + Josefin Slab.
+   Léger : une feuille, aucune image décorative, photos en chargement différé hors premier écran.
+   ========================================================================== */
+.jr-cat { font-size: .72rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--or-ink); margin: 0 0 .7rem; }
+.jr-cat a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.jr-meta { font-size: .8rem; letter-spacing: .08em; color: var(--gris); margin: .6rem 0 0; }
+.jr-extrait { color: var(--gris); margin: .6rem 0 0; }
+.jr-boutique { display: inline-flex; gap: .5rem; align-items: center; margin-top: 1.1rem; font-size: .74rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--bordeaux); border-bottom: 1px solid var(--or-deep); padding-bottom: .2rem; }
+.jr-boutique:hover { color: var(--bordeaux-2); }
+
+/* ----- page /journal ----- */
+.jr-corps { padding-block: 1rem clamp(2.5rem, 5vw, 4.5rem); }
+.jr-cats { display: flex; flex-wrap: wrap; gap: .5rem .6rem; justify-content: center; margin: 0 0 clamp(1.6rem, 3vw, 2.6rem); }
+.jr-cats a { padding: .5rem 1rem; border: 1px solid var(--ligne); font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--bordeaux); background: #fff; transition: background .3s var(--ease), color .3s var(--ease); }
+.jr-cats a:hover { border-color: var(--or-deep); }
+.jr-cats a[aria-current="true"] { background: var(--bordeaux); color: #fff; border-color: var(--bordeaux); }
+.jr-vide-page { text-align: center; padding: 3rem 0; font-size: 1.15rem; }
+.jr-vide-page a { text-decoration: underline; text-underline-offset: 3px; color: var(--bordeaux); }
+
+.jr-une { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(1.4rem, 4vw, 4rem); align-items: center; margin-bottom: clamp(2.4rem, 5vw, 4.4rem); }
+.jr-une-visuel { display: block; overflow: hidden; background: var(--creme); aspect-ratio: 4 / 3; }
+.jr-une-visuel img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; transition: transform 1.2s var(--ease-out); }
+.jr-une:hover .jr-une-visuel img { transform: scale(1.035); }
+.jr-une h2 { font-size: clamp(2rem, 3.6vw, 3.3rem); font-weight: 300; }
+.jr-une h2 a:hover { color: var(--bordeaux-2); }
+.jr-une .btn { margin-top: 1.4rem; }
+
+/* mosaïque asymétrique : trois colonnes décalées (la colonne centrale est plus basse), photos en portrait */
+.jr-mosaique { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.6rem, 3vw, 2.8rem) clamp(1rem, 2vw, 1.8rem); align-items: start; }
+.jr-carte { display: grid; gap: .9rem; align-content: start; }
+.jr-mosaique .jr-carte:nth-child(3n + 2) { margin-top: clamp(1.6rem, 5vw, 4.4rem); }
+.jr-carte-visuel { display: block; overflow: hidden; background: var(--creme); aspect-ratio: 4 / 5; }
+.jr-carte-visuel img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease-out); }
+.jr-carte:hover .jr-carte-visuel img { transform: scale(1.04); }
+.jr-carte h3 { font-size: clamp(1.4rem, 1.9vw, 1.85rem); font-weight: 400; line-height: 1.12; }
+.jr-carte h3 a:hover { color: var(--bordeaux-2); }
+.jr-carte .jr-cat { margin-bottom: .45rem; }
+.jr-carte .jr-extrait { font-size: .98rem; margin-top: .45rem; }
+.jr-vide { display: grid; place-items: center; width: 100%; height: 100%; background: radial-gradient(120% 100% at 50% 0, var(--bordeaux-2), var(--bordeaux-deep)); color: var(--or); text-align: center; padding: 1rem; font-family: var(--f-titre); font-style: italic; font-size: 1.25rem; }
+
+/* « Découvrez nos univers » */
+.jr-univers { background: var(--creme); padding-block: clamp(2.6rem, 5vw, 4.4rem); }
+.jr-univers-grille { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(.8rem, 1.6vw, 1.4rem); }
+.jr-col { display: grid; gap: .4rem; justify-items: center; text-align: center; }
+.jr-col-img { width: 100%; aspect-ratio: 1; border-radius: 999px 999px 0 0; overflow: hidden; background: #fff; border: 1px solid var(--ligne); display: grid; place-items: center; }
+.jr-col-img img { width: 82%; height: 82%; object-fit: contain; transition: transform .9s var(--ease-out); }
+.jr-col:hover .jr-col-img img { transform: scale(1.06); }
+.jr-col small { font-size: .78rem; color: var(--gris); }
+.jr-univers-cta { text-align: center; margin: clamp(1.6rem, 3vw, 2.4rem) 0 0; }
+
+/* ----- article ----- */
+.jr-etroit { width: min(740px, 100% - 3rem); margin-inline: auto; }
+.jr-art-tete { padding-bottom: 1.4rem; }
+.jr-art-tete .fil { margin-bottom: 1.4rem; }
+.jr-art-tete h1 { font-size: clamp(2.2rem, 4.6vw, 3.8rem); }
+.jr-art-tete .chapo { font-family: var(--f-titre); font-style: italic; font-size: clamp(1.25rem, 1vw + 1rem, 1.6rem); line-height: 1.35; color: var(--encre); max-width: 36ch; }
+.jr-couv { margin: 0 0 clamp(1.6rem, 3vw, 2.6rem); }
+.jr-couv-in { display: grid; justify-items: center; }
+.jr-couv img { width: min(100%, 440px); aspect-ratio: 4 / 5; object-fit: cover; background: var(--creme); }
+.jr-couv .jr-vide { width: min(100%, 560px); aspect-ratio: 16 / 9; height: auto; }
+.jr-texte { padding-bottom: clamp(1.6rem, 3vw, 2.4rem); }
+.jr-texte h2 { font-size: clamp(1.7rem, 2.6vw, 2.3rem); font-weight: 400; margin: 2.2rem 0 .7rem; scroll-margin-top: calc(var(--h-header) + 1rem); }
+.jr-texte h3 { font-size: 1.35rem; margin: 1.6rem 0 .5rem; }
+.jr-texte p { font-size: 1.12rem; line-height: 1.72; margin-bottom: 1.05em; }
+.jr-texte a { color: var(--bordeaux); text-decoration: underline; text-decoration-color: var(--or-deep); text-underline-offset: 3px; }
+.jr-texte a:hover { color: var(--bordeaux-2); }
+.jr-texte ul { list-style: disc; padding-left: 1.3rem; margin: 0 0 1.1em; } .jr-texte li { margin-bottom: .35em; }
+.jr-decouvrir { padding: 1rem 1.2rem; background: var(--or-pale); border-left: 2px solid var(--or-deep); font-size: 1.02rem !important; }
+.jr-fig { margin: 1.8rem 0; } .jr-fig img { width: 100%; height: auto; } .jr-fig figcaption { font-size: .82rem; color: var(--gris); margin-top: .4rem; }
+.jr-tableau { overflow-x: auto; margin: 1rem 0 1.6rem; border: 1px solid var(--ligne); background: #fff; -webkit-overflow-scrolling: touch; }
+.jr-tableau table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: .98rem; }
+.jr-tableau th, .jr-tableau td { padding: .7rem .9rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ligne); }
+.jr-tableau thead th { background: var(--bordeaux); color: #fff; font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; }
+.jr-tableau tbody th { font-weight: 700; color: var(--bordeaux); background: var(--ivoire); }
+.jr-toc { margin: 0 0 1.6rem; padding: 1rem 1.2rem; background: #fff; border: 1px solid var(--ligne); }
+.jr-toc b { display: block; font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; color: var(--or-ink); margin-bottom: .5rem; }
+.jr-toc ol { list-style: decimal; padding-left: 1.2rem; } .jr-toc li { margin: .15rem 0; } .jr-toc a { text-decoration: none; color: var(--encre); } .jr-toc a:hover { color: var(--bordeaux); text-decoration: underline; }
+
+/* sélection de pièces : discrète, au milieu de l'article */
+.jr-selection { margin: 2.2rem -1.5rem; padding: 1.4rem 1.5rem 1.6rem; background: var(--ivoire); border-block: 1px solid var(--ligne); }
+.jr-selection h2 { margin: 0 0 1rem; font-size: .76rem !important; letter-spacing: .24em; text-transform: uppercase; font-family: var(--f-texte); font-weight: 700; color: var(--or-ink); text-align: center; }
+.jr-sel-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.jr-sel-grille .carte { font-size: .92rem; }
+
+/* bouton de fin d'article */
+.jr-cta { padding: clamp(1.4rem, 3vw, 2.4rem) 0 clamp(2.4rem, 5vw, 4rem); text-align: center; }
+.jr-cta-btn { min-height: 56px; padding-inline: 2.2rem; }
+.jr-apercu { background: var(--bordeaux-deep); color: var(--or); padding: .7rem 1.2rem; text-align: center; font-size: .9rem; position: sticky; top: 0; z-index: 30; }
+
+/* à lire aussi */
+.jr-assoc { background: var(--creme); padding-block: clamp(2.2rem, 4vw, 3.6rem); }
+.jr-assoc h2 { text-align: center; font-size: clamp(1.8rem, 3vw, 2.6rem); font-weight: 300; margin-bottom: clamp(1.4rem, 3vw, 2.2rem); }
+.jr-assoc-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.8rem); }
+.jr-assoc .jr-carte:nth-child(n) { margin-top: 0 !important; }
+
+/* bandeau de l'accueil : 3 cartes, rien de plus */
+.jr-accueil-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.8rem); }
+.jr-acc-lien { text-align: center; margin: 1.6rem 0 0; }
+
+@media (max-width: 900px) {
+  .jr-une { grid-template-columns: 1fr; }
+  .jr-mosaique, .jr-assoc-grille, .jr-accueil-grille { grid-template-columns: 1fr 1fr; }
+  .jr-mosaique .jr-carte:nth-child(3n + 2) { margin-top: 0; }
+  .jr-mosaique .jr-carte:nth-child(2n) { margin-top: clamp(1.4rem, 4vw, 2.6rem); }
+  .jr-univers-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .jr-mosaique, .jr-assoc-grille, .jr-accueil-grille { grid-template-columns: 1fr; }
+  .jr-univers-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jr-sel-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } .jr-sel-grille .carte:nth-child(3) { display: none; }
+  .jr-selection { margin-inline: -1.5rem; }
+  .jr-cta-btn { display: flex; width: 100%; }   /* bouton pleine largeur, facile à atteindre au pouce */
+  .jr-texte p { font-size: 1.08rem; }
+}
+@media (prefers-reduced-motion: reduce) { .jr-une-visuel img, .jr-carte-visuel img, .jr-col-img img { transition: none !important; transform: none !important; } }

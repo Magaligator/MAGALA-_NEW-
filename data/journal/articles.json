@@ -1,0 +1,418 @@
+{
+ "categories": [
+  {
+   "id": "art-de-porter",
+   "nom": "L’art de porter ses boucles d’oreilles"
+  },
+  {
+   "id": "secrets-du-bijou",
+   "nom": "Les secrets du bijou"
+  },
+  {
+   "id": "chaque-occasion",
+   "nom": "À chaque occasion, son allure"
+  },
+  {
+   "id": "tendances",
+   "nom": "Tendances & Inspirations"
+  },
+  {
+   "id": "autour-du-monde",
+   "nom": "Les boucles d’oreilles à travers le monde"
+  },
+  {
+   "id": "portraits",
+   "nom": "Portraits & Histoires de femmes"
+  }
+ ],
+ "articles": [
+  {
+   "ordre": 1,
+   "slug": "boucles-oreilles-forme-visage",
+   "categorie": "art-de-porter",
+   "titre": "Quelles boucles d’oreilles choisir selon la forme de son visage ?",
+   "seoTitre": "Boucles d’oreilles selon la forme du visage | MAGALAÏ",
+   "seoDescription": "Visage rond, ovale, carré ou allongé : trouvez les formes de boucles d’oreilles qui mettent en valeur vos traits, selon votre propre style.",
+   "motCle": "boucles d’oreilles forme du visage",
+   "chapeau": "Une paire de boucles d’oreilles peut souligner un regard, adoucir une ligne ou donner du caractère à un visage. Encore faut-il trouver celle qui vous ressemble.",
+   "corps": "### Visage rond : jouer avec les lignes\nLes boucles pendantes, les formes verticales et les silhouettes légèrement angulaires créent un contraste intéressant avec des traits arrondis. À l’inverse, une créole généreuse peut volontairement accentuer cette douceur. Tout dépend de l’effet recherché.\n\n### Visage ovale : explorer les proportions\nPuces délicates, créoles, petites gouttes ou longues pendantes : le visage ovale se prête à des associations variées. Le choix dépend surtout de votre coiffure, de la longueur de votre cou et de votre préférence pour les bijoux discrets ou affirmés.\n\n### Visage carré : créer du contraste\nLes formes organiques, les anneaux arrondis et les gouttes apportent de la souplesse aux lignes d’une mâchoire marquée. Si vous aimez les silhouettes graphiques, des boucles géométriques peuvent au contraire renforcer ce caractère.\n\n### Visage allongé ou en cœur : jouer avec le volume\nPour un visage allongé, les modèles courts ou plus larges offrent une autre lecture des proportions. Les gouttes qui s’élargissent vers le bas accompagnent joliment un visage en cœur.\n\n### La bonne paire est avant tout celle que vous aimez\nNe transformez pas ces repères en règles. Approchez la boucle de votre visage, observez-la de face et de profil, puis choisissez l’effet qui vous plaît. C’est souvent le détail le plus inattendu qui révèle une allure.\n\n**À découvrir :** Les Essentielles pour les lignes délicates, Les Audacieuses pour les silhouettes de caractère.",
+   "coverSrc": "assets/img/ivoire/alana/porte-1.webp",
+   "coverAlt": "Profil d’une femme aux cheveux courts portant des boucles d’oreilles Alana, un anneau rose et doré",
+   "visuelsNote": "portraits de femmes aux différentes formes de visage, bijoux portés à leur taille réelle.",
+   "integrationNote": "liens vers Les Essentielles, Les Audacieuses et l’article « Les différents types de boucles d’oreilles ».",
+   "ctaLabel": "Trouvez les boucles qui vous ressemblent",
+   "ctaDest": "/boutique/essentielles",
+   "ctaConsigne": "Les Essentielles ou sélection multi-collections pertinente.",
+   "selection": [
+    "collection=essentielles",
+    "collection=audacieuses"
+   ],
+   "associes": [
+    "types-boucles-oreilles"
+   ]
+  },
+  {
+   "ordre": 2,
+   "slug": "boucles-oreilles-mariage",
+   "categorie": "chaque-occasion",
+   "titre": "Quelles boucles d’oreilles porter pour un mariage ?",
+   "seoTitre": "Quelles boucles d’oreilles pour un mariage ? | MAGALAÏ",
+   "seoDescription": "Invitée ou mariée, découvrez comment choisir vos boucles d’oreilles selon votre robe, votre coiffure et l’ambiance du mariage.",
+   "motCle": "boucles d’oreilles mariage",
+   "chapeau": "Lors d’un mariage, les boucles d’oreilles peuvent être le détail qui réunit toute une tenue. Elles accompagnent les sourires, les photographies et les mouvements de la journée.",
+   "corps": "### Pour la mariée : penser à l’encolure et à la coiffure\nUne robe épurée laisse une grande liberté : une paire scintillante ou une silhouette sculpturale peut devenir le point d’attention. Avec une robe déjà ornée de dentelle, de broderies ou de perles, une boucle plus fine apporte un équilibre subtil.\n\nUn chignon dévoile les oreilles et permet aux modèles pendants de s’exprimer. Les cheveux lâchés laissent souvent mieux apparaître des formes légèrement plus larges.\n\n### Pour les invitées : suivre l’esprit de la fête\nUn mariage champêtre invite aux formes organiques, aux tonalités douces et aux matières naturelles. Dans un cadre plus habillé, une paire aux reflets lumineux accompagne parfaitement un tissu satiné ou une tenue monochrome.\n\n### Ne pas oublier le confort\nLa cérémonie, le dîner et la danse peuvent occuper de longues heures. Vérifiez le poids de la paire, le système d’attache et la manière dont elle accompagne vos mouvements. Essayez-la avec votre tenue avant le jour J.\n\n### Une paire que l’on aura envie de reporter\nLe plus beau souvenir n’est peut-être pas un bijou réservé à une seule journée, mais une paire que l’on retrouvera ensuite avec une chemise blanche, une robe d’été ou une tenue de soirée.\n\n**À découvrir :** Les Éclatantes pour capter la lumière ; Les Précieuses pour une élégance délicate.",
+   "coverSrc": "assets/img/ivoire/camila/porte-1.webp",
+   "coverAlt": "Profil d’une femme coiffée d’un chignon bas portant des boucles d’oreilles Camila, une goutte ornée de pierres",
+   "visuelsNote": "portraits de cérémonie, chignon et gouttes, robe fluide et boucles lumineuses.",
+   "integrationNote": "Les Éclatantes, Les Précieuses ; articles chignon et cadeau.",
+   "ctaLabel": "Découvrez les boucles pour vos grandes occasions",
+   "ctaDest": "/boutique/eclatantes",
+   "ctaConsigne": "Les Éclatantes.",
+   "selection": [
+    "collection=eclatantes",
+    "collection=precieuses"
+   ],
+   "associes": [
+    "boucles-oreilles-chignon",
+    "offrir-boucles-oreilles"
+   ]
+  },
+  {
+   "ordre": 3,
+   "slug": "argent-925-ou-acier-inoxydable",
+   "categorie": "secrets-du-bijou",
+   "titre": "Argent 925 ou acier inoxydable : quel métal choisir ?",
+   "seoTitre": "Argent 925 ou acier inoxydable : différences | MAGALAÏ",
+   "seoDescription": "Comparez l’argent 925 et l’acier inoxydable pour choisir vos boucles d’oreilles selon leur matière, leur entretien et vos habitudes.",
+   "motCle": "argent 925 ou acier inoxydable",
+   "chapeau": "Deux boucles argentées peuvent se ressembler à première vue et pourtant être faites de métaux très différents. Comprendre leur composition permet de choisir au-delà de leur apparence.",
+   "corps": "### L’argent 925 : un métal précieux\nL’argent 925 contient 92,5 % d’argent ; les autres métaux de l’alliage lui apportent notamment de la solidité. Il est apprécié pour sa luminosité et peut ternir au contact de son environnement. Ce changement d’aspect ne signifie pas nécessairement que le bijou est abîmé : un entretien adapté permet souvent de retrouver son éclat.\n\n### L’acier inoxydable : pratique au quotidien\nL’acier inoxydable est un alliage à base de fer contenant du chrome, qui contribue à sa résistance à la corrosion. Il existe différentes nuances et finitions. Sa robustesse ne garantit pas pour autant que chaque bijou résistera à tous les usages : la dorure, les pierres, les attaches et les autres matières comptent aussi.\n\n### Les points à comparer\n| Critère | Argent 925 | Acier inoxydable |\n|---|---|---|\n| Nature | Alliage à base d’argent précieux | Alliage à base de fer |\n| Aspect | Argenté, avec différentes finitions | Argenté ou avec une finition de surface |\n| Entretien | Peut ternir ; soin adapté à la finition | Généralement simple ; soigner les revêtements |\n| Choix | Pour la noblesse du métal | Pour une pièce pratique et polyvalente |\n\n### Le bon réflexe\nConsultez la composition de la paire entière et pas seulement sa couleur. Demandez-vous comment vous comptez la porter et quel entretien vous convient. Si vous êtes sensible à certains métaux, ne vous fiez pas à l’appellation seule : vérifiez également la composition de la tige et de l’attache.\n\n**À découvrir :** les modèles Les Précieuses en argent 925 identifiés dans le catalogue, ou les modèles en acier via le filtre matériau existant.",
+   "coverSrc": "assets/img/ivoire/vale/porte-1.webp",
+   "coverAlt": "Profil d’une femme aux cheveux blonds platine portant des boucles d’oreilles argentées rectangulaires",
+   "visuelsNote": "macros de modèles réellement en argent 925 et en acier, identifiés d’après catalogue.",
+   "integrationNote": "Les Précieuses ; articles entretien et laiton.",
+   "ctaLabel": "Explorez nos boucles en argent 925",
+   "ctaDest": "/boutique?matiere=argent%20925",
+   "ctaConsigne": "filtre argent 925 ou Les Précieuses si les modèles concernés sont présents.",
+   "selection": [
+    "matiere=argent 925",
+    "matiere=acier"
+   ],
+   "associes": [
+    "nettoyer-entretenir-boucles-oreilles",
+    "laiton-ou-acier-inoxydable"
+   ]
+  },
+  {
+   "ordre": 4,
+   "slug": "nettoyer-entretenir-boucles-oreilles",
+   "categorie": "secrets-du-bijou",
+   "titre": "Comment nettoyer et entretenir ses boucles d’oreilles ?",
+   "seoTitre": "Comment nettoyer ses boucles d’oreilles ? | MAGALAÏ",
+   "seoDescription": "Les bons gestes pour préserver vos boucles d’oreilles en argent, acier, laiton doré, avec pierres ou matières délicates.",
+   "motCle": "comment nettoyer ses boucles d’oreilles",
+   "chapeau": "Quelques secondes de soin après avoir porté vos boucles peuvent faire une vraie différence. L’essentiel est d’adapter le nettoyage à la matière du bijou.",
+   "corps": "### Le geste à adopter après chaque sortie\nPassez délicatement un chiffon doux, propre et non abrasif sur la paire. Attardez-vous sur les zones qui ont été en contact avec la peau, sans exercer de pression sur les pierres ou les attaches.\n\n### Adapter le nettoyage à chaque matériau\nPour de l’argent 925 non revêtu, un chiffon conçu pour l’argent peut aider à retirer un voile de ternissement. Si la pièce est dorée, rhodiée ou ornée de matières sensibles, suivez les indications spécifiques plutôt que d’employer un produit pour argent.\n\nPour l’acier et le laiton avec finition, commencez par un entretien doux à sec. N’immergez pas les modèles avec du bois, des éléments collés, des perles ou des matières non identifiées. En cas de doute, demandez conseil avant d’humidifier la pièce.\n\n### Les gestes qui font la différence\n- Appliquez parfum, crème et laque avant de mettre vos boucles.\n- Retirez-les avant la piscine, la douche ou les activités qui les exposent aux chocs.\n- Évitez le dentifrice, les poudres abrasives et les produits ménagers.\n- Rangez les paires séparément, dans un écrin ou une pochette, selon les exigences des matières.\n\n### Et si l’éclat ne revient pas ?\nUne dorure usée ne se répare pas forcément avec un nettoyage. Si vous constatez une pierre mobile, une attache abîmée ou une altération persistante, faites examiner le bijou plutôt que d’insister.\n\nPrendre soin d’une paire, c’est aussi prolonger le plaisir de la porter.",
+   "coverSrc": "assets/img/packaging/pochette-velours.webp",
+   "coverAlt": "Pochette en velours bordeaux MAGALAÏ, pour ranger ses boucles d’oreilles",
+   "visuelsNote": "chiffon doux, pochette MAGALAÏ, rangement individuel.",
+   "integrationNote": "articles métaux ; liens vers informations d’entretien propres aux produits.",
+   "ctaLabel": "Retrouvez les boucles MAGALAÏ",
+   "ctaDest": "/boutique",
+   "ctaConsigne": "boutique.",
+   "selection": [],
+   "associes": [
+    "argent-925-ou-acier-inoxydable",
+    "laiton-ou-acier-inoxydable"
+   ]
+  },
+  {
+   "ordre": 5,
+   "slug": "boucles-oreilles-cheveux-courts",
+   "categorie": "art-de-porter",
+   "titre": "Quelles boucles d’oreilles porter avec les cheveux courts ?",
+   "seoTitre": "Quelles boucles porter avec des cheveux courts ? | MAGALAÏ",
+   "seoDescription": "Coupe pixie, carré court ou cheveux rasés : découvrez les boucles d’oreilles qui donnent du caractère à votre coiffure.",
+   "motCle": "boucles d’oreilles cheveux courts",
+   "chapeau": "Quand la nuque se dégage et que les oreilles apparaissent, les boucles prennent une place particulière. Les cheveux courts offrent un terrain de jeu idéal pour varier les allures.",
+   "corps": "### La coupe pixie : une invitation au détail\nUne petite puce brillante ou une forme abstraite souligne la ligne du visage sans détourner l’attention de la coupe. Pour une allure plus affirmée, une boucle sculpturale se détache magnifiquement sur une nuque dégagée.\n\n### Le carré court : une question de longueur\nLorsque les cheveux arrivent près du lobe, les créoles et les modèles d’une certaine largeur restent bien visibles. Une pendante qui dépasse légèrement de la ligne des cheveux crée aussi un joli mouvement.\n\n### Les cheveux très courts ou rasés : une silhouette affirmée\nUne paire généreuse devient presque un élément graphique du portrait. Vous pouvez jouer avec des anneaux, des volumes arrondis ou des lignes asymétriques pour apporter du relief à l’ensemble.\n\n### Du matin au soir\nEssayez une même tenue avec deux paires : une petite créole pour la journée, puis une boucle plus expressive pour le soir. Un simple changement suffit parfois à déplacer toute l’attention vers le visage.\n\n**À découvrir :** Les Essentielles pour les matins pressés et Les Audacieuses pour les jours où vous avez envie de vous faire remarquer.",
+   "coverSrc": "assets/img/ivoire/lucie/porte-1.webp",
+   "coverAlt": "Profil d’une femme aux cheveux courts blond platine portant une petite boucle d’oreilles Lucie, violette",
+   "visuelsNote": "trois portraits cheveux courts avec bijoux discrets, créoles et pendantes.",
+   "integrationNote": "Les Essentielles, Les Audacieuses ; articles visage et créoles.",
+   "ctaLabel": "Trouvez votre prochaine paire de caractère",
+   "ctaDest": "/boutique/audacieuses",
+   "ctaConsigne": "Les Audacieuses.",
+   "selection": [
+    "collection=audacieuses",
+    "collection=essentielles"
+   ],
+   "associes": [
+    "boucles-oreilles-forme-visage",
+    "comment-porter-creoles"
+   ]
+  },
+  {
+   "ordre": 6,
+   "slug": "boucles-oreilles-avec-lunettes",
+   "categorie": "art-de-porter",
+   "titre": "Quelles boucles d’oreilles porter avec des lunettes ?",
+   "seoTitre": "Quelles boucles porter avec des lunettes ? | MAGALAÏ",
+   "seoDescription": "Montures fines, épaisses, rondes ou colorées : associez harmonieusement vos lunettes et vos boucles d’oreilles.",
+   "motCle": "boucles d’oreilles avec lunettes",
+   "chapeau": "Les lunettes sont déjà un accessoire de style. Les boucles d’oreilles ne sont pas là pour leur faire concurrence, mais pour enrichir le dialogue autour du visage.",
+   "corps": "### Avec une monture épaisse\nUne puce, un petit anneau ou une silhouette épurée accompagne une monture imposante sans multiplier les détails. Vous aimez une allure plus graphique ? Une paire généreuse, mais visuellement simple, peut créer un ensemble cohérent.\n\n### Avec une monture fine\nLes lunettes métalliques légères laissent de la place pour une boucle sculpturale ou une paire lumineuse. Rapprochez les deux accessoires et observez si vous préférez une harmonie de tons ou un contraste entre doré et argenté.\n\n### Avec une monture colorée\nPlutôt que de chercher une couleur strictement identique, reprenez l’un des tons de la monture ou optez pour un bijou neutre. Le bordeaux, par exemple, dialogue joliment avec des tonalités dorées et des nuances crème.\n\n### Le détail que l’on oublie\nVérifiez que les branches des lunettes ne butent pas contre les attaches ou le haut du bijou. Si vous portez souvent vos lunettes, essayez les deux ensemble en mouvement.\n\nLa meilleure association est celle que vous ne remarquez plus pour son inconfort, mais uniquement pour son style.",
+   "coverSrc": "assets/img/ivoire/pascaline/porte-1.webp",
+   "coverAlt": "Profil d’une femme aux cheveux courts blond platine portant de petites boucles d’oreilles Pascaline",
+   "visuelsNote": "portraits avec montures fines, épaisses et colorées.",
+   "integrationNote": "Les Essentielles, Les Audacieuses ; articles cheveux courts et forme du visage.",
+   "ctaLabel": "Découvrez nos boucles du quotidien",
+   "ctaDest": "/boutique/essentielles",
+   "ctaConsigne": "Les Essentielles.",
+   "selection": [
+    "collection=essentielles",
+    "collection=audacieuses"
+   ],
+   "associes": [
+    "boucles-oreilles-cheveux-courts",
+    "boucles-oreilles-forme-visage"
+   ]
+  },
+  {
+   "ordre": 7,
+   "slug": "boucles-oreilles-dorees-ou-argentees",
+   "categorie": "art-de-porter",
+   "titre": "Boucles d’oreilles dorées ou argentées : comment choisir ?",
+   "seoTitre": "Boucles dorées ou argentées : que choisir ? | MAGALAÏ",
+   "seoDescription": "Teint, couleurs du dressing et style personnel : trouvez votre harmonie entre boucles d’oreilles dorées et argentées.",
+   "motCle": "boucles d’oreilles dorées ou argentées",
+   "chapeau": "La chaleur du doré ou la fraîcheur de l’argenté ? Ce choix peut changer la perception d’une tenue, sans qu’il existe une réponse universelle.",
+   "corps": "### Le doré : une lumière chaleureuse\nLes finitions dorées s’associent naturellement aux couleurs sable, terracotta, crème, chocolat ou bordeaux. Elles peuvent donner du relief à un vêtement très simple et créer un contraste particulièrement élégant avec le noir ou le bleu nuit.\n\n### L’argenté : des contrastes nets\nLes reflets argentés accompagnent volontiers les gris, le blanc, le denim et les couleurs froides. Ils peuvent aussi apporter un accent contemporain à des nuances chaudes.\n\n### Et selon la peau ?\nLes conseils de colorimétrie suggèrent souvent le doré pour les sous-tons chauds et l’argenté pour les sous-tons froids. Mais ce sont des pistes esthétiques, pas des règles. Observez la paire près de votre visage en lumière naturelle et fiez-vous à ce que vous ressentez.\n\n### Porter les deux : pourquoi pas ?\nLe mélange peut être très élégant si un détail relie l’ensemble : une forme commune, une texture, ou une couleur dans la tenue. Une paire bicolore constitue aussi une belle transition.\n\nEnfin, la couleur ne dit pas tout de la matière. Une boucle dorée n’est pas nécessairement en or, et une boucle argentée n’est pas nécessairement en argent 925. Consultez toujours sa composition.\n\n**À découvrir :** sélectionnez la finition qui vous inspire dans la boutique MAGALAÏ, ou explorez les deux.",
+   "coverSrc": "assets/img/ivoire/daniela/porte-1.webp",
+   "coverAlt": "Profil d’une femme aux cheveux courts portant de grandes boucles d’oreilles dorées Daniela, en forme de spirale",
+   "visuelsNote": "portraits comparables avec finitions dorée et argentée.",
+   "integrationNote": "filtre couleur existant ; Les Essentielles, Les Précieuses ; article argent ou acier.",
+   "ctaLabel": "Choisissez votre finition préférée",
+   "ctaDest": "/boutique?couleur=or,argent",
+   "ctaConsigne": "boutique, avec filtres doré/argenté si disponibles.",
+   "selection": [
+    "couleur=or",
+    "couleur=argent"
+   ],
+   "associes": [
+    "argent-925-ou-acier-inoxydable"
+   ]
+  },
+  {
+   "ordre": 8,
+   "slug": "tendances-boucles-oreilles-2027",
+   "categorie": "tendances",
+   "titre": "Tendances boucles d’oreilles 2027 : cinq inspirations à explorer",
+   "seoTitre": "Tendances boucles d’oreilles 2027 : nos inspirations | MAGALAÏ",
+   "seoDescription": "Boucles sculpturales, créoles revisitées, contrastes et détails lumineux : cinq pistes de style à explorer en 2027 avec MAGALAÏ.",
+   "motCle": "tendances boucles d’oreilles 2027",
+   "chapeau": "Et si 2027 devenait l’année où l’on choisit ses bijoux en fonction de son humeur plutôt que des conventions ? Voici cinq directions que MAGALAÏ aimerait explorer.",
+   "corps": "### Les volumes sculpturaux\nDes formes qui évoquent un objet d’art, des courbes irrégulières, des surfaces généreuses : une seule paire suffit à donner une intention à un ensemble épuré.\n\n### Les créoles qui sortent du cercle\nOvale, torsadée, texturée ou légèrement angulaire, la créole se réinvente sans perdre son caractère familier.\n\n### Les détails qui captent la lumière\nQuelques reflets autour du visage peuvent donner une dimension nouvelle à une maille, une chemise ou une tenue du soir. La lumière n’est pas réservée aux grandes occasions.\n\n### Les contrastes de matières et de couleurs\nL’association d’une finition métallique avec une texture mate, une matière organique ou une couleur profonde apporte une touche personnelle et spontanée.\n\n### Le minimalisme expressif\nUne boucle de petite taille peut avoir beaucoup de présence : une silhouette inhabituelle, une courbe délicate ou une finition travaillée suffisent.\n\nNotre envie pour cette nouvelle année : laisser chaque femme choisir sa propre interprétation de ces inspirations, loin des obligations et des règles figées.\n\n**À découvrir :** Les Audacieuses, Les Éclatantes, Les Nomades et Les Essentielles.",
+   "coverSrc": "assets/img/ivoire/christel/porte-1.webp",
+   "coverAlt": "Gros plan d’une oreille portant les boucles d’oreilles Christel, un grand soleil doré sculptural",
+   "visuelsNote": "cinq éditoriaux illustrant chaque inspiration, produits réellement correspondants.",
+   "integrationNote": "Les Audacieuses, Les Éclatantes, Les Nomades, Les Essentielles ; article créoles. — NOTE : ne pas présenter ces propositions comme des tendances 2027 observées ou des statistiques de marché. Actualiser après veille mode si souhaité.",
+   "ctaLabel": "Explorez les inspirations MAGALAÏ",
+   "ctaDest": "/boutique/audacieuses",
+   "ctaConsigne": "Les Audacieuses ou sélection éditoriale disponible.",
+   "selection": [
+    "collection=audacieuses",
+    "collection=eclatantes",
+    "collection=nomades",
+    "collection=essentielles"
+   ],
+   "associes": [
+    "comment-porter-creoles"
+   ]
+  },
+  {
+   "ordre": 9,
+   "slug": "boucles-oreilles-robe-noire",
+   "categorie": "chaque-occasion",
+   "titre": "Quelles boucles d’oreilles porter avec une robe noire ?",
+   "seoTitre": "Quelles boucles porter avec une robe noire ? | MAGALAÏ",
+   "seoDescription": "Dorées, argentées, colorées ou scintillantes : découvrez comment transformer une robe noire grâce à une paire de boucles d’oreilles.",
+   "motCle": "boucles d’oreilles robe noire",
+   "chapeau": "Une robe noire est une toile presque parfaite. Selon la paire de boucles que vous lui associez, elle peut devenir sophistiquée, contemporaine, bohème ou résolument glamour.",
+   "corps": "### Pour un dîner : la chaleur du doré\nUne créole dorée ou une boucle à la forme organique apporte de la chaleur au noir. Si la robe présente un col montant et une ligne épurée, une paire sculpturale peut devenir votre seul bijou.\n\n### Pour une soirée : les reflets argentés\nUne paire lumineuse, avec des pierres ou des surfaces réfléchissantes, accroche les lumières du soir. Les pendantes créent du mouvement, particulièrement lorsque les épaules sont dégagées.\n\n### Pour un look créatif : une touche de couleur\nBordeaux profond, bleu intense, ton ambré ou vert : les couleurs prennent une force particulière à côté du noir. Une forme inhabituelle ou une texture artisanale peut aussi apporter ce supplément de caractère.\n\n### Pour la journée : rester dans la simplicité\nUne paire de petits anneaux ou de puces travaillées fait le lien entre la robe et des accessoires du quotidien. Pas besoin de multiplier les bijoux pour que l’ensemble paraisse réfléchi.\n\nLe meilleur exercice ? Enfiler votre robe, attacher vos cheveux puis essayer trois paires devant le miroir. Vous découvrirez peut-être une tenue que vous pensiez déjà connaître.\n\n**À découvrir :** Les Audacieuses pour transformer la silhouette, Les Éclatantes pour les lumières du soir.",
+   "coverSrc": "assets/img/ivoire/hermes/porte-1.webp",
+   "coverAlt": "Profil d’une femme coiffée d’un chignon portant de grandes boucles d’oreilles argentées Hermèsa, faites d’anneaux entrelacés",
+   "visuelsNote": "une même robe noire et trois paires différentes, avec cadrages comparables.",
+   "integrationNote": "Les Audacieuses, Les Éclatantes, Les Essentielles ; articles dorées ou argentées et chignon.",
+   "ctaLabel": "Sublimez votre prochaine tenue",
+   "ctaDest": "/boutique/audacieuses",
+   "ctaConsigne": "Les Audacieuses ou sélection de soirée disponible.",
+   "selection": [
+    "collection=audacieuses",
+    "collection=eclatantes",
+    "collection=essentielles"
+   ],
+   "associes": [
+    "boucles-oreilles-dorees-ou-argentees",
+    "boucles-oreilles-chignon"
+   ]
+  },
+  {
+   "ordre": 10,
+   "slug": "offrir-boucles-oreilles",
+   "categorie": "chaque-occasion",
+   "titre": "Comment choisir des boucles d’oreilles à offrir ?",
+   "seoTitre": "Comment choisir des boucles d’oreilles à offrir ? | MAGALAÏ",
+   "seoDescription": "Anniversaire, fête ou petite attention : découvrez comment choisir une paire de boucles d’oreilles qui correspond vraiment à la personne.",
+   "motCle": "boucles d’oreilles à offrir",
+   "chapeau": "Offrir une paire de boucles, ce n’est pas seulement choisir un bijou. C’est parfois dire : j’ai pensé à toi, j’ai remarqué ton style, cette pièce m’a fait penser à ta personnalité.",
+   "corps": "### Observer ses habitudes\nPorte-t-elle plutôt de petites pièces discrètes, des créoles, des modèles colorés ou des boucles généreuses ? Faites attention aux couleurs métalliques qu’elle choisit le plus souvent. Ces habitudes donnent de précieux indices.\n\n### Penser à son quotidien\nUne personne qui aime les silhouettes pratiques privilégiera peut-être une paire compacte. Pour celle qui adapte ses accessoires à chacune de ses tenues, une pièce de caractère ou lumineuse peut créer une belle surprise.\n\n### Choisir son univers\n- Les Essentielles : pour accompagner les jours ordinaires avec élégance.\n- Les Éclatantes : pour celles qui aiment la lumière.\n- Les Précieuses : pour celles qui apprécient les métaux précieux.\n- Les Audacieuses : pour les personnalités qui aiment affirmer leur style.\n- Les Nomades : pour les amoureuses de culture, de voyage et de découvertes.\n\n### Ne pas oublier les détails\nAssurez-vous que ses oreilles sont percées si le modèle le nécessite, renseignez-vous sur ses éventuelles préférences de matériaux et vérifiez les conditions d’échange. Si vous hésitez sur la taille, imaginez la paire avec une tenue qu’elle porte souvent.\n\nChez MAGALAÏ, chaque modèle porte un prénom. Une raison supplémentaire de choisir une paire pour ce qu’elle évoque, au-delà de sa seule apparence.",
+   "coverSrc": "assets/img/packaging/sac-cadeau.webp",
+   "coverAlt": "Sac cadeau MAGALAÏ bordeaux et doré",
+   "visuelsNote": "packaging MAGALAÏ réel, carte prénom, paire délicatement présentée.",
+   "integrationNote": "les cinq collections ; liens vers les services réellement proposés et article types de boucles.",
+   "ctaLabel": "Trouvez le cadeau qui lui ressemble",
+   "ctaDest": "/boutique?occasion=cadeau",
+   "ctaConsigne": "boutique ou sélection cadeaux existante.",
+   "selection": [
+    "occasion=cadeau"
+   ],
+   "associes": [
+    "types-boucles-oreilles"
+   ]
+  },
+  {
+   "ordre": 11,
+   "slug": "types-boucles-oreilles",
+   "categorie": "art-de-porter",
+   "titre": "Les différents types de boucles d’oreilles : le guide visuel",
+   "seoTitre": "Les différents types de boucles d’oreilles | MAGALAÏ",
+   "seoDescription": "Puces, créoles, gouttes, pendantes ou boucles XXL : apprenez à distinguer les principales formes et à trouver celle qui vous correspond.",
+   "motCle": "types de boucles d’oreilles",
+   "chapeau": "Il suffit parfois d’un mot pour trouver exactement la paire que l’on cherche. Mais des puces aux créoles, les formes de boucles d’oreilles sont plus variées qu’on ne l’imagine.",
+   "corps": "### Les puces\nElles se placent près du lobe et sont souvent choisies pour leur silhouette compacte. Une petite pierre, une forme géométrique ou un motif travaillé peut apporter un accent discret.\n\n### Les créoles\nTraditionnellement circulaires, elles existent aussi en versions ovales, épaisses, torsadées ou texturées. Leur taille et leur largeur modifient fortement leur présence visuelle.\n\n### Les boucles pendantes\nElles descendent sous le lobe. Elles peuvent être fines, articulées ou constituées de plusieurs éléments. Certaines bougent avec la marche, d’autres conservent une silhouette plus rigide.\n\n### Les gouttes\nReconnaissables par leur forme inspirée d’une larme, elles apportent souvent une ligne douce. Elles peuvent être courtes ou allongées, volumineuses ou délicates.\n\n### Les boucles statement ou XXL\nCe terme décrit davantage une intention de style qu’un mécanisme d’attache. Ces modèles attirent l’attention par leur volume, leur forme, leur texture ou leur couleur.\n\n### Comment faire son choix ?\nAu-delà du nom, regardez la taille réelle, le poids, le type de fermeture et les photographies portées. Une petite boucle épaisse et une longue boucle fine peuvent produire des effets très différents.\n\nLa meilleure collection personnelle est peut-être celle qui réunit plusieurs formes, pour plusieurs moments et plusieurs envies.",
+   "coverSrc": "assets/img/ivoire/anais/porte-1.webp",
+   "coverAlt": "Profil d’une femme en chignon bas portant une petite créole dorée Anaïs",
+   "visuelsNote": "une photo de détail et, si disponible, une vue portée par type. Ne pas illustrer une forme par une autre.",
+   "integrationNote": "filtres types réellement disponibles ; Les Essentielles, Les Audacieuses ; articles visage, créoles et cadeau.",
+   "ctaLabel": "Découvrez toutes nos formes de boucles",
+   "ctaDest": "/boutique",
+   "ctaConsigne": "boutique avec filtres de type disponibles.",
+   "selection": [
+    "type=puces",
+    "type=creoles",
+    "type=pendantes"
+   ],
+   "associes": [
+    "boucles-oreilles-forme-visage",
+    "comment-porter-creoles",
+    "offrir-boucles-oreilles"
+   ]
+  },
+  {
+   "ordre": 12,
+   "slug": "comment-porter-creoles",
+   "categorie": "art-de-porter",
+   "titre": "Comment porter des créoles avec style ?",
+   "seoTitre": "Comment porter des créoles avec style ? | MAGALAÏ",
+   "seoDescription": "Petites, grandes, fines ou épaisses : découvrez comment choisir et associer vos créoles à vos coiffures et à votre dressing.",
+   "motCle": "comment porter des créoles",
+   "chapeau": "Des boucles rondes, un geste simple, une allure qui change aussitôt. La créole est l’une de ces formes que l’on peut réinterpréter presque à l’infini.",
+   "corps": "### Les petites créoles, alliées du quotidien\nElles fonctionnent avec un pull, une chemise ou un tee-shirt, et laissent facilement s’exprimer d’autres accessoires. Une version légèrement texturée peut apporter davantage de relief sans changer l’équilibre de la tenue.\n\n### Les grandes créoles, pour affirmer une silhouette\nAvec les cheveux attachés ou une tenue monochrome, un grand anneau devient un élément graphique. Pensez à vérifier son poids ainsi que son mouvement autour du cou et des épaules.\n\n### Les créoles épaisses et revisitées\nUne silhouette bombée, ovale ou irrégulière donne une personnalité contemporaine à cette forme familière. Elle fonctionne particulièrement bien avec des lignes vestimentaires simples.\n\n### Selon votre coiffure\nUne queue-de-cheval révèle entièrement l’anneau. Un carré court laisse surtout apparaître sa partie basse. Avec des cheveux volumineux, une créole suffisamment visible peut ponctuer les mouvements de la coiffure.\n\n### Une paire, trois façons de la porter\nEssayez vos créoles avec un jean et une chemise blanche, une robe fluide, puis une veste structurée. La boucle reste la même ; c’est la manière de la mettre en scène qui change.\n\n**À découvrir :** les créoles actuellement disponibles dans la boutique MAGALAÏ.",
+   "coverSrc": "assets/img/ivoire/malaika/porte-1.webp",
+   "coverAlt": "Profil d’une femme aux cheveux bouclés portant une grande créole ornée de cauris, Malaïka",
+   "visuelsNote": "petites créoles, anneaux généreux, versions graphiques, vues portées.",
+   "integrationNote": "Les Essentielles, Les Audacieuses, Les Nomades selon le catalogue ; articles types et cheveux courts.",
+   "ctaLabel": "Découvrez nos créoles",
+   "ctaDest": "/boutique?type=creoles",
+   "ctaConsigne": "filtre créoles si disponible.",
+   "selection": [
+    "type=creoles"
+   ],
+   "associes": [
+    "types-boucles-oreilles",
+    "boucles-oreilles-cheveux-courts"
+   ]
+  },
+  {
+   "ordre": 13,
+   "slug": "boucles-oreilles-chignon",
+   "categorie": "art-de-porter",
+   "titre": "Quelles boucles d’oreilles porter avec un chignon ?",
+   "seoTitre": "Quelles boucles porter avec un chignon ? | MAGALAÏ",
+   "seoDescription": "Chignon bas, haut, flou ou mariage : trouvez les boucles d’oreilles adaptées à cette coiffure qui dévoile le visage.",
+   "motCle": "boucles d’oreilles avec chignon",
+   "chapeau": "Le chignon attire naturellement le regard vers le visage et la nuque. Les boucles d’oreilles profitent de cet espace dégagé pour devenir un détail particulièrement expressif.",
+   "corps": "### Le chignon bas : élégance et douceur\nUne goutte ou une pendante délicate accompagne les lignes de la nuque. Les modèles plus généreux permettent aussi de créer un contraste avec une coiffure très nette.\n\n### Le chignon haut : jouer avec les proportions\nUne paire assez courte et sculpturale peut attirer le regard vers les pommettes. Des boucles allongées créent au contraire une ligne verticale qui prolonge visuellement la coiffure.\n\n### Le chignon flou : profiter du mouvement\nDes boucles aux formes irrégulières ou aux reflets doux prolongent le caractère spontané des mèches. Avec des cheveux laissés autour des oreilles, privilégiez une attache et une forme qui ne s’y accrochent pas trop facilement.\n\n### Pour un mariage ou une grande occasion\nPensez simultanément aux boucles, aux accessoires de coiffure et au décolleté. Si le chignon est orné d’un peigne très décoré, une paire fine peut créer un joli équilibre. Une coiffure minimaliste, elle, laisse de la liberté pour une pièce lumineuse.\n\nObservez-vous aussi de profil : c’est souvent sous cet angle que l’association prend toute sa dimension.\n\n**À découvrir :** Les Précieuses pour les lignes raffinées et Les Éclatantes pour les occasions lumineuses.",
+   "coverSrc": "assets/img/ivoire/sofia/porte-1.webp",
+   "coverAlt": "Profil d’une femme coiffée d’un chignon flou portant une petite créole rose et colorée, Sofia",
+   "visuelsNote": "chignon bas et boucles organiques, chignon haut et petites pièces, chignon flou et pendantes.",
+   "integrationNote": "Les Éclatantes, Les Audacieuses, Les Précieuses ; articles mariage et robe noire.",
+   "ctaLabel": "Trouvez les boucles qui révèlent votre allure",
+   "ctaDest": "/boutique/eclatantes",
+   "ctaConsigne": "Les Éclatantes.",
+   "selection": [
+    "collection=eclatantes",
+    "collection=audacieuses",
+    "collection=precieuses"
+   ],
+   "associes": [
+    "boucles-oreilles-mariage",
+    "boucles-oreilles-robe-noire"
+   ]
+  },
+  {
+   "ordre": 14,
+   "slug": "laiton-ou-acier-inoxydable",
+   "categorie": "secrets-du-bijou",
+   "titre": "Laiton ou acier inoxydable : quelles différences pour un bijou ?",
+   "seoTitre": "Laiton ou acier inoxydable : quelles différences ? | MAGALAÏ",
+   "seoDescription": "Composition, dorure, résistance et entretien : comprenez les différences entre le laiton et l’acier inoxydable en bijouterie.",
+   "motCle": "laiton ou acier inoxydable bijoux",
+   "chapeau": "Une boucle dorée peut être fabriquée en laiton comme en acier inoxydable. Leur apparence peut être proche, mais leurs qualités et leurs usages ne sont pas identiques.",
+   "corps": "### Le laiton : une matière propice aux formes créatives\nLe laiton est un alliage principalement composé de cuivre et de zinc. Il est apprécié en bijouterie pour sa facilité de mise en forme et sa capacité à accueillir différentes finitions. Non protégé, il peut se ternir ou changer d’aspect au contact de son environnement.\n\n### L’acier inoxydable : un métal résistant\nL’acier inoxydable doit une partie de sa résistance à la corrosion au chrome présent dans sa composition. Il constitue une base appréciée pour de nombreux bijoux du quotidien. Toutefois, un revêtement doré ou un élément rapporté peut avoir ses propres limites.\n\n### Le rôle de la finition\nDorure, revêtement et éventuel vernis protecteur modifient l’aspect et le comportement du bijou. Deux modèles de même métal peuvent vieillir différemment selon leur construction, la finition, les frottements et l’entretien.\n\n### Peut-on les reconnaître à l’œil nu ?\nPas de manière fiable lorsqu’ils sont recouverts d’une finition similaire. Même un aimant ou le poids ne suffit pas à identifier leur composition. La fiche produit, les indications du fournisseur et, en cas de besoin, une analyse spécialisée constituent de meilleurs repères.\n\nLe choix n’oppose donc pas forcément un bon et un mauvais matériau. Il s’agit plutôt de privilégier une pièce bien finie, dont les caractéristiques correspondent à votre usage et à vos attentes.",
+   "coverSrc": "assets/img/ivoire/ramatou/porte-1.webp",
+   "coverAlt": "Profil d’une femme aux cheveux bouclés portant de grandes boucles d’oreilles dorées Ramatou, en forme de disque martelé",
+   "visuelsNote": "macros de deux bijoux du catalogue dont les matériaux sont réellement vérifiés.",
+   "integrationNote": "filtres métal du catalogue ; Les Nomades, Les Audacieuses selon les modèles ; article entretien et argent ou acier.",
+   "ctaLabel": "Explorez nos boucles et leurs matières",
+   "ctaDest": "/boutique?matiere=laiton",
+   "ctaConsigne": "boutique avec filtres matière disponibles.",
+   "selection": [
+    "matiere=laiton",
+    "matiere=acier"
+   ],
+   "associes": [
+    "nettoyer-entretenir-boucles-oreilles",
+    "argent-925-ou-acier-inoxydable"
+   ]
+  },
+  {
+   "ordre": 15,
+   "slug": "porter-bijoux-boheme-chic",
+   "categorie": "tendances",
+   "titre": "Comment porter des bijoux bohème chic ?",
+   "seoTitre": "Comment porter des bijoux bohème chic ? | MAGALAÏ",
+   "seoDescription": "Matières naturelles, formes organiques et touches de lumière : composez une allure bohème chic grâce à vos boucles d’oreilles.",
+   "motCle": "comment porter des bijoux bohème chic",
+   "chapeau": "Le bohème chic est un équilibre entre liberté et raffinement. Il évoque les matières que l’on aime toucher, les pièces choisies avec intention et les détails qui rappellent parfois un voyage.",
+   "corps": "### Commencer avec des matières simples\nLe lin, le coton, les mailles naturelles et les tissus fluides offrent un beau contraste avec des boucles texturées. Une chemise ivoire ou une robe longue neutre permet au bijou de s’exprimer.\n\n### Laisser une pièce raconter l’histoire\nUne boucle aux formes organiques, aux tonalités terreuses ou aux détails inhabituels peut suffire à exprimer cet univers. Il n’est pas nécessaire d’accumuler les accessoires.\n\n### Associer le bohème à des lignes contemporaines\nEssayez une paire inspirée d’ailleurs avec une veste structurée, un jean brut ou une robe noire. Le contraste entre spontanéité et simplicité donne une lecture moderne du style bohème.\n\n### Jouer avec les couleurs\nDes nuances sable, chocolat, bordeaux et bleu profond composent une palette chaleureuse. Le doré peut relier ces coloris, tandis qu’une finition argentée apporte une touche inattendue.\n\n### Rester fidèle à soi-même\nUne pièce singulière ne devrait pas ressembler à un déguisement. Choisissez celle qui vous intrigue, qui vous rappelle un lieu ou qui ajoute quelque chose à votre manière de vous habiller.\n\n**À découvrir :** Les Nomades — des créations inspirées d’ailleurs, uniques et évocatrices. Les Audacieuses pour les pièces de caractère.\n\n## 3. Critères de livraison à Claude Code\n\n1. Analyser le projet Git, sa stack, les routes et le back-office avant toute modification ; respecter les règles du dépôt.\n2. Réaliser le magazine et son gabarit d’article dans la stack existante, avec migrations de données non destructives si nécessaire.\n3. Importer les 15 articles par un mécanisme idempotent utilisant leur slug unique, en conservant les textes et leurs métadonnées. Vérifier les niveaux de titres : les titres d’article de ce document deviennent H1, les intertitres du corps deviennent H2 (ou H3 seulement si la hiérarchie l’exige).\n4. Ajouter les 15 CTA, vérifier les destinations réelles et conserver un accès clair à la boutique MAGALAÏ.\n5. Vérifier que les brouillons restent privés, que les publications sont indexables et que le contenu est visible dans le HTML rendu.\n6. Exécuter les tests existants et ajouter des tests ciblés pour les pages magazine, l’import, la publication, les liens CTA et les métadonnées. Ne pas publier ni pousser en production automatiquement.\n7. Résumer les modifications, les commandes exécutées, les résultats des tests, les liens de prévisualisation disponibles et les visuels ou destinations restant à valider.\n\n## 4. Ordre de publication proposé\n\n1. Forme du visage\n2. Mariage\n3. Argent 925 ou acier inoxydable\n4. Entretien des boucles\n5. Types de boucles\n6. Cheveux courts\n7. Lunettes\n8. Doré ou argenté\n9. Robe noire\n10. Tendances 2027 (en début d’année, après validation éditoriale)\n11. Cadeau\n12. Chignon\n13. Créoles\n14. Laiton ou acier\n15. Bohème chic\n\nPréparer les quinze articles dès l’intégration. Après validation des visuels et des informations, publier les premiers articles avant d’étoffer le magazine progressivement. Les contenus liés aux fêtes, mariages et cadeaux peuvent être avancés selon la période. Il n’existe pas de rythme de publication obligatoire pour le SEO.\n\n## 5. Références de vérification (internes à l’équipe éditoriale)\n\n- Google Search Central — structure e-commerce et maillage : https://developers.google.com/search/docs/specialty/ecommerce/help-google-understand-your-ecommerce-site-structure\n- Google Search Central — données structurées Article : https://developers.google.com/search/docs/appearance/structured-data/article\n- GIA — entretien des bijoux et précautions selon les pierres : https://www.gia.edu/gia-news-research-tips-caring-jewelry\n- Gouvernement britannique — indications de finesse des métaux précieux, dont argent 925 : https://assets.publishing.service.gov.uk/media/63a333b9d3bf7f37654767e0/hallmarking-guidance-notes.pdf\n- Avant publication, confirmer les matériaux et finitions précis auprès des fournisseurs et les consignes d’entretien de chaque modèle. Les conseils mode sont des pistes de style éditoriales, pas des règles universelles. Les orientations 2027 sont des propositions MAGALAÏ, non des tendances mesurées.\n\n*Every earring tells her story.*",
+   "coverSrc": "assets/img/ivoire/cleopatre/porte-1.webp",
+   "coverAlt": "Profil d’une femme aux longs cheveux blonds portant de longues boucles d’oreilles ornées de cauris, Cléopâtre",
+   "visuelsNote": "portraits authentiques, lin, textures et bijoux Nomades réels, palette chaude.",
+   "integrationNote": "Les Nomades, Les Audacieuses, Les Essentielles ; articles créoles et robe noire.",
+   "ctaLabel": "Explorez l’univers des Nomades",
+   "ctaDest": "/boutique/nomades",
+   "ctaConsigne": "Les Nomades.",
+   "selection": [
+    "collection=nomades",
+    "collection=audacieuses",
+    "collection=essentielles"
+   ],
+   "associes": [
+    "comment-porter-creoles",
+    "boucles-oreilles-robe-noire"
+   ]
+  }
+ ]
+}

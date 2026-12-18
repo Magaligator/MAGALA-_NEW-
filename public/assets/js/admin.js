@@ -31,11 +31,11 @@ function render() {
     $('#f-login').onsubmit = async (e) => { e.preventDefault(); try { await api('connexion', { identifiant: $('#uid').value.trim(), motDePasse: $('#pw').value }); await load(); } catch (er) { $('#lerr').textContent = er.message; } };
     return;
   }
-  const tabs = [['produits', 'Pièces'], ['galerie', `Galerie (${(D.galerie || []).length})`], ['commandes', `Commandes (${D.commandes.length})`], ['mails', `Messages & e-mails${(D.messages || []).length ? ` (${D.messages.length})` : ''}`], ['retours', 'Retours'], ['aide', 'Aide']];
+  const tabs = [['produits', 'Pièces'], ['galerie', `Galerie (${(D.galerie || []).length})`], ['commandes', `Commandes (${D.commandes.length})`], ['mails', `Messages & e-mails${(D.messages || []).length ? ` (${D.messages.length})` : ''}`], ['retours', 'Retours'], ['journal', 'Journal'], ['aide', 'Aide']];
   app.innerHTML = `<div class="adm-top"><a class="logo" href="/"><svg viewBox="0 0 ${LOGO.w} ${LOGO.h}"><path d="${LOGO.d}"/></svg></a><div class="adm-espaces" role="navigation" aria-label="Espace d’administration"><a href="/admin" aria-current="page">Boutique en ligne</a><a href="/event/admin">Soirée · vente privée</a><a href="/event/live">Live</a></div><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" aria-current="${tab === k}">${l}</button>`).join('')}</nav><button id="b-out" style="font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#fff">Quitter</button></div><div class="adm" id="adm-body"></div>`;
   $$('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
   $('#b-out').onclick = async () => { await api('deconnexion', {}); D = null; render(); };
-  ({ produits: viewProduits, galerie: viewGalerie, commandes: viewCommandes, mails: viewMails, retours: viewRetours, aide: viewAide })[tab]();
+  ({ produits: viewProduits, galerie: viewGalerie, commandes: viewCommandes, mails: viewMails, retours: viewRetours, journal: viewJournal, aide: viewAide })[tab]();
 }
 
 // ------------------------------------------------------------------ pièces
@@ -297,6 +297,95 @@ async function viewRetours() {
     try { await api('retour', { id: Number(a.dataset.rt), status: a.querySelector('[data-st]').value, note: a.querySelector('[data-note]').value }); btn.textContent = 'Enregistré ✓'; setTimeout(() => render(), 700); }
     catch (e) { btn.disabled = false; alert(e.message); }
   }));
+}
+
+// ------------------------------------------------------------------ Journal (magazine) : articles, brouillons, publication
+let J = null;   // { articles, categories, collections, produits }
+const STATUT_LIB = { brouillon: 'Brouillon', programme: 'Programmé', publie: 'Publié' };
+const localDT = (iso) => { if (!iso) return ''; const d = new Date(iso); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+async function viewJournal() {
+  const b = $('#adm-body'); b.innerHTML = '<p>Chargement du Journal…</p>';
+  try { J = await api('journal'); } catch (e) { b.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const catNom = (id) => J.categories.find((c) => c.id === id)?.nom || id;
+  const nPub = J.articles.filter((a) => a.public).length;
+  b.innerHTML = `<div class="barre"><h1 style="font-size:2.2rem">Le Journal <small style="font-size:1rem;color:var(--gris)">${nPub} publié${nPub > 1 ? 's' : ''} · ${J.articles.length - nPub} en préparation</small></h1><span><a class="lien" href="/journal" target="_blank" rel="noopener">Voir le Journal ↗</a> &nbsp; <button class="btn" id="j-new">Nouvel article</button></span></div>
+  <div class="note"><b>Rien n’est publié sans vous.</b> Les articles arrivent en <b>brouillon</b> : lisez-les avec « Aperçu » (visible seulement ici, jamais indexé), vérifiez la photo et le bouton, puis « Publier » (tout de suite) ou programmez une date.
+  Le Journal apparaît dans le menu du site dès le premier article publié ; la page d’accueil affiche alors les 3 derniers articles. Pas de pop-up, pas d’article vide.</div>
+  <table><thead><tr><th></th><th>Article</th><th>Catégorie</th><th>Statut</th><th>Publication</th><th></th></tr></thead><tbody>${J.articles.map((a) => `<tr data-slug="${esc(a.slug)}">
+   <td style="width:64px">${a.coverSrc ? `<img class="th" src="/${esc(a.coverSrc)}" alt="" style="object-fit:cover">` : '<span class="pill wait" title="Photo à produire">sans photo</span>'}</td>
+   <td><b>${esc(a.titre)}</b><br><small style="color:var(--gris)">/journal/${esc(a.slug)} · ${a.minutes} min${a.ctaLabel ? ` · bouton « ${esc(a.ctaLabel)} » → ${esc(a.ctaDest)}` : ''}</small></td>
+   <td>${esc(catNom(a.categorie))}</td>
+   <td><span class="pill ${a.public ? 'ok' : a.statut === 'programme' ? 'wait' : ''}">${a.public ? 'Publié' : STATUT_LIB[a.statut]}</span></td>
+   <td>${a.publieLe ? esc(dt(a.publieLe)) : '—'}</td>
+   <td style="white-space:nowrap"><a class="lien" href="/journal/${esc(a.slug)}" target="_blank" rel="noopener">${a.public ? 'Voir' : 'Aperçu'} ↗</a> · <button class="lien" data-edit>Modifier</button> · ${a.public ? '<button class="lien" data-undo>Dépublier</button>' : '<button class="lien" data-pub style="color:#1f7a3a;font-weight:700">Publier</button>'}</td></tr>`).join('')}</tbody></table>`;
+  $('#j-new').onclick = () => openArticle(null);
+  $$('tr[data-slug]', b).forEach((tr) => {
+    const a = J.articles.find((x) => x.slug === tr.dataset.slug);
+    $('[data-edit]', tr).onclick = () => openArticle(a);
+    const pub = $('[data-pub]', tr); if (pub) pub.onclick = async () => {
+      const manque = [!a.coverSrc && 'la photo de couverture', !a.ctaLabel && 'le bouton'].filter(Boolean);
+      if (!confirm(`Publier « ${a.titre} » maintenant ?${manque.length ? `\n\nAttention : il manque ${manque.join(' et ')}.` : ''}\nL’article devient public et entre dans le plan du site.`)) return;
+      try { await api('journal-enregistrer', { ...a, ancienSlug: a.slug, statut: 'publie', publieLe: null }); await viewJournal(); } catch (e) { alert(e.message); }
+    };
+    const undo = $('[data-undo]', tr); if (undo) undo.onclick = async () => { if (!confirm('Repasser cet article en brouillon ? Il disparaît du site.')) return; try { await api('journal-enregistrer', { ...a, ancienSlug: a.slug, statut: 'brouillon', publieLe: null }); await viewJournal(); } catch (e) { alert(e.message); } };
+  });
+}
+function openArticle(a) {
+  const isNew = !a; const v = a || { slug: '', titre: '', categorie: J.categories[0].id, auteur: 'MAGALAÏ', chapeau: '', corps: '', coverSrc: '', coverAlt: '', ctaLabel: '', ctaDest: '/boutique', selection: [], produits: [], associes: [], notes: '', statut: 'brouillon', publieLe: null, seoTitre: '', seoDescription: '', motCle: '', ordre: J.articles.length + 1 };
+  const dests = ['/boutique', ...J.collections.map((c) => `/boutique/${c.id}`), '/boutique?type=creoles', '/boutique?type=puces', '/boutique?type=pendantes', '/boutique?occasion=cadeau', '/boutique?couleur=or,argent', '/boutique?matiere=argent%20925', '/boutique?matiere=acier', '/boutique?matiere=laiton'];
+  const dlg = document.createElement('dialog'); dlg.style.width = 'min(980px, 96vw)';
+  dlg.innerHTML = `<form method="dialog" id="f-art"><h2 style="font-size:1.9rem">${isNew ? 'Nouvel article' : 'Modifier l’article'}</h2>
+  <div class="g2"><div class="champ"><label>Titre (H1)</label><input name="titre" required maxlength="200" value="${esc(v.titre)}"></div><div class="champ"><label>Adresse : /journal/…</label><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" value="${esc(v.slug)}" title="minuscules, chiffres et tirets"></div></div>
+  <div class="g3"><div class="champ"><label>Catégorie</label><select name="categorie">${J.categories.map((c) => `<option value="${c.id}" ${v.categorie === c.id ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}</select></div>
+   <div class="champ"><label>Auteur affiché</label><input name="auteur" maxlength="80" value="${esc(v.auteur)}"></div>
+   <div class="champ"><label>Ordre (liste d’administration)</label><input name="ordre" type="number" min="1" value="${v.ordre}"></div></div>
+  <div class="champ"><label>Chapeau (introduction en italique, 1 à 2 phrases)</label><textarea name="chapeau" rows="2" maxlength="600">${esc(v.chapeau)}</textarea></div>
+  <div class="champ"><label>Texte de l’article</label><textarea name="corps" rows="16" style="font-family:ui-monospace,Menlo,monospace;font-size:.88rem">${esc(v.corps)}</textarea>
+   <p class="aide" style="margin:.3rem 0 0"><code>### Intertitre</code> (H2) · <code>#### Sous-titre</code> (H3) · <code>**gras**</code> · <code>*italique*</code> · <code>- liste</code> · <code>[texte](/boutique/eclatantes)</code> · tableau : <code>| A | B |</code> puis <code>|---|---|</code> · photo : <code>![description](/assets/img/…)</code>. Une ligne vide sépare les paragraphes.</p></div>
+  <fieldset style="border:1px solid var(--ligne);padding:.8rem 1rem;margin:.4rem 0"><legend>Photo de couverture</legend>
+   <div style="display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap"><img id="j-prev" alt="" style="width:110px;aspect-ratio:4/5;object-fit:cover;background:var(--creme);${v.coverSrc ? '' : 'display:none'}" src="${v.coverSrc ? '/' + esc(v.coverSrc) : ''}">
+   <div style="flex:1;min-width:260px;display:grid;gap:.4rem"><div class="champ"><label>Fichier du site</label><input name="coverSrc" value="${esc(v.coverSrc)}" placeholder="assets/img/ivoire/alana/porte-1.webp" list="j-covers"><datalist id="j-covers">${J.produits.filter((p) => p.actif).map((p) => `<option value="assets/img/ivoire/${esc(p.slug)}/porte-1.webp">${esc(p.nom)}, portée</option>`).join('')}</datalist></div>
+   <div><button type="button" class="lien" id="j-up">Envoyer une nouvelle photo…</button><input type="file" id="j-file" accept="image/*" hidden></div>
+   <div class="champ"><label>Texte alternatif (ALT) : décrit la photo telle qu’elle est</label><input name="coverAlt" maxlength="300" value="${esc(v.coverAlt)}"></div></div></div>
+   ${v.coverSrc ? '' : '<p class="aide" style="color:#a5221f;margin:.4rem 0 0">Photo à produire : sans photo, l’article s’affiche avec un bandeau bordeaux (aucune image générique).</p>'}</fieldset>
+  <fieldset style="border:1px solid var(--ligne);padding:.8rem 1rem;margin:.4rem 0"><legend>Bouton de fin d’article (vers la boutique)</legend>
+   <div class="g2"><div class="champ"><label>Libellé du bouton</label><input name="ctaLabel" maxlength="120" value="${esc(v.ctaLabel)}"></div><div class="champ"><label>Destination (adresse interne du site)</label><input name="ctaDest" maxlength="300" value="${esc(v.ctaDest)}" list="j-dests"><datalist id="j-dests">${dests.map((d) => `<option value="${esc(d)}">`).join('')}</datalist></div></div></fieldset>
+  <fieldset style="border:1px solid var(--ligne);padding:.8rem 1rem;margin:.4rem 0"><legend>« La sélection MAGALAÏ » (pièces réellement en stock)</legend>
+   <div class="g2"><div class="champ"><label>Automatique : un filtre par ligne</label><textarea name="selection" rows="3" placeholder="collection=eclatantes&#10;type=creoles">${esc(v.selection.join('\n'))}</textarea><p class="aide" style="margin:.2rem 0 0">collection=, type=, couleur=, matiere=, occasion= — 3 pièces au plus, tour de table entre les filtres.</p></div>
+   <div class="champ"><label>Ou choix manuel (prénoms, séparés par une virgule — remplace l’automatique)</label><input name="produits" value="${esc(v.produits.join(', '))}" placeholder="christel, camila" list="j-prods"><datalist id="j-prods">${J.produits.filter((p) => p.actif).map((p) => `<option value="${esc(p.slug)}">${esc(p.nom)}${p.stock ? '' : ' (épuisée)'}</option>`).join('')}</datalist></div></div>
+   <p class="aide" style="margin:.2rem 0 0">Aucune pièce disponible = le bloc n’apparaît pas.</p></fieldset>
+  <div class="champ"><label>Articles associés (« À lire aussi »)</label><div class="cases">${J.articles.filter((x) => x.slug !== v.slug).map((x) => `<label><input type="checkbox" name="associes" value="${esc(x.slug)}" ${v.associes.includes(x.slug) ? 'checked' : ''}>${esc(x.titre.length > 52 ? x.titre.slice(0, 50) + '…' : x.titre)}</label>`).join('')}</div></div>
+  <fieldset style="border:1px solid var(--ligne);padding:.8rem 1rem;margin:.4rem 0"><legend>Référencement (SEO)</legend>
+   <div class="champ"><label>Title de la page <span id="c-t" class="aide"></span></label><input name="seoTitre" maxlength="120" value="${esc(v.seoTitre)}"></div>
+   <div class="champ"><label>Méta-description <span id="c-d" class="aide"></span></label><textarea name="seoDescription" rows="2" maxlength="300">${esc(v.seoDescription)}</textarea></div>
+   <div class="champ"><label>Mot-clé principal</label><input name="motCle" maxlength="120" value="${esc(v.motCle)}"></div></fieldset>
+  <div class="champ"><label>Notes internes (jamais publiées : visuels à produire, vérifications)</label><textarea name="notes" rows="3" maxlength="4000">${esc(v.notes)}</textarea></div>
+  <fieldset style="border:1px solid var(--ligne);padding:.8rem 1rem;margin:.4rem 0"><legend>Publication</legend>
+   <div class="g2"><div class="champ"><label>Statut</label><select name="statut">${Object.entries(STATUT_LIB).map(([k, n]) => `<option value="${k}" ${v.statut === k ? 'selected' : ''}>${n}${k === 'programme' ? ' (à une date)' : k === 'publie' ? ' (visible sur le site)' : ' (privé)'}</option>`).join('')}</select></div>
+   <div class="champ"><label>Date et heure de publication</label><input name="publieLe" type="datetime-local" value="${localDT(v.publieLe)}"><p class="aide" style="margin:.2rem 0 0">« Publié » sans date = maintenant. « Programmé » : l’article apparaît tout seul à cette heure.</p></div></div></fieldset>
+  <p class="err" id="j-err" style="color:#a5221f"></p>
+  <div style="display:flex;gap:.8rem;justify-content:space-between;flex-wrap:wrap">${isNew || v.statut !== 'brouillon' ? '<span></span>' : '<button type="button" class="lien" id="j-del" style="color:#a5221f">Supprimer ce brouillon</button>'}<span><button type="button" class="lien" id="j-cancel">Annuler</button> <button class="btn" type="submit">Enregistrer</button></span></div></form>`;
+  document.body.append(dlg); dlg.showModal();
+  const f = $('#f-art', dlg); const el = (n) => f.elements[n];
+  const compte = () => { $('#c-t', dlg).textContent = `(${el('seoTitre').value.length} / 60 caractères conseillés)`; $('#c-d', dlg).textContent = `(${el('seoDescription').value.length} / 160 caractères conseillés)`; };
+  el('seoTitre').oninput = compte; el('seoDescription').oninput = compte; compte();
+  el('coverSrc').onchange = () => { const p = $('#j-prev', dlg); p.src = el('coverSrc').value ? '/' + el('coverSrc').value.replace(/^\//, '') : ''; p.style.display = el('coverSrc').value ? '' : 'none'; };
+  $('#j-up', dlg).onclick = () => $('#j-file', dlg).click();
+  $('#j-file', dlg).onchange = async (e) => {
+    const file = e.target.files[0]; if (!file) return; const err = $('#j-err', dlg); err.textContent = '';
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(el('slug').value)) { err.textContent = 'Renseignez d’abord l’adresse de l’article (slug).'; return; }
+    try { const blob = await processImage(file, { maxSide: 1600 }); const r = await api('journal-image', { slug: el('slug').value, data: await b64(blob) }); el('coverSrc').value = r.src; el('coverSrc').onchange(); }
+    catch (er) { err.textContent = er.message; }
+  };
+  $('#j-cancel', dlg).onclick = () => { dlg.close(); dlg.remove(); };
+  const del = $('#j-del', dlg); if (del) del.onclick = async () => { if (!confirm('Supprimer définitivement ce brouillon ?')) return; try { await api('journal-supprimer', { slug: v.slug }); dlg.close(); dlg.remove(); viewJournal(); } catch (er) { $('#j-err', dlg).textContent = er.message; } };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const err = $('#j-err', dlg); err.textContent = ''; const d = new FormData(f);
+    const body = { ancienSlug: a?.slug, slug: d.get('slug').trim(), titre: d.get('titre'), categorie: d.get('categorie'), auteur: d.get('auteur'), ordre: Number(d.get('ordre')), chapeau: d.get('chapeau'), corps: d.get('corps'), coverSrc: d.get('coverSrc'), coverAlt: d.get('coverAlt'),
+      ctaLabel: d.get('ctaLabel'), ctaDest: d.get('ctaDest'), selection: d.get('selection').split('\n').map((x) => x.trim()).filter(Boolean), produits: d.get('produits'), associes: d.getAll('associes'), seoTitre: d.get('seoTitre'), seoDescription: d.get('seoDescription'), motCle: d.get('motCle'),
+      notes: d.get('notes'), statut: d.get('statut'), publieLe: d.get('publieLe') ? new Date(d.get('publieLe')).toISOString() : null };
+    try { await api('journal-enregistrer', body); dlg.close(); dlg.remove(); await viewJournal(); } catch (er) { err.textContent = er.message; }
+  };
 }
 
 function viewAide() {

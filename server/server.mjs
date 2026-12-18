@@ -12,6 +12,8 @@ import { sendFile, resolveSafe } from './static.mjs';
 import { flush } from './mail.mjs';
 import { publicProduct, nomSvg, OCCASIONS } from './catalogue.mjs';
 import * as seo from './seo.mjs';
+import * as journal from './journal.mjs';
+import { isAdmin } from './api.mjs';
 import { translateHtml } from './i18n.mjs';
 import { splitLang, withLang } from '../public/assets/js/i18n-core.js';
 import { handleEventApi } from './event/api.mjs';
@@ -49,7 +51,7 @@ function renderPage(file, meta, ssr = {}, { base = false } = {}) {
   const lang = meta.lang || 'fr';
   let html = readFileSync(path.join(config.publicDir, file), 'utf8');
   html = seo.injectHead(html, meta, { base: base || lang !== 'fr' });   // en /en et /de, les liens relatifs partent toujours de la racine
-  for (const [k, v] of Object.entries(ssr)) html = html.replace(`<!--SSR:${k}-->`, v);
+  for (const [k, v] of Object.entries(ssr)) html = html.replace(`<!--SSR:${k}-->`, () => v);   // fonction : un « $ » du texte ne doit jamais être interprété
   return translateHtml(html, lang);
 }
 
@@ -123,17 +125,25 @@ export function createServer() {
       // ---- fichiers générés (hors pages, rien n'existe sous /en ou /de)
       if (lang !== 'fr' && !(p === '/' || p === '/index' || /^\/(produit|boutique)\//.test(p) || p === '/boutique' || (/^\/([a-z-]+)$/.exec(p) && PAGES.has(/^\/([a-z-]+)$/.exec(p)[1])))) return notFound(req, res);
       // ---- fichiers générés
-      if (p === '/sitemap.xml') { const cat = catalogue(); return sendText(req, res, seo.sitemapXml(cat), 'application/xml; charset=utf-8'); }
+      if (p === '/sitemap.xml') { const cat = catalogue(); return sendText(req, res, seo.sitemapXml(cat, { extra: journal.sitemapJournal() }), 'application/xml; charset=utf-8'); }
       if (p === '/robots.txt') return sendText(req, res, SITE_DEMO ? 'User-agent: *\nAllow: /\n# Site de démonstration : chaque page répond « noindex ».\n' : seo.robotsTxt(), 'text/plain; charset=utf-8');
       if (SITE_DEMO && p === '/demo' && process.env.DEMO_HUB_FILE && existsSync(process.env.DEMO_HUB_FILE)) return sendHtml(req, res, readFileSync(process.env.DEMO_HUB_FILE, 'utf8'), 200, { 'Cache-Control': 'no-store' });
-      if (p === '/llms.txt') return sendText(req, res, seo.llmsTxt(catalogue()), 'text/plain; charset=utf-8');
+      if (p === '/llms.txt') return sendText(req, res, seo.llmsTxt(catalogue(), journal.listePublique()), 'text/plain; charset=utf-8');
       if (p === '/site.webmanifest') return sendText(req, res, seo.manifestJson(), 'application/manifest+json; charset=utf-8');
       if (p === '/favicon.ico') return sendFile(req, res, path.join(config.publicDir, 'favicon.ico'), { dev: config.dev }) || notFound(req, res);
 
       // ---- pages rendues côté serveur
       if (p === '/' || p === '/index') {
         const cat = catalogue();
-        return sendHtml(req, res, renderPage('index.html', seo.metaFor({ page: 'home' }, { cat, lang }), { collections: seo.ssrCollectionsHome(cat), modes: seo.ssrModesHome() }));
+        return sendHtml(req, res, renderPage('index.html', seo.metaFor({ page: 'home' }, { cat, lang }), { collections: seo.ssrCollectionsHome(cat), modes: seo.ssrModesHome(), journal: lang === 'fr' ? journal.ssrJournalHome() : '' }));
+      }
+      // ---- Le Journal (magazine) : français seulement ; brouillons visibles en aperçu par l'administration uniquement
+      if (p === '/journal' || (m = /^\/journal\/([a-z0-9-]+)$/.exec(p))) {
+        const cat = catalogue();
+        const r = m ? journal.pageArticle(m[1], cat, { apercu: isAdmin(req) }) : journal.pageIndex(cat, { categorie: url.searchParams.get('categorie') || '' });
+        if (!r) return notFound(req, res);
+        const apercu = r.article && !journal.estPublic(r.article);
+        return sendHtml(req, res, renderPage('journal.html', { ...r.meta, lang: 'fr', basePath: undefined }, { contenu: r.html }, { base: true }), 200, apercu ? { 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' } : {});
       }
       if ((m = /^\/produit\/([a-z0-9-]+)$/.exec(p))) {
         if (PRENOMS_RENOMMES[m[1]]) return redirect(res, wl('/produit/' + PRENOMS_RENOMMES[m[1]]));   // anciens liens (partages, favoris, Google)
@@ -199,7 +209,8 @@ export async function start({ port = config.port, host = config.host, quiet = fa
     throw new Error('PAYMENT_MODE=demo est interdit en production : les commandes en ligne seraient « payées » sans aucun paiement. Utilisez PAYMENT_MODE=twint-manuel (voir DEPLOIEMENT.md).');
   }
   openDb();
-  const seeded = seedIfEmpty(); seedGalerieIfEmpty(); startNotifier();   // messages automatiques de la vente privée (« paquet prêt » à 10 min)
+  const seeded = seedIfEmpty(); seedGalerieIfEmpty(); startNotifier();
+  try { const n = journal.seedJournal(); if (n && !quiet) console.log(`  Journal : ${n} article(s) importé(s) en brouillon`); } catch (e) { console.error('[journal] import impossible :', e.message); }   // messages automatiques de la vente privée (« paquet prêt » à 10 min)
   ensureDefaultEvent();
   const server = createServer();
   // expiration des réservations calculée par le serveur (même navigateur fermé) + contrôle transactionnel à chaque opération

@@ -199,7 +199,7 @@ export function headTags(m) {
     alternates(m, url),
     `<meta property="og:site_name" content="MAGALAÏ"><meta property="og:locale" content="${{ en: 'en_US', de: 'de_CH' }[m.lang] || 'fr_CH'}"><meta property="og:type" content="${m.ogType}">`,
     `<meta property="og:title" content="${esc(m.title)}"><meta property="og:description" content="${esc(m.description)}"><meta property="og:url" content="${esc(url)}">`,
-    `<meta property="og:image" content="${esc(m.ogImage)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(m.title)}">`,
+    `<meta property="og:image" content="${esc(m.ogImage)}"><meta property="og:image:width" content="${(m.ogDims || [1200, 630])[0]}"><meta property="og:image:height" content="${(m.ogDims || [1200, 630])[1]}"><meta property="og:image:alt" content="${esc(m.title)}">`,
     `<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(m.title)}"><meta name="twitter:description" content="${esc(m.description)}"><meta name="twitter:image" content="${esc(m.ogImage)}">`,
   ];
   t.push('<meta name="theme-color" content="#6E1423">', '<link rel="icon" href="/favicon.ico" sizes="48x48">', '<link rel="icon" href="/assets/img/logo/favicon.svg" type="image/svg+xml">',
@@ -327,7 +327,7 @@ export function ssrCollectionsHome(cat) {
 export const ssrModesHome = () => SHOP.livraison.map((m) => `<div class="mode${m.vedette ? ' vedette' : ''}"><div><b>${esc(m.nom)}</b><small>${esc(m.delai)}</small></div><span class="px">${money(m.prix)}</span></div>`).join('');
 
 // ------------------------------------------------------------------ sitemap, robots, llms, manifest
-export function sitemapXml(cat, { lastmod = {} } = {}) {
+export function sitemapXml(cat, { lastmod = {}, extra = [] } = {}) {
   const today = new Date().toISOString().slice(0, 10);
   const alt = (path) => LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l === 'fr' ? 'fr-CH' : l}" href="${esc(abs(withLang(path, l)))}"/>`).join('') + `<xhtml:link rel="alternate" hreflang="x-default" href="${esc(abs(path))}"/>`;
   const u = (path, prio, freq, extra = '', lm) => LANGS.map((l) => `<url><loc>${esc(abs(withLang(path, l)))}</loc><lastmod>${lm || lastmod[path] || today}</lastmod><changefreq>${freq}</changefreq><priority>${prio}</priority>${alt(path)}${l === 'fr' ? extra : ''}</url>`).join('\n');
@@ -336,12 +336,14 @@ export function sitemapXml(cat, { lastmod = {} } = {}) {
     ...cat.collections.map((c) => u(`/boutique/${c.id}`, '0.8', 'weekly')),
     ...cat.produits.map((p) => u(`/produit/${p.slug}`, '0.7', 'weekly', (p.images || []).map((i) => `<image:image><image:loc>${esc(abs('/' + i.src))}</image:loc><image:title>${esc(altPhoto(p, cat, i.label))}</image:title></image:image>`).join(''), p.updatedAt?.slice(0, 10))),
     u('/occasions', '0.7', 'monthly', soireeSitemap()), u('/livraison', '0.5', 'monthly'), u('/histoire', '0.5', 'monthly'), u('/contact', '0.4', 'yearly'), u('/infos', '0.2', 'yearly'),
+    // Journal : pages en français seulement (pas de version /en ni /de), articles publiés uniquement
+    ...extra.map((e) => `<url><loc>${esc(e.loc)}</loc><lastmod>${e.lastmod}</lastmod><changefreq>${e.freq}</changefreq><priority>${e.prio}</priority>${e.image ? `<image:image><image:loc>${esc(e.image.loc)}</image:loc><image:title>${esc(e.image.title)}</image:title></image:image>` : ''}</url>`),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${rows.join('\n')}\n</urlset>\n`;
 }
 export const robotsTxt = () => `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /event\nDisallow: /commande\nDisallow: /merci\n\nSitemap: ${abs('/sitemap.xml')}\n`;
-export function llmsTxt(cat) {
-  return `# MAGALAÏ\n\n> Boutique suisse de boucles d’oreilles fantaisies et précieuses (« Every earring tells her story »). Chaque pièce porte un prénom de femme. Livraison Express le jour même, Rapide (1 à 2 jours) ou Standard (3 à 5 jours). Prix en CHF.\n\n## Collections\n${cat.collections.map((c) => `- [${c.nom}](${abs('/boutique/' + c.id)}) : ${c.texte}`).join('\n')}\n\n## Pages utiles\n- [Boutique](${abs('/boutique')})\n- [Occasions : cadeaux, soirées, événements](${abs('/occasions')})\n- [Livraison et retours](${abs('/livraison')})\n- [Notre histoire](${abs('/histoire')})\n- [Contact](${abs('/contact')})\n\n## Produits\n${cat.produits.map((p) => `- [${p.nom}](${abs('/produit/' + p.slug)}) : ${p.description} ${money(p.prix)}`).join('\n')}\n`;
+export function llmsTxt(cat, journal = []) {
+  return `# MAGALAÏ\n\n> Boutique suisse de boucles d’oreilles fantaisies et précieuses (« Every earring tells her story »). Chaque pièce porte un prénom de femme. Livraison Express le jour même, Rapide (1 à 2 jours) ou Standard (3 à 5 jours). Prix en CHF.\n\n## Collections\n${cat.collections.map((c) => `- [${c.nom}](${abs('/boutique/' + c.id)}) : ${c.texte}`).join('\n')}\n\n## Pages utiles\n- [Boutique](${abs('/boutique')})\n- [Occasions : cadeaux, soirées, événements](${abs('/occasions')})\n- [Livraison et retours](${abs('/livraison')})\n- [Notre histoire](${abs('/histoire')})\n- [Contact](${abs('/contact')})${journal.length ? `\n- [Le Journal : conseils et inspirations](${abs('/journal')})` : ''}\n${journal.length ? `\n## Le Journal\n${journal.map((j) => `- [${j.titre}](${abs('/journal/' + j.slug)})`).join('\n')}\n` : ''}\n## Produits\n${cat.produits.map((p) => `- [${p.nom}](${abs('/produit/' + p.slug)}) : ${p.description} ${money(p.prix)}`).join('\n')}\n`;
 }
 export const manifestJson = () => JSON.stringify({
   name: 'MAGALAÏ — boucles d’oreilles', short_name: 'MAGALAÏ', description: 'Every earring tells her story', lang: 'fr-CH', start_url: '/', scope: '/', display: 'standalone',
