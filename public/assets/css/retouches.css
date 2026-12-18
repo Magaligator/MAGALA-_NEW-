@@ -220,8 +220,11 @@ html.am .page-tete .nom-xl, html.am .infos .nom-xl, html.am .nom-xl, html.am .no
 .fg-tag.fg-tag-ep { left: auto; right: .8rem; background: var(--bordeaux); color: #fff; }
 
 /* 18/12/2026 : références de modèles sous chaque type du guide « Quelle paire pour quelle envie ? » */
-.univers-texte .modeles,.histoire-home .modeles{margin:-.2rem 0 1.1rem;font-size:.95em;font-style:italic}
-.univers-texte .modeles a,.histoire-home .modeles a{font-style:normal;font-weight:600;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
+.univers-texte .modeles,.histoire-home .modeles{margin:.2rem 0 1.1rem;font-size:.95em;font-style:italic;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem}
+.univers-texte .modeles a.mod,.histoire-home .modeles a.mod{display:inline-flex;align-items:center;gap:.7rem;font-style:normal;text-decoration:none;color:inherit}
+.modeles a.mod img{width:72px;height:90px;object-fit:cover;border-radius:36px 36px 4px 4px;background:#f4eee8;flex:none}
+.modeles a.mod b{font-weight:600;font-family:var(--f-titre,inherit);font-size:1.15rem;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
+.modeles a.mod:hover b{color:var(--bordeaux,inherit)}
 .modeles .ou::before{content:"ou"}
 html[lang^="en"] .modeles .ou::before{content:"or"}
 html[lang^="de"] .modeles .ou::before{content:"oder"}
