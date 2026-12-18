@@ -119,6 +119,7 @@ const NOINDEX_PARAMS = ['q', 'tri', 'type', 'couleur', 'matiere', 'occasion', 'm
 export function ogImageFor(kind, id, product) {
   if (kind === 'produit') return abs(`/assets/img/og/${id}.jpg`);
   if (kind === 'collection') return abs(`/assets/img/og/collection-${id}.jpg`);
+  if (kind === 'accueil') return abs('/assets/img/og/accueil.jpg');   // la photo d'ouverture du site (Christel, le soleil doré)
   return abs('/assets/img/og/default.jpg');
 }
 
@@ -132,7 +133,7 @@ function metaForFr(route, ctx) {
     case 'home':
       return { ...base, path: '/', title: 'MAGALAÏ | Boucles d’oreilles zircon et argent',
         description: 'Chaque boucle d’oreilles MAGALAÏ porte un prénom et une histoire. Trouvez celle qui vous ressemble, livrée le jour même à Genève. Découvrez la boutique !',
-        ogImage: ogImageFor('default'), ld: [organizationLd(), websiteLd()] };
+        ogImage: ogImageFor('accueil'), ld: [organizationLd(), websiteLd()] };
     case 'boutique': {
       const ps = cat.produits;
       return { ...base, path: '/boutique', robots: filtered ? 'noindex, follow' : base.robots, title: 'Boucles d’oreilles : toute la boutique | MAGALAÏ',

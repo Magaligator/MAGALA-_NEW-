@@ -31,6 +31,13 @@ const tplDefault = () => `<style>${FONTS} body{${VELVET}} .l{position:absolute;l
 .p{position:absolute;right:60px;bottom:-30px;height:640px;filter:drop-shadow(0 30px 40px rgba(0,0,0,.5))}</style>
 <div class="l">${svg('MAGALAÏ', '#F1D682', 128)}<div class="t">Every earring tells her story</div><div class="s">Boucles d’oreilles fantaisies et précieuses</div></div><img class="p" src="${F('assets/img/packaging/groupe.webp')}">`;
 
+// Accueil : la photo d'ouverture du site (Christel, « le soleil doré ») recadrée en 1200×630, avec l'étiquette du slider.
+const tplAccueil = () => `<style>${FONTS} body{background:#2b1519} .ph{position:absolute;left:0;top:0;width:1200px;height:630px;object-fit:cover;object-position:50% 63%}
+.lab{position:absolute;left:44px;bottom:44px;padding:20px 30px 22px;background:rgba(246,241,232,.95);border-left:3px solid #B8923A}.lab b{display:block;font:italic 400 52px/1.05 'Cormorant Garamond';color:#6E1423}
+.lab em{display:block;margin-top:8px;font:700 17px 'Josefin Slab';letter-spacing:.22em;text-transform:uppercase;color:#8A6A1C}
+.lg{position:absolute;left:44px;top:40px;padding:14px 26px 12px;background:rgba(110,20,35,.94);border-bottom:2px solid #B8923A}</style>
+<img class="ph" src="${F('assets/img/ivoire/christel/porte-1.webp')}"><div class="lg">${svg('MAGALAÏ', '#F1D682', 44)}</div><div class="lab"><b>Christel</b><em>Le soleil doré</em></div>`;
+
 const tplCollection = (c, p) => `<style>${FONTS} body{${VELVET}} .n{position:absolute;left:70px;top:200px}.k{margin-top:30px;font:600 22px 'Josefin Slab';letter-spacing:.26em;text-transform:uppercase;color:#fff}
 .m{position:absolute;left:70px;bottom:60px;opacity:.95}.a{position:absolute;right:90px;bottom:0;width:380px;height:560px;background:#F6EFE2;border-radius:190px 190px 0 0}.a::after{content:'';position:absolute;inset:-12px -12px 0;border:2px solid #F1D682;border-bottom:0;border-radius:200px 200px 0 0}
 .a img{position:absolute;left:8%;top:18%;width:84%;height:66%;object-fit:contain;filter:drop-shadow(0 24px 22px rgba(61,10,19,.3))}</style>
@@ -67,6 +74,7 @@ if (only === 'tout' || only === 'icones') {
 }
 if (only === 'tout' || only === 'partage') {
   await shot(tplDefault(), path.join(pub, 'assets/img/og/default.jpg'), 1200, 630); n++;
+  await shot(tplAccueil(), path.join(pub, 'assets/img/og/accueil.jpg'), 1200, 630); n++;
   for (const c of cat.collections) { const p = cat.produits.find((x) => x.collection === c.id && x.vedette) || cat.produits.find((x) => x.collection === c.id); if (p) { await shot(tplCollection(c, p), path.join(pub, `assets/img/og/collection-${c.id}.jpg`), 1200, 630); n++; } }
 }
 if (only === 'tout' || only === 'produits') {
