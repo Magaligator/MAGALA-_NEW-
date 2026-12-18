@@ -131,8 +131,8 @@ function metaForFr(route, ctx) {
   const crumbs = (...rest) => breadcrumbLd([['Accueil', '/'], ...rest]);
   switch (route.page) {
     case 'home':
-      return { ...base, path: '/', title: 'MAGALAÏ | Boucles d’oreilles zircon et argent',
-        description: 'Chaque boucle d’oreilles MAGALAÏ porte un prénom et une histoire. Trouvez celle qui vous ressemble, livrée le jour même à Genève. Découvrez la boutique !',
+      return { ...base, path: '/', title: 'MAGALAÏ | Boucles d’oreilles design et idées cadeaux',
+        description: 'Belles boucles d’oreilles au design unique, en matières hypoallergéniques. Le cadeau idéal pour les femmes de votre vie, livré le jour même à Genève.',
         ogImage: ogImageFor('accueil'), ld: [organizationLd(), websiteLd()] };
     case 'boutique': {
       const ps = cat.produits;
