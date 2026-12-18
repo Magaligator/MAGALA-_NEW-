@@ -88,3 +88,12 @@ test('Journal : photo de l’écrin (soirée) pour « nettoyer », boutons sans 
   assert.ok(j.includes('id="collections"') && j.includes('class="col-carte"') && j.includes('pour chacune') && j.includes('maison.css') && !j.includes('jr-univers-grille'));
   assert.ok(!(await get('/journal/boucles-oreilles-mariage')).includes('jr-hero'), 'l’en-tête flottant n’existe que sur /journal');
 });
+
+test('Journal : l’article « cheveux courts » a la photo d’Anaïs', async () => {
+  const h = await get('/journal/boucles-oreilles-cheveux-courts');
+  assert.match(h, /class="jr-couv"><div[^>]*><img src="\/assets\/img\/ivoire\/anais\/porte-1/);
+});
+
+test('Journal : l’article « lunettes » a la photo d’Hinda', async () => {
+  assert.match(await get('/journal/boucles-oreilles-avec-lunettes'), /class="jr-couv"><div[^>]*><img src="\/assets\/img\/ivoire\/hinda\/porte-2/);
+});
