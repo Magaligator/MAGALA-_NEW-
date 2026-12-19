@@ -62,7 +62,7 @@ export function openDb(file = config.dbFile) {
   const cols = db.prepare('PRAGMA table_info(produits)').all().map((c) => c.name);
   for (const [c, def] of [['nom_source', 'TEXT'], ['provisoire', 'INTEGER NOT NULL DEFAULT 0'], ['ref_listing', 'TEXT'], ['finition', 'TEXT'], ['details', 'TEXT'], ['a_valider', 'TEXT'], ['prix_modifie_le', 'TEXT']]) if (!cols.includes(c)) db.exec(`ALTER TABLE produits ADD COLUMN ${c} ${def}`);
   const colsC = db.prepare('PRAGMA table_info(commandes)').all().map((c) => c.name);
-  for (const [c, def] of [['ecrins', 'INTEGER NOT NULL DEFAULT 0'], ['ecrin_prix', 'REAL NOT NULL DEFAULT 0']]) if (!colsC.includes(c)) db.exec(`ALTER TABLE commandes ADD COLUMN ${c} ${def}`);
+  for (const [c, def] of [['ecrins', 'INTEGER NOT NULL DEFAULT 0'], ['ecrin_prix', 'REAL NOT NULL DEFAULT 0'], ['abandonnee', 'INTEGER NOT NULL DEFAULT 0']]) if (!colsC.includes(c)) db.exec(`ALTER TABLE commandes ADD COLUMN ${c} ${def}`);
   applyMigrations(db);   // migrations versionnées (module événement, etc.)
   // 16/12/2026 : Anissa blanche épuisée — la fiche ne cite plus cette couleur (remplacements ciblés et sans effet une fois faits ; un texte retouché dans l'admin n'est pas écrasé)
   try {
@@ -353,7 +353,7 @@ function rowToOrder(r, lignes) {
   return {
     id: r.id, numero: r.numero, token: r.token, statut: r.statut, paiement: r.paiement, livraison: r.livraison,
     sousTotal: r.sous_total, frais: r.frais, ecrins: r.ecrins || 0, ecrinPrix: r.ecrin_prix || 0, total: r.total, client: P(r.client, {}), adresse: P(r.adresse, {}),
-    cadeau: P(r.cadeau, {}), note: r.note, createdAt: r.created_at, updatedAt: r.updated_at, lignes,
+    cadeau: P(r.cadeau, {}), note: r.note, createdAt: r.created_at, updatedAt: r.updated_at, abandonnee: !!r.abandonnee, lignes,
   };
 }
 export function getOrder(id) {
@@ -406,6 +406,22 @@ export function replaceOrderLine(id, { ligneId, slug, prix = null, qty = null } 
     d.exec('COMMIT');
     return { commande: getOrder(id), totalFrom: o.total, totalTo: total, stocks, de: { slug: l.slug, nom: l.nom, prix: l.prix }, vers: { slug: p.slug, nom, prix: nouveauPrix }, qty: n };
   } catch (e) { try { d.exec('ROLLBACK'); } catch { /* */ } throw e; }
+}
+
+/** 19/12/2026 : une commande Stripe n'existe « pour de bon » qu'une fois payée. Un paiement jamais terminé (page fermée, carte refusée) est annulé après `minutes`
+ *  (la page Stripe expire à 1 h) : les pièces retenues reviennent en vente et la ligne disparaît de la liste des commandes (abandonnee = 1). Renvoie le nombre annulé. */
+export function annulerImpayeesStripe(minutes = 120) {
+  const d = getDb();
+  const limite = new Date(Date.now() - minutes * 60_000).toISOString();
+  const ids = d.prepare("SELECT id FROM commandes WHERE statut = 'en_attente_paiement' AND paiement = 'stripe' AND created_at < ?").all(limite).map((r) => r.id);
+  for (const id of ids) { setOrderStatus(id, 'annulee'); d.prepare('UPDATE commandes SET abandonnee = 1 WHERE id = ?').run(id); }
+  return ids.length;
+}
+/** Paiement Stripe arrivé après l'annulation automatique : la commande redevient « payée » (pièces retenues de nouveau) et reparaît dans la liste. */
+export function reprendreAbandonnee(id) {
+  const r = setOrderStatus(id, 'payee');
+  getDb().prepare('UPDATE commandes SET abandonnee = 0 WHERE id = ?').run(id);
+  return getOrder(id) || r.commande;
 }
 
 export const ORDER_STATUTS = ['en_attente_paiement', 'payee', 'preparation', 'expediee', 'livree', 'annulee'];

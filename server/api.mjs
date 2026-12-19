@@ -89,9 +89,9 @@ export function envoyerRecu(commande) {
 export function processOrder(input) {
   const { commande, epuises, bas } = db.createOrder(input);
   ED.bus.emit('change', { kind: 'stock', id: null, at: Date.now() });   // les écrans de la vente privée voient aussitôt le stock mis à jour par cette commande
-  mail.send(mail.templates.commandeProprietaire(commande));
-  // Paiement en ligne (Stripe) : le reçu n'est envoyé qu'une fois la commande réellement payée (webhook) — voir envoyerRecu() ci-dessous.
+  // Paiement en ligne (Stripe) : ni l'e-mail « Nouvelle commande » (propriétaire) ni le reçu (cliente) ne partent avant que la commande soit réellement payée (webhook) — voir handleStripeEvent().
   const attendPaiementEnLigne = commande.paiement === 'stripe' && commande.statut === 'en_attente_paiement';
+  if (!attendPaiementEnLigne) mail.send(mail.templates.commandeProprietaire(commande));
   const num = commande.client.canalRecu === 'sms' ? sms.normalizePhone(commande.client.tel) : '';
   if (!attendPaiementEnLigne) envoyerRecu(commande);
   if (commande.client.promo) {   // consentement donné au panier, sur le canal du reçu
@@ -125,9 +125,11 @@ export async function handleStripeEvent(ev) {
   if (!o) return { ignore: 'commande inconnue' };
   if (s.payment_status !== 'paid') return { attente: true };   // paiement asynchrone pas encore confirmé
   if (s.currency !== 'chf' || s.amount_total !== Math.round(o.total * 100)) { console.error('[stripe] montant inattendu', o.numero, s.amount_total, s.currency); return { refuse: 'montant' }; }
-  if (o.statut !== 'en_attente_paiement') return { deja: o.statut };
-  const { commande } = db.setOrderStatus(o.id, 'payee');
-  mail.send({ to: config.ownerEmail, subject: `Paiement reçu — commande ${commande.numero}`, type: 'paiement-recu', ref: commande.numero, text: `Paiement en ligne reçu pour la commande ${commande.numero} (${Number(commande.total).toFixed(2)} CHF). Elle passe en « payée » : vous pouvez la préparer.\n` });
+  let commande;
+  if (o.statut === 'en_attente_paiement') ({ commande } = db.setOrderStatus(o.id, 'payee'));
+  else if (o.statut === 'annulee' && o.abandonnee) commande = db.reprendreAbandonnee(o.id);   // payée après l'annulation automatique : on la rétablit
+  else return { deja: o.statut };
+  mail.send(mail.templates.commandeProprietaire(commande));   // « Nouvelle commande » : seulement maintenant que le paiement est confirmé
   envoyerRecu(commande);   // la cliente reçoit son reçu (SMS ou e-mail) maintenant que le paiement est confirmé
   return { payee: commande.numero };
 }
@@ -247,8 +249,11 @@ async function handleAdmin(req, res, url, route) {
 
   if (route === 'GET /api/admin/tableau') {
     const produits = db.listProducts({ all: true });
-    const commandes = db.listOrders(300);
+    const toutes = db.listOrders(300);
+    const impayee = (o) => !o.abandonnee && o.paiement === 'stripe' && o.statut === 'en_attente_paiement';   // paiement en ligne pas (encore) confirmé : pas une commande
+    const commandes = toutes.filter((o) => !o.abandonnee && !impayee(o));
     return json(res, 200, {
+      impayeesStripe: toutes.filter(impayee).length,
       produits: produits.map((p) => ({ ...p, nomSvg: nomSvg(p.nom) })), collections: db.getCollections(), commandes, galerie: db.listGalerie({ all: true }),
       alertes: db.listAlerts(), messages: db.listMessages(200), emails: db.listEmails(200), mouvements: db.listMovements(100), ventePrivee: (() => { try { return parcoursVente(); } catch { return null; } })(),
       config: { ownerEmail: config.ownerEmail, mailMode: config.mailMode, smtp: !!config.smtp.host, paiement: config.paymentMode, livraison: SHOP.livraison },

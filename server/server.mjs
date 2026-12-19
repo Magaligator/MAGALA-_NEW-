@@ -21,7 +21,7 @@ import { handleEventApi } from './event/api.mjs';
 import { ensureDefaultEvent, expireDue, eventBySlug } from './event/domain.mjs';
 import { purgeExpiredSessions } from './event/auth.mjs';
 import { guestOf } from './event/guest.mjs';
-import { getDb } from './db.mjs';
+import { getDb, annulerImpayeesStripe } from './db.mjs';
 import { demarrerSauvegardeAuto } from './sauvegarde.mjs';
 
 // ---- vente privée : pages privées (jamais indexées, jamais mises en cache, référent supprimé, pas de ressource externe)
@@ -219,7 +219,11 @@ export async function start({ port = config.port, host = config.host, quiet = fa
   // expiration des réservations calculée par le serveur (même navigateur fermé) + contrôle transactionnel à chaque opération
   const everyMs = Math.max(5, Number(process.env.EVENT_EXPIRY_INTERVAL_SECONDS) || 15) * 1000;
   const timer = setInterval(() => { try { expireDue(); purgeExpiredSessions(); } catch (e) { console.error('[expiration]', e); } }, everyMs); timer.unref();
-  server.on('close', () => { clearInterval(timer); if (sauvegardeTimer) clearInterval(sauvegardeTimer); });
+  // 19/12/2026 : un paiement Stripe jamais terminé est annulé après 2 h (pièces remises en vente, ligne masquée dans l'admin) ; contrôle au démarrage puis toutes les 5 minutes
+  const nettoyerImpayees = () => { try { const n = annulerImpayeesStripe(120); if (n && !quiet) console.log(`  ${n} paiement(s) Stripe jamais terminé(s) annulé(s), pièces remises en vente`); } catch (e) { console.error('[impayees]', e.message); } };
+  nettoyerImpayees();
+  const timerImpayees = setInterval(nettoyerImpayees, 5 * 60_000); timerImpayees.unref();
+  server.on('close', () => { clearInterval(timer); clearInterval(timerImpayees); if (sauvegardeTimer) clearInterval(sauvegardeTimer); });
   await new Promise((r) => server.listen(port, host, r));
   const addr = server.address();
   flush().catch(() => {});   // envoie les e-mails restés en attente (ex. boîte activée entre-temps)
