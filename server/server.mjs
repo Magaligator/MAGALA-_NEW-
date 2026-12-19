@@ -22,6 +22,7 @@ import { ensureDefaultEvent, expireDue, eventBySlug } from './event/domain.mjs';
 import { purgeExpiredSessions } from './event/auth.mjs';
 import { guestOf } from './event/guest.mjs';
 import { getDb } from './db.mjs';
+import { demarrerSauvegardeAuto } from './sauvegarde.mjs';
 
 // ---- vente privée : pages privées (jamais indexées, jamais mises en cache, référent supprimé, pas de ressource externe)
 //   /event (ou /event/<slug>, cible du QR) = porte d'entrée OBLIGATOIRE ; /event/boutique et /event/selection exigent une invitée identifiée.
@@ -210,6 +211,7 @@ export async function start({ port = config.port, host = config.host, quiet = fa
     throw new Error('PAYMENT_MODE=demo est interdit en production : les commandes en ligne seraient « payées » sans aucun paiement. Utilisez PAYMENT_MODE=twint-manuel (voir DEPLOIEMENT.md).');
   }
   openDb();
+  const sauvegardeTimer = process.env.BACKUP_AUTO === '0' ? null : demarrerSauvegardeAuto(getDb());   // copie de la base au démarrage puis toutes les 6 h
   const seeded = seedIfEmpty(); seedGalerieIfEmpty(); startNotifier();
   try { const n = journal.seedJournal(); if (n && !quiet) console.log(`  Journal : ${n} article(s) importé(s) en brouillon`); } catch (e) { console.error('[journal] import impossible :', e.message); }   // messages automatiques de la vente privée (« paquet prêt » à 10 min)
   ensureDefaultEvent();
@@ -217,7 +219,7 @@ export async function start({ port = config.port, host = config.host, quiet = fa
   // expiration des réservations calculée par le serveur (même navigateur fermé) + contrôle transactionnel à chaque opération
   const everyMs = Math.max(5, Number(process.env.EVENT_EXPIRY_INTERVAL_SECONDS) || 15) * 1000;
   const timer = setInterval(() => { try { expireDue(); purgeExpiredSessions(); } catch (e) { console.error('[expiration]', e); } }, everyMs); timer.unref();
-  server.on('close', () => clearInterval(timer));
+  server.on('close', () => { clearInterval(timer); if (sauvegardeTimer) clearInterval(sauvegardeTimer); });
   await new Promise((r) => server.listen(port, host, r));
   const addr = server.address();
   flush().catch(() => {});   // envoie les e-mails restés en attente (ex. boîte activée entre-temps)

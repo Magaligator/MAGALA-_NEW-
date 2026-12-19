@@ -7,3 +7,6 @@ data/demo-*.db*
 
 # sauvegardes de la base avant synchronisation (données réelles : jamais dans git)
 data/magalai.avant-*.db
+
+# copies automatiques de la base (clientes, commandes) : jamais dans git
+data/sauvegardes/

@@ -17,7 +17,7 @@ Le temps réel de l'équipe retombe de toute façon sur l'interrogation toutes l
 ## Étapes — Infomaniak
 
 1. **Commander l'hébergement Node.js** (Infomaniak → Hébergement Web → Node.js). Choisir **Node 22.13 ou plus récent** (obligatoire : SQLite intégré à Node). Vérifier la version dans les paramètres du site.
-2. **Envoyer le dossier du site** (tout, SAUF `data/*.db*`, `outbox/`, `.env`, `node_modules`). Les fichiers `data/*.json` (catalogue de départ) restent nécessaires.
+2. **Envoyer le dossier du site** (tout, SAUF `data/*.db*`, `data/sauvegardes/`, `outbox/`, `.env`, `node_modules`). Les fichiers `data/*.json` (catalogue de départ) restent nécessaires.
 3. **Créer le fichier `.env`** sur le serveur à partir de `.env.production.example`. Obligatoire : `ADMIN_PASSWORD` et `SESSION_SECRET` (le serveur **refuse de démarrer** avec les valeurs de démonstration). Paiement de la boutique en ligne : `PAYMENT_MODE=twint-manuel` (le serveur refuse aussi de démarrer en production avec `PAYMENT_MODE=demo`, qui enregistrerait des commandes « payées » sans paiement). Chaque commande reste « en attente de paiement », pièces retenues, jusqu'à ce que tu la valides dans `/admin` → Commandes → « Paiements TWINT à valider ».
    `SESSION_SECRET` ne doit **plus changer** ensuite (il signe les accès du personnel et les pass des invitées).
 4. **Commande de démarrage** : `node server/server.mjs` (ou `npm start`). Le port est celui indiqué par Infomaniak (variable `PORT`).
@@ -33,7 +33,7 @@ Le temps réel de l'équipe retombe de toute façon sur l'interrogation toutes l
    Le mot de passe s'affiche **une seule fois** : le noter. (Aussi possible depuis `/event/admin` → Comptes.)
 9. **E-mails** : `MAIL_MODE=smtp` + `SMTP_*` (boîte info@magalai.ch, `mail.infomaniak.com`, port 465, `SMTP_SECURE=true`) et `EVENT_PUBLIC_URL` = adresse HTTPS de la vente privée (sinon les liens des e-mails pointent vers `localhost`). Envoyer un test depuis `/admin` → « Alertes & e-mails ».
    **Flux temps réel** : vérifier que `/event/api/staff/stream` n'est pas mis en tampon par le proxy (les changements doivent apparaître en moins d'une seconde sur un 2ᵉ appareil de l'équipe).
-10. **Sauvegarde** : copier chaque soir `data/magalai.db` (et `data/magalai.db-wal` s'il existe) hors du serveur. Avant le 11 décembre : une sauvegarde le matin, une juste avant l'ouverture.
+10. **Sauvegarde** : le serveur range tout seul une copie de la base dans `data/sauvegardes/` au démarrage puis toutes les 6 h (3 jours complets, puis une par jour pendant 60 jours ; `BACKUP_AUTO=0` pour couper, `BACKUP_DIR` pour changer de dossier). Copie immédiate : `node tools/sauvegarde.mjs`. Ces copies sont sur le même serveur : télécharger de temps en temps le dossier `data/sauvegardes/` ailleurs (ordinateur, Drive). Une copie `…-avant-purge-commandes` est faite avant tout nettoyage des commandes de test, et l'outil refuse d'effacer s'il existe des commandes payées. Ancienne méthode, toujours valable : copier `data/magalai.db` (et `data/magalai.db-wal` s'il existe) hors du serveur. Avant le 11 décembre : une sauvegarde le matin, une juste avant l'ouverture.
 
 ## Étapes — Vercel (seulement si relais)
 

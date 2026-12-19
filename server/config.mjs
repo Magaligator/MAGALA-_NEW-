@@ -37,6 +37,7 @@ export const config = {
   gscVerification: env('GSC_VERIFICATION', ''),        // code de validation Google Search Console (balise meta)
   bingVerification: env('BING_VERIFICATION', ''),
   dbFile: path.resolve(ROOT, env('DB_FILE', 'data/magalai.db')),
+  backupDir: path.resolve(ROOT, env('BACKUP_DIR', 'data/sauvegardes')),   // copies automatiques de la base (voir server/sauvegarde.mjs)
   publicDir: path.join(ROOT, 'public'),
   uploadDir: path.join(ROOT, 'public', 'assets', 'img', 'produits'),
   galerieDir: path.join(ROOT, 'public', 'assets', 'img', 'galerie'),   // photos de la page « Occasions spéciales » (ajoutées depuis l'admin)
