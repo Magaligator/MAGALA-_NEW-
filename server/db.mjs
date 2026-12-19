@@ -79,7 +79,7 @@ export function openDb(file = config.dbFile) {
   return db;
 }
 /** Fiches dont l'adresse (slug) change : [ancien, nouveau, prénom affiché]. Le stock, les commandes, les alertes et les photos suivent. */
-export const FICHES_RENOMMEES = Object.freeze([['agnie', 'annie', null], ['vale', 'valeria', null], ['hermes', 'hermesa', 'Hermèsa']]);
+export const FICHES_RENOMMEES = Object.freeze([['agnie', 'annie', null], ['vale', 'valeria', null], ['hermes', 'hermesa', 'Hermèsa'], ['mystere', 'iyao', 'Iyao']]);
 export function renommerFiches(d) {
   for (const [ancien, nouveau, nom] of FICHES_RENOMMEES) {
     const a = d.prepare('SELECT 1 FROM produits WHERE slug = ?').get(ancien); const n = d.prepare('SELECT 1 FROM produits WHERE slug = ?').get(nouveau);

@@ -55,7 +55,7 @@ Le temps réel de l'équipe retombe de toute façon sur l'interrogation toutes l
 ## Avant le 11 décembre (à faire par vous — je ne peux pas l'inventer)
 
 - [ ] **Photos** : les 57 pièces du catalogue de départ (49 en vente) sont marquées « provisoire » → photo masquée en mode réel (« Photo à venir »). Cocher la planche `docs/verification-photos.html` ; le marqueur sera retiré sur les pièces confirmées. Nayla n'a aucune photo.
-- [ ] **Stock compté** (49 pièces en vente, 187 unités au catalogue de départ) et prix des 5 pièces masquées si elles doivent être vendues (Mystère, Cléopatre et Nefertiti, Kimia, Malaïka, Rose) — dans `/admin` → Pièces.
+- [ ] **Stock compté** (49 pièces en vente, 187 unités au catalogue de départ) et prix des 5 pièces masquées si elles doivent être vendues (Iyao, anciennement Mystère, Cléopatre et Nefertiti, Kimia, Malaïka, Rose) — dans `/admin` → Pièces.
 - [ ] **Adresse, n° IDE et TVA** de la facture (`INVOICE_*` dans `.env`).
 - [ ] **Adresse HTTPS définitive du QR** (`EVENT_PUBLIC_URL`, puis imprimer le QR depuis `/event/admin`).
 - [ ] **Répétition générale sur le vrai serveur** jeudi 10 avec 2 téléphones, la caisse, Live et le vrai terminal (checklist `RECETTE-EVENEMENT.md`) : jamais testé sur de vrais iPhone / Android ni avec un vrai terminal de paiement. Déroulé de la soirée : `docs/runbook-evenement.md`.

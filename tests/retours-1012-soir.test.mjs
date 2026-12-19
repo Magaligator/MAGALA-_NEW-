@@ -58,7 +58,7 @@ test('22 h : toutes les pièces en vente, photos Batch6, couleurs Hinda, version
   assert.ok(ids('anais').includes('porte-1')); assert.deepEqual(ids('aliah'), ['ensemble', 'vue-1', 'vue-2', 'porte-1']);
   assert.deepEqual(get('hinda').images.map((i) => i.label), ['Vert', 'Noir', 'Noir', 'Portée — vert', 'Portée — noir']);
   for (const s of ['rose', 'nadine', 'tecla', 'solange']) assert.equal(get(s).actif, false, s + ' : retirée le 11/12');
-  for (const s of ['cleopatre', 'nefertiti', 'malaika', 'kimia', 'mystere']) { assert.equal(get(s).actif, true, s); assert.equal(get(s).prix, 100, s); assert.ok(get(s).aValider.includes('prix'), s); }
+  for (const s of ['cleopatre', 'nefertiti', 'malaika', 'kimia', 'iyao']) { assert.equal(get(s).actif, true, s); assert.equal(get(s).prix, 100, s); assert.ok(get(s).aValider.includes('prix'), s); }
   for (const p of cat.produits) for (const im of p.images) if (im.src.includes('/ivoire/')) assert.ok(existsSync(path.join(ROOT, 'public', im.src.replace(/\.webp$/, '-480.webp'))), im.src + ' : version 480 px');
   const { petite, altPhoto, teintes } = await import('../public/assets/js/ui.js');
   assert.equal(petite('/assets/img/ivoire/anissa/vue-2.webp'), '/assets/img/ivoire/anissa/vue-2-480.webp');
