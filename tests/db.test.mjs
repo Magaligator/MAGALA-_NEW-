@@ -60,3 +60,10 @@ test('demande « me prévenir » : enregistrée une seule fois par e-mail', () =
   assert.equal(db.pendingAlerts('alma').length, 1);
   assert.throws(() => db.addStockAlert('alma', 'pas-un-mail'));
 });
+
+test('Express : « 1223 Cologny » saisi dans la case NPA est reconnu, seul le numéro est gardé', () => {
+  const base = commande([{ slug: 'nala', qty: 1 }]);
+  const { commande: c } = db.createOrder({ ...base, livraison: 'express', client: { ...base.client, tel: '0791234567' }, adresse: { ...base.adresse, npa: '1223 Cologny', ville: 'Cologny', pays: 'Suisse' } });
+  assert.equal(c.adresse.npa, '1223');
+  assert.throws(() => db.createOrder({ ...base, livraison: 'express', client: { ...base.client, tel: '0791234567' }, adresse: { ...base.adresse, npa: '1260 Nyon', ville: 'Nyon' } }), (e) => !!e.fields['adresse.npa']);
+});

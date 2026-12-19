@@ -255,6 +255,9 @@ export function computeShipping(modeId, sousTotal) {
  * Crée une commande de façon atomique : vérifie le stock, le décrémente, enregistre.
  * Retourne { commande, epuises:[produits qui tombent à 0], bas:[produits sous le seuil d'alerte] }.
  */
+/** « 1223 Cologny » ou « CH-1223 » saisi dans la case NPA : on garde seulement le numéro (4 à 5 chiffres) */
+const npaNet = (s) => { const m = String(s || '').match(/\d{4,5}/); return m ? m[0] : String(s || '').replace(/\s/g, ''); };
+
 export function createOrder(input) {
   const d = getDb();
   const errors = {};
@@ -262,7 +265,7 @@ export function createOrder(input) {
   const client = { prenom: clean(c.prenom, 60), nom: clean(c.nom, 60), email: clean(c.email, 120).toLowerCase(), tel: clean(c.tel, 40),
     canalRecu: c.canalRecu === 'sms' ? 'sms' : 'email',   // reçu de commande par SMS ou par e-mail, au choix de la cliente (16/12/2026)
     promo: c.promo === true || c.promo === 'true' || c.promo === 1 };   // accepte les nouveautés/promotions sur ce même canal
-  const adresse = { rue: clean(a.rue, 120), complement: clean(a.complement, 120), npa: clean(a.npa, 12), ville: clean(a.ville, 80), pays: clean(a.pays || 'Suisse', 60) };
+  const adresse = { rue: clean(a.rue, 120), complement: clean(a.complement, 120), npa: npaNet(clean(a.npa, 40)), ville: clean(a.ville, 80), pays: clean(a.pays || 'Suisse', 60) };
   if (!client.prenom) errors['client.prenom'] = 'Prénom requis';
   if (!client.nom) errors['client.nom'] = 'Nom requis';
   if (!EMAIL_RE.test(client.email)) errors['client.email'] = 'E-mail invalide';

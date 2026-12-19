@@ -19,12 +19,14 @@ function vide() {
 }
 
 const ZONES = ['1201', '1202', '1203', '1204', '1205', '1206', '1207', '1208', '1212', '1223', '1227'];   // repli : la liste du serveur (catalogue.livraison[express].zones) prime
+/** « 1223 Cologny » ou « CH-1223 » saisi dans la case NPA : on garde seulement le numéro (4 à 5 chiffres) */
+const npaNet = (s) => { const m = String(s || '').match(/\d{4,5}/); return m ? m[0] : String(s || '').replace(/\s/g, ''); };
 const zonesExpress = () => S.livraisons().find((m) => m.id === 'express')?.zones || ZONES;
 const devisHref = (npa = '', ville = '') => `mailto:info@magalai.ch?subject=${encodeURIComponent('Devis livraison Express')}&body=${encodeURIComponent(`Bonjour, je souhaite un devis pour une livraison Express à l’adresse suivante : ${npa} ${ville}`.trim())}`;
 /** Express : la zone est vérifiée dès la saisie du NPA (même règle que le serveur) ; hors zone, on propose le devis de livraison */
 function verifZone() {
   const e = $('#err-livraison'); if (!e) return true;
-  const npa = ($('#npa')?.value || '').replace(/\s/g, ''); const pays = $('#pays')?.value || 'Suisse';
+  const npa = npaNet($('#npa')?.value); const pays = $('#pays')?.value || 'Suisse';
   const hors = livraison === 'express' && (npa.length >= 4 || pays !== 'Suisse') && (pays !== 'Suisse' || !zonesExpress().includes(npa));
   e.innerHTML = hors ? `L’Express est réservé à Genève (NPA ${zonesExpress().join(', ')}). Pour cette adresse, la livraison est sur devis : <a class="lien" style="display:inline" href="tel:+41798510079">appelez le +41 79 851 00 79</a> ou <a class="lien" style="display:inline" href="${devisHref(npa, $('#ville')?.value || '')}">écrivez à info@magalai.ch</a>, ou choisissez Rapide ou Standard.` : '';
   return !hors;
@@ -158,7 +160,7 @@ async function submit(e) {
   const g = S.state.cadeau;
   const payload = {
     client: { prenom: v('prenom'), nom: v('nom'), email: v('email'), tel: telComplet(), canalRecu, promo: !!$('#promo')?.checked },
-    adresse: { rue: v('rue'), complement: v('complement'), npa: v('npa'), ville: v('ville'), pays: $('#pays').value },
+    adresse: { rue: v('rue'), complement: v('complement'), npa: npaNet(v('npa')), ville: v('ville'), pays: $('#pays').value },
     lang: document.documentElement.lang || 'fr', livraison, paiement: $('input[name="paiement"]:checked')?.value || '',   // vide : le serveur applique le mode configuré (TWINT hors démo)
     ecrins: S.ecrins(), cadeau: { actif: g.actif, message: g.message, de: g.de }, lignes: S.state.cart.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.couleur ? { couleur: l.couleur } : {}) })),
   };
