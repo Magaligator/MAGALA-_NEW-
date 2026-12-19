@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.mjs';
 import { getDb } from './db.mjs';
+import { guidePaireBoutique } from '../public/assets/js/guide-paire.js';
 import { esc, abs, trunc, carteHtml, breadcrumbLd, colNomHtml, ssrCollectionsHome } from './seo.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -204,8 +205,10 @@ export function pageIndex(cat, { categorie = '', now = Date.now() } = {}) {
     ? `<section class="jr-hero" data-header="sombre" aria-labelledby="jr-h1"><div class="jr-hero-txt">${filArianne('Le Journal')}<p class="jr-kick">Conseils, inspirations, histoires</p><h1 id="jr-h1">Le Journal <em>MAGALAÏ</em></h1><p class="jr-hero-p">L’art de porter ses boucles d’oreilles : des conseils, des inspirations et des histoires pour révéler chaque allure.</p><div class="jr-hero-cta"><a class="jr-btn-or" href="/journal/${vedette.slug}">Lire l’article à la une</a><a class="jr-lien-or" href="/boutique">Découvrir la boutique <span aria-hidden="true">→</span></a></div></div>
 <a class="jr-hero-fig" href="/journal/${vedette.slug}" aria-label="${esc(vedette.titre)}">${couvertureImg(vedette, { eager: true, sizes: '(max-width: 900px) 100vw, 54vw' })}<span class="jr-hero-carte"><small>À la une · ${esc(catNom(vedette.categorie))}</small><b>${esc(vedette.titre)}</b><i>${tempsLecture(vedette)} min de lecture</i></span></a></section>`
     : `<section class="jr-hero jr-hero-seul" data-header="sombre"><div class="jr-hero-txt">${filArianne('Le Journal')}<h1 id="jr-h1">Le Journal <em>MAGALAÏ</em></h1><p class="jr-hero-p">L’art de porter ses boucles d’oreilles : des conseils, des inspirations et des histoires pour révéler chaque allure.</p></div></section>`;
+  // 19/12/2026 : guide « Quelle paire pour quelle envie ? » (même source que la page Histoire) : ici, pas dans la boutique. Page de référence seulement, pas sur les filtres.
+  const guide = filtre ? '' : `<section class="wrap jr-guide" aria-label="Choisir sa paire">${guidePaireBoutique(cat.produits, { url: (s) => `/produit/${s}`, img: (src) => '/' + src })}</section>`;
   const html = `${hero}
-<section class="wrap jr-corps">${nav}${corps}</section>${univers}`;
+<section class="wrap jr-corps">${nav}${corps}</section>${guide}${univers}`;
   const ld = [breadcrumbLd([['Accueil', '/'], ['Le Journal', null]]), { '@context': 'https://schema.org', '@type': 'Blog', name: 'Le Journal MAGALAÏ', url: abs('/journal'), inLanguage: 'fr-CH', description: 'Conseils, inspirations et histoires autour des boucles d’oreilles.', publisher: { '@id': abs('/#organization') },
     blogPost: pub.slice(0, 20).map((a) => ({ '@type': 'BlogPosting', headline: a.titre, url: abs(`/journal/${a.slug}`), datePublished: a.publieLe })) }];
   return { html, meta: { path: '/journal', title: 'Le Journal MAGALAÏ : conseils et inspirations boucles d’oreilles', description: 'L’art de porter ses boucles d’oreilles : conseils de style, guides matières et inspirations pour révéler chaque allure. Le Journal MAGALAÏ, Genève.',

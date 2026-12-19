@@ -3,7 +3,6 @@
 import { config, SHOP } from './config.mjs';
 import { nomSvg, matierePublique } from './catalogue.mjs';
 import { teintes, cleEpuisees } from '../public/assets/js/teintes.js';
-import { guidePaireBoutique } from '../public/assets/js/guide-paire.js';
 import { translatorFor, withLang, LANGS } from './i18n.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -296,9 +295,9 @@ export function ssrGrille(cat, col) {
   const ps = cat.produits.filter((p) => !col || p.collection === col.id).sort(col ? (a, b) => a.nom.localeCompare(b.nom, 'fr') : (a, b) => (b.stock > 0) - (a.stock > 0) || b.vedette - a.vedette || b.nouveau - a.nouveau);   // page d'un univers : A–Z (16/12)
   return `<h2 class="sr-only">${col ? esc(col.nom) + ' : les pièces' : 'Toutes les pièces'}</h2>` + ps.map((p, i) => carteHtml(p, cat, { eager: i < 4 })).join('');
 }
-// 18/12/2026 : sur la page Boutique (sans univers), guide « Quelle paire pour quelle envie ? » (même source que la page Histoire : public/assets/js/guide-paire.js)
+// 19/12/2026 : le guide « Quelle paire pour quelle envie ? » n'est plus sur la page Boutique (il casse l'expérience d'achat, surtout sur mobile) : il est dans le Journal (server/journal.mjs) et sur la page Histoire
 export function ssrSeoText(col, cat) {
-  if (!col) return cat ? guidePaireBoutique(cat.produits, { url: (s) => `/produit/${s}`, img: (src) => '/' + src }) : '';
+  if (!col) return '';
   if (!col.long) return '';
   return `<div class="univers-texte seo-texte"><div class="ut-tete"><span class="kicker">Notre univers</span><h2>${esc(col.nom)}</h2></div><div class="ut-corps">${col.long.map((t) => `<p>${esc(t)}</p>`).join('')}</div></div>`;
 }

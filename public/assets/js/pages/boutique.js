@@ -3,7 +3,6 @@ import { initLayout } from '../layout.js';
 import { asset } from '../api.js';
 import * as S from '../store.js';
 import { search, facettes, LABELS, COULEURS_HEX, matchesMatiere } from '../search.js';
-import { guidePaireBoutique } from '../guide-paire.js';
 import { carte, colNom, urlBoutique, urlCollection, urlPage, urlProduit, esc, $, $$, qs, reveal, nom, money } from '../ui.js';
 import { pourVous, recemmentVues } from '../reco.js';
 
@@ -38,7 +37,7 @@ function renderHead() {
     { const seo = $('#seotexte'); if (seo) seo.innerHTML = ''; }
     w.innerHTML = `<nav class="fil"><a href="${urlPage('index')}">Accueil</a><span>/</span>Recherche</nav><h1>Résultats pour <em>« ${esc(st.q)} »</em></h1>`;
   } else {
-    { const seo = $('#seotexte'); if (seo && !seo.children.length) seo.innerHTML = guidePaireBoutique(S.produits(), { url: urlProduit, img: asset }); }   // aperçu sans serveur : le serveur l'écrit déjà pour Google
+    { const seo = $('#seotexte'); if (seo) seo.innerHTML = ''; }   // 19/12 : le guide « Quelle paire… » n'est plus sur la boutique (il est dans le Journal)
     w.innerHTML = `<nav class="fil"><a href="${urlPage('index')}">Accueil</a><span>/</span>Boutique</nav><h1>La <em>boutique</em></h1><p class="chapo">Une seule signature : chaque boucle d’oreilles porte un prénom et raconte une histoire.</p>`;
   }
 }

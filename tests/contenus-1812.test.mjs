@@ -1,4 +1,4 @@
-// Contenus « à relire » (18/12/2026) : 3e paragraphe des 5 univers, guide « Quelle paire pour quelle envie ? » (Boutique + Histoire),
+// Contenus « à relire » (18/12/2026) : 3e paragraphe des 5 univers, guide « Quelle paire pour quelle envie ? » (Journal + Histoire ; retiré de la Boutique le 19/12),
 // section « Quelle boucle d’oreilles offrir ? » (Occasions), paragraphe Express Genève (Livraison) — en français, anglais et allemand.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,12 +24,13 @@ const TROISIEMES = {
 test('chaque univers a son 3e paragraphe (rendu serveur, lisible par Google)', async () => {
   for (const [id, debut] of Object.entries(TROISIEMES)) assert.ok((await get(`/boutique/${id}`)).includes(debut), id);
 });
-test('Boutique : guide « Quelle paire pour quelle envie ? » avec modèles cliquables et vignettes', async () => {
-  const h = await get('/boutique');
+test('Journal : guide « Quelle paire pour quelle envie ? » avec modèles cliquables et vignettes ; plus rien dans la Boutique (19/12)', async () => {
+  const h = await get('/journal');
   assert.ok(h.includes('Quelle paire pour <em>quelle envie ?</em>'));
   for (const s of ['yara', 'christel', 'natalia', 'cleopatre', 'soraia']) { assert.ok(h.includes(`href="/produit/${s}"`), s); assert.ok(h.includes(`assets/img/ivoire/${s}/mini.webp`), `vignette ${s}`); }
   assert.ok(h.includes('Notre modèle :') && h.includes('Nos modèles :'));
-  assert.ok(!(await get('/boutique/eclatantes')).includes('Quelle paire pour'), 'le guide n’est que sur la page Boutique');
+  assert.ok(!(await get('/journal?categorie=tendances')).includes('Quelle paire pour'), 'pas sur les pages filtrées du Journal');
+  for (const p of ['/boutique', '/boutique/eclatantes']) assert.ok(!(await get(p)).includes('Quelle paire pour'), `le guide n’est plus sur ${p}`);
 });
 test('Histoire (section IV) : même guide, même source', async () => {
   const h = await get('/histoire');
@@ -55,9 +56,8 @@ test('Livraison : paragraphe Express Genève (FR, EN, DE)', async () => {
   assert.ok((await get('/en/livraison')).includes('a courier delivers in the afternoon, to your home, office or restaurant'));
   assert.ok((await get('/de/livraison')).includes('Für andere Adressen wählen Sie die Lieferung Rapid oder Standard.'));
 });
-test('Boutique EN/DE : guide traduit, « or » / « oder » intact', async () => {
-  const en = await get('/en/boutique'); assert.ok(en.includes('Which pair for <em>which mood?</em>') && en.includes('Our model:') && en.includes('>or<'));
-  const de = await get('/de/boutique'); assert.ok(de.includes('Unser Modell:') && de.includes('>oder<'));
+test('Boutique EN/DE : plus de guide (19/12)', async () => {
+  assert.ok(!(await get('/en/boutique')).includes('Which pair for') && !(await get('/de/boutique')).includes('Unser Modell:'));
 });
 
 test('le nom MAGALAÏ s’écrit en Brown Sugar (logo) dans les textes, jamais dans les adresses ni les balises', async () => {
