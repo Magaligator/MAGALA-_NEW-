@@ -250,11 +250,14 @@ ${assoc.length ? `<section class="jr-assoc" aria-labelledby="jr-assoc-t"><div cl
   return { html, article: a, meta: { path: `/journal/${a.slug}`, title: titre, description: desc, robots: publie ? 'index, follow, max-image-preview:large, max-snippet:-1' : 'noindex, nofollow', ogType: 'article', ogImage: img, ogDims: a.coverSrc ? [1000, 1250] : [1200, 630], ld, journal: true } };
 }
 
-/** Bandeau de l'accueil : les 3 derniers articles publiés (rien du tout tant qu'il n'y en a pas : aucune section vide). */
+/** Mention discrète du Journal sur l'accueil (19/12/2026 : plus de grandes photos d'articles) : un titre, une phrase, un lien vers le Journal et le dernier article en texte.
+ *  Rien du tout tant qu'aucun article n'est publié : aucune section vide. */
 export function ssrJournalHome(now = Date.now()) {
-  const pub = listePublique(now).slice(0, 3); if (!pub.length) return '';
-  return `<section class="section jr-accueil" aria-labelledby="jr-acc-t"><div class="wrap"><div class="section-tete"><span class="kicker centre">Le Journal</span><h2 id="jr-acc-t">L’art de porter <em>ses boucles d’oreilles</em></h2></div>
-<div class="jr-accueil-grille">${pub.map((a) => carteArticle(a)).join('')}</div><p class="jr-acc-lien"><a class="lien" href="/journal">Tous les articles du Journal</a></p></div></section>`;
+  const a = listePublique(now)[0]; if (!a) return '';
+  return `<section class="section jr-accueil jr-accueil-mini" aria-labelledby="jr-acc-t"><div class="wrap"><span class="kicker centre">Le Journal</span><h2 id="jr-acc-t">Découvrez le Journal <em>MAGALAÏ</em></h2>
+<p class="jr-acc-phrase">Conseils, inspirations et histoires pour porter ses boucles d’oreilles.</p>
+<p class="jr-acc-lien"><a class="lien" href="/journal">Entrer dans le Journal</a></p>
+<p class="jr-acc-lire">À lire : <a href="/journal/${esc(a.slug)}">${esc(a.titre)}</a></p></div></section>`;
 }
 /** Entrées du plan du site : articles publiés seulement (jamais les brouillons ni les aperçus). */
 export function sitemapJournal(now = Date.now()) {

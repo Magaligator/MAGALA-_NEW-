@@ -94,19 +94,23 @@
 .jr-assoc-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.8rem); }
 .jr-assoc .jr-carte:nth-child(n) { margin-top: 0 !important; }
 
-/* bandeau de l'accueil : 3 cartes, rien de plus */
-.jr-accueil-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.8rem); }
-.jr-acc-lien { text-align: center; margin: 1.6rem 0 0; }
+/* mention du Journal sur l'accueil : discrète, sans photo (19/12/2026) */
+.jr-accueil-mini { padding-block: clamp(1.8rem, 4vw, 3rem); text-align: center; }
+.jr-accueil-mini h2 { font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 300; margin: .35rem 0 .5rem; }
+.jr-acc-phrase { margin: 0 auto; max-width: 34rem; color: #6B5A5D; font-size: .98rem; }
+.jr-acc-lien { text-align: center; margin: 1rem 0 0; }
+.jr-acc-lire { margin: .7rem 0 0; font-size: .92rem; color: #6B5A5D; }
+.jr-acc-lire a { color: var(--bordeaux, #6E1423); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
 @media (max-width: 900px) {
   .jr-une { grid-template-columns: 1fr; }
-  .jr-mosaique, .jr-assoc-grille, .jr-accueil-grille { grid-template-columns: 1fr 1fr; }
+  .jr-mosaique, .jr-assoc-grille { grid-template-columns: 1fr 1fr; }
   .jr-mosaique .jr-carte:nth-child(3n + 2) { margin-top: 0; }
   .jr-mosaique .jr-carte:nth-child(2n) { margin-top: clamp(1.4rem, 4vw, 2.6rem); }
   .jr-univers-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 620px) {
-  .jr-mosaique, .jr-assoc-grille, .jr-accueil-grille { grid-template-columns: 1fr; }
+  .jr-mosaique, .jr-assoc-grille { grid-template-columns: 1fr; }
   .jr-univers-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .jr-sel-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } .jr-sel-grille .carte:nth-child(3) { display: none; }
   .jr-selection { margin-inline: -1.5rem; }
@@ -156,7 +160,7 @@ html.am body:has(.jr-hero) .header { margin-bottom: calc(-1 * var(--h-header)); 
 .jr-carte h3 { font-weight: 300; font-size: clamp(1.55rem, 2.1vw, 2.05rem); }
 .jr-carte h3 a { color: var(--bordeaux); }
 .jr-carte .jr-meta { margin-top: .3rem; }
-.jr-assoc .jr-carte-visuel, .jr-accueil-grille .jr-carte-visuel { border-radius: 999px 999px 0 0; }
+.jr-assoc .jr-carte-visuel { border-radius: 999px 999px 0 0; }
 
 @media (max-width: 900px) {
   .jr-hero { grid-template-columns: 1fr; min-height: 0; }
