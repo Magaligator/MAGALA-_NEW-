@@ -103,6 +103,8 @@ for mot, pos in (('essai-boucle-eclatantes', 12), ('invitee-ajuste-boucle', 24),
 # 16/12 (soir) : les 4 nouvelles photos sont réparties dans la galerie (3e, 9e, 17e, 26e place) au lieu de finir toutes à la fin
 for mot, pos in (('robe-dentelle-grande-boucle', 2), ('serveur-plateau-flutes', 8), ('manteau-noir-essai-boucle', 16), ('portrait-paillettes-bonnet', 25)):
     k = next(i for i, it in enumerate(items) if it['base'].endswith('-' + mot)); items.insert(pos, items.pop(k))
+# 19/12 : la photo du groupe aux sacs rouges (dernière) passe au milieu de la galerie (27e place)
+k = next(i for i, it in enumerate(items) if it['base'].endswith('-groupe-sacs-rouges')); items.insert(26, items.pop(k))
 print(f'{len(items)} photos, {total / 1e6:.1f} Mo au total')
 
 chemin = lambda it, lg: f"assets/img/soiree-lancement/{it['base']}-{lg}.webp"

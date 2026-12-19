@@ -530,6 +530,26 @@
    }
   },
   {
+   "n": 50,
+   "base": "soiree-lancement-magalai-11-decembre-2026-50-groupe-sacs-rouges",
+   "alt": "Un groupe d’invitées pose avec les sacs rouges MAGALAÏ devant le rideau bordeaux — soirée de lancement MAGALAÏ",
+   "legende": "Un groupe d’invitées pose avec les sacs rouges MAGALAÏ devant le rideau bordeaux",
+   "dims": {
+    "480": [
+     480,
+     337
+    ],
+    "800": [
+     800,
+     561
+    ],
+    "1400": [
+     1400,
+     982
+    ]
+   }
+  },
+  {
    "n": 11,
    "base": "soiree-lancement-magalai-11-decembre-2026-11-preparation-de-la-table",
    "alt": "Deux personnes de l’équipe disposent les créations sur la table avant l’arrivée des invitées — soirée de lancement MAGALAÏ",
@@ -1066,26 +1086,6 @@
     "1400": [
      1400,
      1867
-    ]
-   }
-  },
-  {
-   "n": 50,
-   "base": "soiree-lancement-magalai-11-decembre-2026-50-groupe-sacs-rouges",
-   "alt": "Un groupe d’invitées pose avec les sacs rouges MAGALAÏ devant le rideau bordeaux — soirée de lancement MAGALAÏ",
-   "legende": "Un groupe d’invitées pose avec les sacs rouges MAGALAÏ devant le rideau bordeaux",
-   "dims": {
-    "480": [
-     480,
-     337
-    ],
-    "800": [
-     800,
-     561
-    ],
-    "1400": [
-     1400,
-     982
     ]
    }
   }
