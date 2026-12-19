@@ -80,7 +80,7 @@ export function carte(p, { ajout = true } = {}) {
     <span class="carte-meta">${esc(collection(p.collection)?.nom || '')}</span>
     <span class="carte-prix">${money(p.prix)}</span>
   </div>
-  ${ajout ? (p.stock > 0 ? `<button class="carte-ajout" data-add="${p.slug}">Ajouter au panier</button>` : `<a class="carte-ajout" href="${urlProduit(p.slug)}#prevenir" style="display:grid;place-items:center">Me prévenir</a>`) : ''}
+  ${ajout ? (p.stock > 0 ? `<button class="carte-ajout" data-add="${p.slug}">Ajouter au panier</button>` : `<span class="carte-ajout" aria-disabled="true" style="display:grid;place-items:center;opacity:.55;cursor:default">Épuisée</span>`) : ''}
 </article>`;
 }
 

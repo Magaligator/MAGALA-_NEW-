@@ -1,7 +1,7 @@
-// Fiche produit : galerie multi-angles + zoom, prénom en Brown Sugar, stock, « me prévenir », livraison, recommandations
+// Fiche produit : galerie multi-angles + zoom, prénom en Brown Sugar, stock, livraison, recommandations
 import { initLayout, openCart } from '../layout.js';
 import * as S from '../store.js';
-import { asset, demanderRetour, LANG } from '../api.js';
+import { asset, LANG } from '../api.js';
 import { icon } from '../icons.js';
 import { esc, $, $$, nom, money, urlPage, urlProduit, urlCollection, urlBoutique, toast, reveal, carte, teintes, pastillesFiche, petite, altPhoto } from '../ui.js';
 import { img } from '../store.js';
@@ -75,8 +75,7 @@ function renderFiche() {
       ${p.personnalite ? `<p class="personnalite">« ${esc(p.personnalite)} »</p>` : ''}
       <div class="attributs">${p.matiere ? `<span>${esc(p.matiere)}</span>` : ''}${pierreDistincte ? `<span>${esc(p.pierre)}</span>` : ''}<span>${esc(S.collection(p.collection)?.accroche || '')}</span></div>
       <div class="stock-ligne ${epuise ? 'epuise' : bas ? 'bas' : ''}"><i></i>${epuise ? 'Envolée, elle a déjà trouvé sa paire d’oreilles.' : bas ? `Plus que ${p.stock} exemplaire${p.stock > 1 ? 's' : ''}` : 'En stock — prête à partir'}</div>
-      ${epuise ? `<div class="prevenir" id="prevenir"><h3>Prévenez-moi de son retour</h3><p>Laissez votre e-mail : nous vous écrivons dès que ${esc(p.nom)} est de nouveau disponible.</p>
-        <form id="form-prevenir" novalidate><div class="champ" style="margin:0"><label for="pv-mail">Votre e-mail</label><input id="pv-mail" type="email" autocomplete="email" required placeholder="prenom@exemple.ch"><span class="err" id="pv-err"></span></div><button class="btn plein" type="submit" style="margin-top:.8rem">Me prévenir</button></form></div>`
+      ${epuise ? ''
       : `<div class="achat"><div class="qte" id="qte"><button type="button" data-d="-1" aria-label="Moins">${icon('minus')}</button><span id="qte-val" aria-live="polite">1</span><button type="button" data-d="1" aria-label="Plus">${icon('plus')}</button></div>
          <button class="btn" id="btn-ajout" type="button">Ajouter au panier</button></div>
          <p class="aide" id="aide-stock" style="margin:.6rem 0 0">${S.inCart(p.slug) ? `${S.inCart(p.slug)} déjà dans votre panier.` : ''}</p>`}
@@ -99,7 +98,7 @@ function renderFiche() {
     </div>
   </div>`;
   bindGallery(); bindBuy();
-  $('#barre-achat').innerHTML = `<span class="prix">${money(p.prix)}</span>${epuise ? `<a class="btn" href="#prevenir">Me prévenir</a>` : `<button class="btn" id="btn-ajout-m">Ajouter au panier</button>`}`;
+  $('#barre-achat').innerHTML = `<span class="prix">${money(p.prix)}</span>${epuise ? `<span class="btn" aria-disabled="true" style="opacity:.55">Épuisée</span>` : `<button class="btn" id="btn-ajout-m">Ajouter au panier</button>`}`;
   const bar = $('#barre-achat'); const target = $('.achat, .prevenir');
   if (target && 'IntersectionObserver' in window) new IntersectionObserver(([en]) => bar.classList.toggle('on', !en.isIntersecting && en.boundingClientRect.top < 0), { threshold: 0 }).observe(target);
 }
@@ -152,11 +151,6 @@ function bindBuy() {
     else toast(r.raison === 'max' ? `Il ne reste que ${p.stock} exemplaire(s) — déjà dans votre panier.` : 'Cette pièce est épuisée.');
   };
   $('#btn-ajout')?.addEventListener('click', add); document.addEventListener('click', (e) => { if (e.target.closest('#btn-ajout-m')) add(); });
-  $('#form-prevenir')?.addEventListener('submit', async (e) => {
-    e.preventDefault(); const m = $('#pv-mail').value.trim(); const err = $('#pv-err');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) { err.textContent = 'Merci de vérifier votre e-mail.'; return; }
-    try { await demanderRetour(p.slug, m); $('#prevenir').innerHTML = `<h3>C’est noté ✓</h3><p>Nous vous écrirons à <b>${esc(m)}</b> dès que ${esc(p.nom)} sera de retour.</p>`; } catch (er) { err.textContent = er.message || 'Une erreur est survenue.'; }
-  });
 }
 
 renderFiche();
@@ -166,5 +160,4 @@ $('#similaires').innerHTML = (() => {
     + (rv.length ? `<div class="rev" style="margin-top:3rem"><div class="rangee-titre"><h2 class="titre-l">Récemment <em>vues</em></h2></div><div class="rangee">${rv.map((x) => carte(x)).join('')}</div></div>` : '');
 })();
 reveal();
-if (location.hash === '#prevenir') $('#prevenir')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 S.on('cart', () => { const a = $('#aide-stock'); if (a) a.textContent = S.inCart(p.slug) ? `${S.inCart(p.slug)} dans votre panier.` : ''; });

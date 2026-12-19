@@ -14,14 +14,14 @@ export function initQuickView({ root, card, imgEl, mainEl, thumbsEl, infoEl, pre
     imgEl.src = asset(photos[0].src); imgEl.alt = `Boucles d’oreilles ${p.nom} — ${photos[0].label || 'vue d’ensemble'}`;
     thumbsEl.innerHTML = photos.length > 1 ? photos.map((im, i) => `<button type="button" class="${i ? '' : 'on'}" data-i="${i}" aria-label="${esc(im.label || 'Vue ' + (i + 1))}"><img src="${asset(im.src)}" alt="" loading="lazy" width="96" height="96"></button>`).join('') : '';
     const occ = (p.occasions || []).map(labelOcc).join(' · ');
-    const stock = enStock(p) ? (p.stock <= 3 ? `<span class="bas">● Plus que ${p.stock} en stock</span>` : '<span class="ok">● En stock</span> · Express possible') : `<span class="off">● Épuisée</span> · <a href="${urlProduit(p.slug)}#prevenir">Me prévenir au retour</a>`;
+    const stock = enStock(p) ? (p.stock <= 3 ? `<span class="bas">● Plus que ${p.stock} en stock</span>` : '<span class="ok">● En stock</span> · Express possible') : `<span class="off">● Épuisée</span>`;
     infoEl.innerHTML = `<p class="sp-qv-col">${esc(nomCol(p.collection))}${p.nouveau ? ' · Nouveau' : ''}</p>
       <h2 id="sp-qv-t">${nom(p, 'clamp(2.6rem,5vw,4.2rem)')}</h2>
       ${p.personnalite ? `<p class="sp-qv-quote">« ${esc(p.personnalite)} »</p>` : ''}
       ${p.description ? `<p class="sp-qv-desc">${esc(p.description)}</p>` : ''}
       <dl class="sp-qv-spec">${p.matiere ? `<div><dt>Matière</dt><dd>${esc(p.matiere)}</dd></div>` : ''}${p.pierre ? `<div><dt>Pierre</dt><dd>${esc(p.pierre)}</dd></div>` : ''}${occ ? `<div><dt>Idéale pour</dt><dd>${esc(occ)}</dd></div>` : ''}</dl>
       <div class="sp-qv-buy"><span class="sp-qv-px">${money(p.prix)}</span>
-        ${enStock(p) ? `<button class="sp-btn" type="button" data-add="${p.slug}">Ajouter au panier</button>` : `<a class="sp-btn ghost" href="${urlProduit(p.slug)}#prevenir">Me prévenir</a>`}
+        ${enStock(p) ? `<button class="sp-btn" type="button" data-add="${p.slug}">Ajouter au panier</button>` : `<span class="sp-btn ghost" aria-disabled="true">Épuisée</span>`}
         <button class="sp-fav2" type="button" data-fav="${p.slug}" aria-pressed="${S.isFav(p.slug)}" aria-label="Ajouter ${esc(p.nom)} aux favoris"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></button></div>
       <p class="sp-qv-stock">${stock}</p>
       <a class="sp-qv-link" href="${urlProduit(p.slug)}">Voir la fiche complète →</a>`;

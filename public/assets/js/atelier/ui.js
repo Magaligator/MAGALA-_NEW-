@@ -61,7 +61,7 @@ export function createUI({ audio, lenis = () => null, onSpotOpen = () => {}, onS
       <div class="sp-chips">${chips.map((c) => `<span>${esc(c)}</span>`).join('')}</div>
       <p class="sp-etat">${esc(stockLabel(p))}</p>
       ${p.stock > 0 ? `<div class="sp-act"><div class="sp-qte"><button type="button" data-q="-1" aria-label="Moins">−</button><span aria-live="polite">${Math.min(spotQty, Math.max(1, dispo))}</span><button type="button" data-q="1" aria-label="Plus">+</button></div><button type="button" class="btn-at plein" id="sp-add" ${dispo === 0 ? 'disabled' : ''}>${dispo === 0 ? 'Déjà tout dans le panier' : 'Ajouter au panier'} <i></i></button></div>`
-        : `<a class="btn-at" href="${urlProduit(p.slug)}#prevenir">Me prévenir du retour <i></i></a>`}
+        : ''}
       <div class="sp-liens"><a class="lien-at" href="${urlProduit(p.slug)}">Fiche complète</a><button type="button" class="lien-at" id="sp-fav" aria-pressed="${S.isFav(p.slug)}">${S.isFav(p.slug) ? '♥ Dans mes favoris' : '♡ Ajouter aux favoris'}</button></div>`;
     $('#spot').setAttribute('aria-labelledby', 'sp-titre');
   }

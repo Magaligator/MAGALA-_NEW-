@@ -67,7 +67,7 @@ export function initFinder({ filtersEl, sumEl, gridEl, videEl, onOpen }) {
       <p class="sp-card-meta">${esc(nomCol(p.collection))}${p.pierre ? ' · ' + esc(p.pierre) : ''}</p></div>
       <button class="sp-card-hit" type="button" data-qv="${p.slug}" aria-label="Voir ${esc(p.nom)}, ${money(p.prix)}"></button>
       <button class="sp-fav" type="button" data-fav="${p.slug}" aria-pressed="${S.isFav(p.slug)}" aria-label="Ajouter ${esc(p.nom)} aux favoris">${icon('heart')}</button>
-      ${enStock(p) ? `<button class="sp-add" type="button" data-add="${p.slug}" aria-label="Ajouter ${esc(p.nom)} au panier">${icon('plus')}</button>` : `<a class="sp-add me" href="${urlProduit(p.slug)}#prevenir" aria-label="Me prévenir quand ${esc(p.nom)} revient">M’avertir</a>`}`;
+      ${enStock(p) ? `<button class="sp-add" type="button" data-add="${p.slug}" aria-label="Ajouter ${esc(p.nom)} au panier">${icon('plus')}</button>` : `<span class="sp-add me" aria-label="${esc(p.nom)} est épuisée">Épuisée</span>`}`;
     cartes.set(p.slug, el); return el;
   }
 

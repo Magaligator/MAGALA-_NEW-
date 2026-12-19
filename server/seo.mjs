@@ -36,7 +36,7 @@ const FAQ = [
   ['Jusqu’à quelle heure puis-je commander en Express ?', 'L’heure limite est indiquée sur chaque fiche produit et dans le panier : passé ce moment, votre commande part le jour ouvré suivant.'],
   ['L’Express est-il disponible partout ?', 'L’Express est réservé à Genève : il est assuré par coursier, le jour même. Pour toute autre adresse, choisissez Rapide ou Standard.'],
   ['Puis-je offrir sans que le destinataire voie le prix ?', 'Oui : cochez « C’est pour offrir » à l’étape Cadeau. Nous glissons un mot de votre main et aucun prix dans le colis.'],
-  ['Une pièce est épuisée : que faire ?', 'Sur sa fiche, laissez votre e-mail avec « Me prévenir » : nous vous écrivons dès qu’elle est de retour.'],
+  ['Une pièce est épuisée : que faire ?', 'Elle est partie avec sa nouvelle propriétaire : chaque pièce MAGALAÏ est limitée. Découvrez les autres boucles de la collection, ou écrivez-nous à info@magalai.ch si vous cherchez une pièce en particulier.'],
 ];
 
 // ------------------------------------------------------------------ données structurées
