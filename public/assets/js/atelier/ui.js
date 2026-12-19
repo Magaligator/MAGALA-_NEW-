@@ -91,7 +91,7 @@ export function createUI({ audio, lenis = () => null, onSpotOpen = () => {}, onS
     const sub = S.cartSubtotal(); const seuil = S.seuilGratuit(); const reste = seuil != null ? Math.max(0, seuil - sub) : 0;
     pied.innerHTML = `${seuil != null ? `<p class="at-liv">${reste > 0 ? `Plus que <b>${moneyExact(reste)}</b> pour la livraison Standard offerte` : '<b>Livraison Standard offerte</b> ✓'}</p>` : ''}
       <div class="at-total"><span class="lbl">Sous-total</span><b>${moneyExact(sub)}</b></div>
-      <p class="at-liv">Express le jour même, Rapide 1–2 jours ou Standard 3–5 jours : à choisir à l’étape suivante.</p>
+      <p class="at-liv">Express à Genève le jour même, Rapide 1–2 jours ou Standard 3–5 jours : à choisir à l’étape suivante.</p>
       <a class="btn-at plein gros" href="${urlPage('commande')}" id="at-commander">Commander <i></i></a>`;
   }
   function openCart() { renderCart(); openLayer('cart', '#tiroir-x'); audio?.swish(); }
@@ -144,7 +144,7 @@ export function createUI({ audio, lenis = () => null, onSpotOpen = () => {}, onS
   // ---------- bandeau défilant (les promesses, en boucle)
   function fillMarquee() {
     const cat = S.state.cat; const retours = cat?.retours?.jours || 14; const seuil = S.seuilGratuit();
-    const mots = ['Every earring tells her story', 'Livraison Express le jour même', 'Un prénom pour chaque paire', 'Écrin signature offert', `Retours sous ${retours} jours`, 'Argent 925 &amp; plaqué or 14 k', seuil != null ? `Livraison offerte dès CHF ${seuil}` : 'Livraison suivie', 'Créée à Genève'];
+    const mots = ['Every earring tells her story', 'Livraison Express à Genève le jour même', 'Un prénom pour chaque paire', 'Écrin signature offert', `Retours sous ${retours} jours`, 'Argent 925 &amp; plaqué or 14 k', seuil != null ? `Livraison offerte dès CHF ${seuil}` : 'Livraison suivie', 'Créée à Genève'];
     const seq = mots.map((m) => `<span>${m}<b>✦</b></span>`).join('');
     $('#marquee').innerHTML = seq + seq;
   }

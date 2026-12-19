@@ -16,7 +16,7 @@ const unique = (list) => [...new Map(list.map((p) => [p.slug, p])).values()];
 
 // ------------------------------------------------------------------ réassurance
 const jours = S.state.cat?.retours?.jours ?? 3;
-$('#reassure').innerHTML = [['bolt', 'Express', 'Commandé avant midi, livré le jour même'], ['truck', 'Livraison offerte', `Dès ${moneyExact(S.seuilGratuit() ?? 49.9)} (Standard)`], ['gift', 'Écrin cadeau', `${moneyExact(S.ecrinPrix())} l’écrin`], ['box', 'Échanges', `Acceptés sous ${jours} jours`]]
+$('#reassure').innerHTML = [['bolt', 'Express à Genève', 'Commandé avant midi, livré le jour même'], ['truck', 'Livraison offerte', `Dès ${moneyExact(S.seuilGratuit() ?? 49.9)} (Standard)`], ['gift', 'Écrin cadeau', `${moneyExact(S.ecrinPrix())} l’écrin`], ['box', 'Échanges', `Acceptés sous ${jours} jours`]]
   .map(([i, t, s]) => `<div class="reassure-item">${icon(i)}<div><b>${t}</b><span>${s}</span></div></div>`).join('');
 
 // ------------------------------------------------------------------ collections : une pièce emblème par collection

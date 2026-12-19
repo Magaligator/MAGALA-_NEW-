@@ -30,7 +30,7 @@ colorerPerles();
 
 // ------------------------------------------------------------------ aide « Comment pouvons-nous vous aider ? »
 const AIDE = [
-  { ic: 'bolt', t: 'Je la veux aujourd’hui', s: 'Express : livrée le jour même', href: urlBoutique({ dispo: 1 }), star: true },
+  { ic: 'bolt', t: 'Je la veux aujourd’hui', s: 'Express à Genève : livrée le jour même', href: urlBoutique({ dispo: 1 }), star: true },
   { ic: 'gift', t: 'Je cherche un cadeau', s: 'Écrin signature offert', href: urlBoutique({ occasion: 'cadeau' }) },
   { ic: 'moon', t: 'Une paire pour ce soir', s: 'Zircons, dorures, lumière', href: urlBoutique({ occasion: 'soiree' }) },
   { ic: 'search', t: 'Je cherche mon prénom', s: 'Tapez-le, on la retrouve', search: true },

@@ -84,7 +84,7 @@ function renderFiche() {
         <h2>Livraison en Suisse</h2>
         <p>Pour information : vous choisirez votre mode de livraison au moment de régler votre commande.</p>
         <ul>
-          <li><span>Express · ${esc(li('express')?.delai || 'le jour même')}</span><span>${esc(e.express)}</span><span>${money(li('express')?.prix || 15)}</span></li>
+          <li><span>Express à Genève · ${esc(li('express')?.delai || 'le jour même')}</span><span>${esc(e.express)}</span><span>${money(li('express')?.prix || 15)}</span></li>
           <li><span>Rapide · ${esc(li('rapide')?.delai || '1 à 2 jours')}</span><span>Reçue ${esc(e.rapide)}</span><span>${money(li('rapide')?.prix || 4.9)}</span></li>
           <li><span>Standard · ${esc(li('standard')?.delai || '3 à 5 jours')}</span><span>Reçue ${esc(e.standard)}${li('standard')?.gratuitDes ? ' · offerte dès CHF ' + Number(li('standard').gratuitDes).toFixed(2) : ''}</span><span>${money(li('standard')?.prix || 3.9)}</span></li>
         </ul>
@@ -93,7 +93,7 @@ function renderFiche() {
       <div class="accordeon">
         <details open><summary>Détails</summary><div class="contenu"><dl><dt>Collection</dt><dd>${esc(col?.nom || '')}</dd>${p.matiere ? `<dt>Matière</dt><dd>${esc(p.matiere)}</dd>` : ''}${p.finition ? `<dt>Finition</dt><dd>${esc(p.finition)}</dd>` : ''}${pierreDistincte ? `<dt>Pierre</dt><dd>${esc(p.pierre)}</dd>` : ''}${(p.couleurs || []).length ? `<dt>Couleurs</dt><dd>${esc(p.couleurs.map((c) => LABELS.couleur[c] || c).join(', '))}</dd>` : ''}${p.dimensions ? `<dt>Dimensions</dt><dd>${esc(p.dimensions)}</dd>` : ''}${p.poids ? `<dt>Poids</dt><dd>${esc(p.poids)}</dd>` : ''}${p.details ? `<dt>Forme et détails</dt><dd>${esc(p.details)}</dd>` : ''}<dt>Référence</dt><dd>${esc(p.ref)}</dd></dl></div></details>
         <details><summary>Entretien</summary><div class="contenu">Rangez vos boucles d’oreilles dans leur pochette, à l’abri de l’humidité. Évitez le contact avec les parfums, les crèmes et l’eau de mer ou de piscine ; essuyez-les d’un chiffon doux après le port.</div></details>
-        <details><summary>Livraison &amp; retours</summary><div class="contenu">Trois vitesses au choix : Express le jour même, Rapide en 1 à 2 jours, Standard en 3 à 5 jours (offerte dès CHF ${Number(li('standard')?.gratuitDes ?? 49.9).toFixed(2)}). Échanges acceptés sous 3 jours. <a class="lien" href="${urlPage('livraison')}" style="display:inline-flex;margin-top:.5rem">Tout savoir</a></div></details>
+        <details><summary>Livraison &amp; retours</summary><div class="contenu">Trois vitesses au choix : Express à Genève le jour même, Rapide en 1 à 2 jours, Standard en 3 à 5 jours (offerte dès CHF ${Number(li('standard')?.gratuitDes ?? 49.9).toFixed(2)}). Échanges acceptés sous 3 jours. <a class="lien" href="${urlPage('livraison')}" style="display:inline-flex;margin-top:.5rem">Tout savoir</a></div></details>
       </div>
       <a class="lien-3d" href="${urlPage('index')}#piece=${p.slug}">${icon('cube')} La voir dans la boutique 3D</a>
     </div>

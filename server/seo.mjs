@@ -25,16 +25,16 @@ const colName = (cat, id) => cat.collections.find((c) => c.id === id)?.nom || id
 
 // mots-clés par collection (titres / descriptions) — modifiables dans data/catalogue.json (champs seoTitre, seoDescription)
 const COL_SEO = {
-  essentielles: { kw: 'boucles d’oreilles du quotidien', desc: 'Boucles d’oreilles faciles à porter au quotidien, petites ou grandes, du travail aux sorties : Les Essentielles MAGALAÏ. Express le jour même.' },
-  eclatantes: { kw: 'boucles d’oreilles zircon', desc: 'Boucles d’oreilles ornées de zircons et de pierres scintillantes pour briller en soirée : Les Éclatantes MAGALAÏ. Écrin cadeau, Express le jour même.' },
+  essentielles: { kw: 'boucles d’oreilles du quotidien', desc: 'Boucles d’oreilles faciles à porter au quotidien, petites ou grandes, du travail aux sorties : Les Essentielles MAGALAÏ. Express à Genève le jour même.' },
+  eclatantes: { kw: 'boucles d’oreilles zircon', desc: 'Boucles d’oreilles ornées de zircons et de pierres scintillantes pour briller en soirée : Les Éclatantes MAGALAÏ. Écrin cadeau, Express à Genève le jour même.' },
   precieuses: { kw: 'boucles d’oreilles argent & or', desc: 'Boucles d’oreilles en argent, plaqué or 14 k, plaqué or rose 14 k ou rhodié : la gamme Précieuses MAGALAÏ, pour une élégance raffinée. Écrin cadeau en option.' },
-  audacieuses: { kw: 'boucles d’oreilles audacieuses', desc: 'Boucles d’oreilles audacieuses : volumes sculptés, ajours, dorures franches. Les Audacieuses MAGALAÏ, pour celles qui osent. Express le jour même.' },
+  audacieuses: { kw: 'boucles d’oreilles audacieuses', desc: 'Boucles d’oreilles audacieuses : volumes sculptés, ajours, dorures franches. Les Audacieuses MAGALAÏ, pour celles qui osent. Express à Genève le jour même.' },
   nomades: { kw: 'boucles d’oreilles africaines', desc: 'Boucles d’oreilles aux influences africaines, bohèmes ou venues d’ailleurs, sophistiquées et décontractées : la collection Nomades MAGALAÏ raconte d’où l’on vient.' },
 };
 
 const FAQ = [
   ['Jusqu’à quelle heure puis-je commander en Express ?', 'L’heure limite est indiquée sur chaque fiche produit et dans le panier : passé ce moment, votre commande part le jour ouvré suivant.'],
-  ['L’Express est-il disponible partout ?', 'L’Express est assuré par coursier ; la zone desservie est précisée au moment de la commande. Hors zone, choisissez Rapide ou Standard.'],
+  ['L’Express est-il disponible partout ?', 'L’Express est réservé à Genève : il est assuré par coursier, le jour même. Pour toute autre adresse, choisissez Rapide ou Standard.'],
   ['Puis-je offrir sans que le destinataire voie le prix ?', 'Oui : cochez « C’est pour offrir » à l’étape Cadeau. Nous glissons un mot de votre main et aucun prix dans le colis.'],
   ['Une pièce est épuisée : que faire ?', 'Sur sa fiche, laissez votre e-mail avec « Me prévenir » : nous vous écrivons dès qu’elle est de retour.'],
 ];
@@ -151,7 +151,7 @@ function metaForFr(route, ctx) {
       const p = route.product; const mat = matierePublique(p.matiere).split(',')[0].trim().toLowerCase();
       let title = `${p.nom} : boucles d’oreilles${mat ? ' ' + mat : ''} | MAGALAÏ`;
       if (title.length > 62) title = `${p.nom} : boucles d’oreilles | MAGALAÏ`;   // matière trop longue (ex. argent plaqué or 14 k ou or rose 14 k) : on l’omet plutôt que de tronquer
-      const suffix = ` ${money(p.prix)} · ${colName(cat, p.collection)}. Livraison Express.`;
+      const suffix = ` ${money(p.prix)} · ${colName(cat, p.collection)}. Livraison Express à Genève.`;
       const desc = trunc(`${p.description} ${p.personnalite || ''}`.trim(), 158 - suffix.length) + suffix;
       const og = ogImageFor('produit', p.slug);
       return { ...base, path: `/produit/${p.slug}`, ogType: 'product', title, description: desc, ogImage: og,
@@ -161,7 +161,7 @@ function metaForFr(route, ctx) {
     case 'occasions':
       return { ...base, path: '/occasions', title: 'Occasions spéciales et soirée de lancement | MAGALAÏ', description: 'Les boucles d’oreilles MAGALAÏ portées pour de vrai : revivez en photos la soirée de lancement du 11 décembre 2026.', ogImage: ogImageFor('default'), ld: [crumbs(['Occasions spéciales', null]), soireeLd()].filter(Boolean) };
     case 'livraison':
-      return { ...base, path: '/livraison', title: 'Livraison Express le jour même, Rapide, Standard | MAGALAÏ', description: 'Trois modes de livraison pour vos boucles d’oreilles : Express le jour même, Rapide en 1 à 2 jours, Standard en 3 à 5 jours. Suivi, écrin et échanges.', ogImage: ogImageFor('default'), ld: [crumbs(['Livraison', null]), faqLd()] };
+      return { ...base, path: '/livraison', title: 'Livraison Express à Genève le jour même, Rapide, Standard | MAGALAÏ', description: 'Trois modes de livraison pour vos boucles d’oreilles : Express à Genève le jour même, Rapide en 1 à 2 jours, Standard en 3 à 5 jours. Suivi, écrin et échanges.', ogImage: ogImageFor('default'), ld: [crumbs(['Livraison', null]), faqLd()] };
     case 'histoire':
       return { ...base, path: '/histoire', title: 'Notre histoire : chaque boucle d’oreilles a un prénom | MAGALAÏ', description: 'MAGALAÏ est un surnom d’adolescence devenu signature : des boucles d’oreilles qui portent chacune un prénom de femme et racontent une histoire.', ogImage: ogImageFor('default'),
         ld: [crumbs(['Histoire', null]), { '@context': 'https://schema.org', '@type': 'AboutPage', name: 'Notre histoire', url: abs('/histoire'), isPartOf: { '@id': SITE_ID() }, about: { '@id': ORG_ID() } }] };
@@ -252,7 +252,7 @@ export function metaFor(route, ctx) {
   const out = { ...m, path: withLang(m.path, lang), title: tr(m.title), description: tr(m.description), ld: (m.ld || []).filter(Boolean).map((l) => localizeLd(l, tr, lang)) };
   if (route.page === 'produit') {
     const p = route.product; const { cat } = ctx;
-    const suffix = ` ${money(p.prix)} · ${colName(cat, p.collection)}. ${lang === 'de' ? 'Express-Lieferung.' : 'Express delivery.'}`;
+    const suffix = ` ${money(p.prix)} · ${colName(cat, p.collection)}. ${lang === 'de' ? 'Express-Lieferung in Genf.' : 'Express delivery in Geneva.'}`;
     out.description = trunc(`${tr(p.description)} ${tr(p.personnalite || '')}`.trim(), 158 - suffix.length) + suffix;
   }
   return out;
@@ -345,7 +345,7 @@ export function sitemapXml(cat, { lastmod = {}, extra = [] } = {}) {
 }
 export const robotsTxt = () => `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /event\nDisallow: /commande\nDisallow: /merci\n\nSitemap: ${abs('/sitemap.xml')}\n`;
 export function llmsTxt(cat, journal = []) {
-  return `# MAGALAÏ\n\n> Boutique suisse de boucles d’oreilles fantaisies et précieuses (« Every earring tells her story »). Chaque pièce porte un prénom de femme. Livraison Express le jour même, Rapide (1 à 2 jours) ou Standard (3 à 5 jours). Prix en CHF.\n\n## Collections\n${cat.collections.map((c) => `- [${c.nom}](${abs('/boutique/' + c.id)}) : ${c.texte}`).join('\n')}\n\n## Pages utiles\n- [Boutique](${abs('/boutique')})\n- [Occasions : cadeaux, soirées, événements](${abs('/occasions')})\n- [Livraison et retours](${abs('/livraison')})\n- [Notre histoire](${abs('/histoire')})\n- [Contact](${abs('/contact')})${journal.length ? `\n- [Le Journal : conseils et inspirations](${abs('/journal')})` : ''}\n${journal.length ? `\n## Le Journal\n${journal.map((j) => `- [${j.titre}](${abs('/journal/' + j.slug)})`).join('\n')}\n` : ''}\n## Produits\n${cat.produits.map((p) => `- [${p.nom}](${abs('/produit/' + p.slug)}) : ${p.description} ${money(p.prix)}`).join('\n')}\n`;
+  return `# MAGALAÏ\n\n> Boutique suisse de boucles d’oreilles fantaisies et précieuses (« Every earring tells her story »). Chaque pièce porte un prénom de femme. Livraison Express à Genève le jour même, Rapide (1 à 2 jours) ou Standard (3 à 5 jours). Prix en CHF.\n\n## Collections\n${cat.collections.map((c) => `- [${c.nom}](${abs('/boutique/' + c.id)}) : ${c.texte}`).join('\n')}\n\n## Pages utiles\n- [Boutique](${abs('/boutique')})\n- [Occasions : cadeaux, soirées, événements](${abs('/occasions')})\n- [Livraison et retours](${abs('/livraison')})\n- [Notre histoire](${abs('/histoire')})\n- [Contact](${abs('/contact')})${journal.length ? `\n- [Le Journal : conseils et inspirations](${abs('/journal')})` : ''}\n${journal.length ? `\n## Le Journal\n${journal.map((j) => `- [${j.titre}](${abs('/journal/' + j.slug)})`).join('\n')}\n` : ''}\n## Produits\n${cat.produits.map((p) => `- [${p.nom}](${abs('/produit/' + p.slug)}) : ${p.description} ${money(p.prix)}`).join('\n')}\n`;
 }
 export const manifestJson = () => JSON.stringify({
   name: 'MAGALAÏ — boucles d’oreilles', short_name: 'MAGALAÏ', description: 'Every earring tells her story', lang: 'fr-CH', start_url: '/', scope: '/', display: 'standalone',
