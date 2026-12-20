@@ -97,12 +97,15 @@ export function processOrder(input) {
   if (commande.client.promo) {   // consentement donné au panier, sur le canal du reçu
     try { db.addAbonne({ canal: num ? 'sms' : 'email', adresse: num || commande.client.email, prenom: commande.client.prenom, source: 'commande', ref: commande.numero }); } catch (e) { console.error('[abonnes]', e.message); }
   }
-  for (const p of epuises) {
-    const enAttente = db.pendingAlerts(p.slug).length;
-    mail.send(mail.templates.stockEpuise(p, { enAttente }));
-  }
-  for (const p of bas) mail.send(mail.templates.stockBas(p));
+  alertesStock({ epuises, bas });   // paiement en ligne : epuises/bas sont vides ici, les alertes partent au paiement confirmé (handleStripeEvent)
   return { commande, epuises, bas };
+}
+
+/** E-mails « Plus en stock » / « Stock bas » à la boutique. Appelé quand la pièce quitte réellement le stock (commande validée hors Stripe, ou paiement Stripe confirmé). */
+function alertesStock({ epuises = [], bas = [], manque = [], commande = null } = {}) {
+  for (const p of epuises) mail.send(mail.templates.stockEpuise(p, { enAttente: db.pendingAlerts(p.slug).length }));
+  for (const p of bas) mail.send(mail.templates.stockBas(p));
+  if (manque.length && commande) mail.send(mail.templates.paiementSansStock(commande, manque));
 }
 
 /** Réapprovisionnement : passe le stock de 0 à n>0 → prévient les clientes en attente */
@@ -125,11 +128,14 @@ export async function handleStripeEvent(ev) {
   if (!o) return { ignore: 'commande inconnue' };
   if (s.payment_status !== 'paid') return { attente: true };   // paiement asynchrone pas encore confirmé
   if (s.currency !== 'chf' || s.amount_total !== Math.round(o.total * 100)) { console.error('[stripe] montant inattendu', o.numero, s.amount_total, s.currency); return { refuse: 'montant' }; }
-  let commande;
-  if (o.statut === 'en_attente_paiement') ({ commande } = db.setOrderStatus(o.id, 'payee'));
-  else if (o.statut === 'annulee' && o.abandonnee) commande = db.reprendreAbandonnee(o.id);   // payée après l'annulation automatique : on la rétablit
+  let r;
+  if (o.statut === 'en_attente_paiement') r = db.setOrderStatus(o.id, 'payee');   // 21/12/2026 : c'est ICI que la pièce quitte le stock (le premier qui paie l'a)
+  else if (o.statut === 'annulee' && o.abandonnee) r = db.reprendreAbandonnee(o.id);   // payée après l'annulation automatique : on la rétablit
   else return { deja: o.statut };
+  const { commande } = r;
+  alertesStock({ epuises: r.epuises, bas: r.bas, manque: r.manque, commande });   // « Plus en stock » : seulement maintenant que le paiement est confirmé
   mail.send(mail.templates.commandeProprietaire(commande));   // « Nouvelle commande » : seulement maintenant que le paiement est confirmé
+  if (r.manque.length) return { payee: commande.numero, manque: r.manque };   // une autre cliente a payé la dernière pièce avant : pas de reçu tant que la boutique n'a pas tranché (remboursement ou réassort)
   envoyerRecu(commande);   // la cliente reçoit son reçu (SMS ou e-mail) maintenant que le paiement est confirmé
   return { payee: commande.numero };
 }
@@ -167,6 +173,8 @@ export async function handleApi(req, res, url) {
       const o = db.getOrderByNumero(String(b.n || ''));
       if (!o || o.token !== String(b.t || '')) return json(res, 404, { erreur: 'Commande introuvable' });
       if (!stripe.enabled() || o.paiement !== 'stripe' || o.statut !== 'en_attente_paiement') return json(res, 409, { erreur: 'Cette commande n’est pas à payer en ligne.' });
+      const indispo = db.piecesIndisponibles(o);   // pièce payée entre-temps par quelqu'un d'autre : on n'ouvre pas la page de paiement
+      if (indispo.length) return json(res, 409, { erreur: `${indispo.map((x) => x.nom).join(', ')} : cette pièce vient d’être achetée par une autre cliente et n’est plus disponible.`, code: 'stock', manque: indispo });
       try { return json(res, 200, { url: (await stripe.createCheckout(o, { lang: b.lang })).url }); } catch (e) { console.error('[stripe]', e.message); return json(res, 502, { erreur: 'Le paiement en ligne est momentanément indisponible. Écrivez-nous à info@magalai.ch.' }); }
     }
     if (route === 'POST /api/stripe/webhook') {   // appelé par Stripe : corps brut + signature ; aucune session, aucune donnée de la cliente
@@ -313,6 +321,7 @@ async function handleAdmin(req, res, url, route) {
   if (route === 'POST /api/admin/commande-statut') {
     const b = await readJson(req);
     const r = db.setOrderStatus(Number(b.id), String(b.statut));
+    alertesStock({ epuises: r.epuises, bas: r.bas, manque: r.manque, commande: r.commande });   // statut changé à la main vers « payée » sur une commande Stripe : la pièce quitte le stock maintenant
     for (const slug of new Set(r.restock)) { const p = db.getProduct(slug); const q = r.commande.lignes.filter((l) => l.slug === slug).reduce((n, l) => n + l.qty, 0); afterStockChange(slug, p.stock - q, p.stock); }   // une création peut avoir plusieurs lignes (couleurs)
     return json(res, 200, { commande: r.commande });
   }

@@ -30,7 +30,7 @@ test('Stripe : pas d’e-mail « Nouvelle commande » tant que le paiement n’e
 test('paiement jamais terminé : annulé après le délai, pièce remise en vente, ligne masquée', () => {
   const avant = stock();
   const { commande } = processOrder(cmd());
-  assert.equal(stock(), avant - 1);
+  assert.equal(stock(), avant);   // 21/12/2026 : la pièce ne quitte le stock qu'au paiement confirmé
   assert.equal(db.annulerImpayeesStripe(120), 0);   // trop récente : on ne touche à rien
   assert.equal(db.getOrderByNumero(commande.numero).statut, 'en_attente_paiement');
   assert.ok(db.annulerImpayeesStripe(-1) >= 1);

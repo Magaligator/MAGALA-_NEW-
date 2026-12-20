@@ -44,6 +44,17 @@ export const templates = {
         + (enAttente ? p(`${enAttente} cliente(s) ont demandé à être prévenue(s) de son retour.`) : '')
         + p(`<a href="${url}" style="color:#6e1423">Mettre à jour le stock dans l'admin</a>`)) };
   },
+  /** Paiement Stripe reçu alors qu'une autre cliente a payé la dernière pièce avant : la boutique doit rembourser ou réapprovisionner → info@magalai.ch */
+  paiementSansStock(o, manque = []) {
+    const url = `${base()}/admin`;
+    const liste = manque.map((m) => `${m.nom} (voulu ${m.voulu}, en stock ${m.dispo})`).join(' ; ');
+    const text = `ATTENTION : la commande ${o.numero} (${o.client.prenom} ${o.client.nom}, ${chf(o.total)}) est payée, mais le stock ne suffit plus : ${liste}.\nUne autre cliente a payé la pièce avant elle.\nRéapprovisionnez, ou remboursez cette commande dans Stripe puis annulez-la dans l'admin. La cliente n'a PAS reçu de confirmation.\n${url}\n`;
+    return { to: config.ownerEmail, subject: `À traiter : ${o.numero} payée mais pièce déjà vendue`, type: 'paiement-sans-stock', ref: o.numero, text,
+      html: layout(`Commande ${o.numero} payée, pièce déjà vendue`, p(`La commande <b>${esc(o.numero)}</b> (${esc(o.client.prenom)} ${esc(o.client.nom)}, ${chf(o.total)}) est payée, mais le stock ne suffit plus : ${esc(liste)}.`)
+        + p('Une autre cliente a payé cette pièce avant elle. Réapprovisionnez, ou remboursez cette commande dans Stripe puis annulez-la dans l’admin.')
+        + p('La cliente n’a <b>pas</b> reçu de confirmation.')
+        + p(`<a href="${url}" style="color:#6e1423">Ouvrir l'admin</a>`)) };
+  },
   stockBas(prod) {
     const text = `Il ne reste que ${prod.stock} exemplaire(s) de ${prod.nom} (${prod.ref}).\n${base()}/admin\n`;
     return { to: config.ownerEmail, subject: `Stock bas : ${prod.nom} (${prod.stock} restant)`, type: 'stock-bas', ref: prod.slug, text,

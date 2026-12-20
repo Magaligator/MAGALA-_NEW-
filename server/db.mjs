@@ -63,6 +63,9 @@ export function openDb(file = config.dbFile) {
   for (const [c, def] of [['nom_source', 'TEXT'], ['provisoire', 'INTEGER NOT NULL DEFAULT 0'], ['ref_listing', 'TEXT'], ['finition', 'TEXT'], ['details', 'TEXT'], ['a_valider', 'TEXT'], ['prix_modifie_le', 'TEXT']]) if (!cols.includes(c)) db.exec(`ALTER TABLE produits ADD COLUMN ${c} ${def}`);
   const colsC = db.prepare('PRAGMA table_info(commandes)').all().map((c) => c.name);
   for (const [c, def] of [['ecrins', 'INTEGER NOT NULL DEFAULT 0'], ['ecrin_prix', 'REAL NOT NULL DEFAULT 0'], ['abandonnee', 'INTEGER NOT NULL DEFAULT 0']]) if (!colsC.includes(c)) db.exec(`ALTER TABLE commandes ADD COLUMN ${c} ${def}`);
+  // 21/12/2026 : une commande Stripe ne retire sa pièce du stock qu'au paiement confirmé. `stock_retire` = 1 si la pièce a déjà quitté le stock pour cette commande
+  // (toutes les commandes existantes : oui, sauf les annulées, dont la pièce a été remise en vente).
+  if (!colsC.includes('stock_retire')) { db.exec('ALTER TABLE commandes ADD COLUMN stock_retire INTEGER NOT NULL DEFAULT 1'); db.exec("UPDATE commandes SET stock_retire = 0 WHERE statut = 'annulee'"); }
   applyMigrations(db);   // migrations versionnées (module événement, etc.)
   // 16/12/2026 : Anissa blanche épuisée — la fiche ne cite plus cette couleur (remplacements ciblés et sans effet une fois faits ; un texte retouché dans l'admin n'est pas écrasé)
   try {
@@ -255,6 +258,9 @@ export function computeShipping(modeId, sousTotal) {
  * Crée une commande de façon atomique : vérifie le stock, le décrémente, enregistre.
  * Retourne { commande, epuises:[produits qui tombent à 0], bas:[produits sous le seuil d'alerte] }.
  */
+/** La commande retient-elle ses pièces dans le stock ? Paiement en ligne (Stripe) : seulement une fois payée (le premier qui paie a la pièce). Autres modes : dès la création, jusqu'à l'annulation. */
+export const retientStock = (paiement, statut) => statut !== 'annulee' && (paiement !== 'stripe' || ['payee', 'preparation', 'expediee', 'livree'].includes(statut));
+
 /** « 1223 Cologny » ou « CH-1223 » saisi dans la case NPA : on garde seulement le numéro (4 à 5 chiffres) */
 const npaNet = (s) => { const m = String(s || '').match(/\d{4,5}/); return m ? m[0] : String(s || '').replace(/\s/g, ''); };
 
@@ -336,10 +342,12 @@ export function createOrder(input) {
       const base = fin ? `${p.nom} (${fin})` : p.nom; const lignesCouleur = new Map();
       for (const [c, q] of parCouleur.get(p.slug) || [['', qty]]) { const k = couleurDe(p, c); lignesCouleur.set(k, (lignesCouleur.get(k) || 0) + q); }
       for (const [c, q] of lignesCouleur) d.prepare('INSERT INTO commande_lignes (commande_id, slug, nom, prix, qty) VALUES (?,?,?,?,?)').run(id, p.slug, c ? `${base} — ${c}` : base, p.prix, q);
+      if (!retientStock(paiement, statut)) continue;   // Stripe : la pièce ne quitte le stock qu'au paiement confirmé (setOrderStatus → « payee »), pas à la validation du panier
       const { apres } = adjustStock(p.slug, -qty, 'commande', numero);
       if (apres === 0) epuises.push(rowToProduct(d.prepare('SELECT * FROM produits WHERE slug = ?').get(p.slug)));
       else if (config.lowStockAlert > 0 && apres <= config.lowStockAlert) bas.push(rowToProduct(d.prepare('SELECT * FROM produits WHERE slug = ?').get(p.slug)));
     }
+    if (!retientStock(paiement, statut)) d.prepare('UPDATE commandes SET stock_retire = 0 WHERE id = ?').run(id);
     d.exec('COMMIT');
     return { commande: getOrder(id), epuises, bas };
   } catch (e) {
@@ -353,7 +361,7 @@ function rowToOrder(r, lignes) {
   return {
     id: r.id, numero: r.numero, token: r.token, statut: r.statut, paiement: r.paiement, livraison: r.livraison,
     sousTotal: r.sous_total, frais: r.frais, ecrins: r.ecrins || 0, ecrinPrix: r.ecrin_prix || 0, total: r.total, client: P(r.client, {}), adresse: P(r.adresse, {}),
-    cadeau: P(r.cadeau, {}), note: r.note, createdAt: r.created_at, updatedAt: r.updated_at, abandonnee: !!r.abandonnee, lignes,
+    cadeau: P(r.cadeau, {}), note: r.note, createdAt: r.created_at, updatedAt: r.updated_at, abandonnee: !!r.abandonnee, stockRetire: r.stock_retire !== 0, lignes,
   };
 }
 export function getOrder(id) {
@@ -387,7 +395,7 @@ export function replaceOrderLine(id, { ligneId, slug, prix = null, qty = null } 
     if (meme && nouveauPrix === l.prix) throw new OrderError('Rien à changer : choisissez une autre pièce ou un autre prix', { code: 'inchange' });
     if (meme && n !== l.qty) throw new OrderError('Pour une même pièce, modifiez toute la ligne', { code: 'qty' });
     const stocks = [];
-    if (!meme) {
+    if (!meme && o.stockRetire) {   // une commande qui ne retient pas encore ses pièces (paiement en attente) ne touche pas au stock
       const dispo = p.stock - (heldMap(d).get(p.ref) || 0);   // pièces retenues par la vente privée : indisponibles
       if (dispo < n) throw new OrderError(`Stock insuffisant pour ${p.nom} : ${Math.max(0, dispo)} disponible(s)`, { status: 409, code: 'stock' });
       const nv = adjustStock(p.slug, -n, 'remplacement dans une commande', o.numero); stocks.push({ slug: p.slug, ...nv });
@@ -421,11 +429,26 @@ export function annulerImpayeesStripe(minutes = 120) {
 export function reprendreAbandonnee(id) {
   const r = setOrderStatus(id, 'payee');
   getDb().prepare('UPDATE commandes SET abandonnee = 0 WHERE id = ?').run(id);
-  return getOrder(id) || r.commande;
+  return { ...r, commande: getOrder(id) || r.commande };
+}
+
+/** Une commande encore impayée peut-elle toujours être servie ? Renvoie les pièces dont le stock disponible (hors pièces retenues par la vente privée) est devenu insuffisant.
+ *  Sert avant d'ouvrir (ou de rouvrir) la page de paiement : la première cliente qui paie a la pièce, les suivantes la voient indisponible. */
+export function piecesIndisponibles(o) {
+  const d = getDb(); const held = heldMap(d); const parPiece = new Map();
+  for (const l of o.lignes) parPiece.set(l.slug, (parPiece.get(l.slug) || 0) + l.qty);
+  const manque = [];
+  for (const [slug, qty] of parPiece) {
+    const p = d.prepare('SELECT * FROM produits WHERE slug = ?').get(slug);
+    const dispo = p ? p.stock - (held.get(p.ref) || 0) : 0;
+    if (!p || !p.actif || dispo < qty) manque.push({ slug, nom: p ? p.nom : slug, voulu: qty, disponible: Math.max(0, dispo) });
+  }
+  return manque;
 }
 
 export const ORDER_STATUTS = ['en_attente_paiement', 'payee', 'preparation', 'expediee', 'livree', 'annulee'];
-/** Change le statut ; une annulation remet les pièces en stock (une seule fois). */
+/** Change le statut. Le stock suit : une commande qui retient ses pièces (voir retientStock) les a retirées du stock, une qui n'en retient plus les remet — une seule fois, grâce à `stock_retire`.
+ *  Renvoie { commande, restock:[slug remis en stock], epuises:[pièces tombées à 0], bas:[pièces sous le seuil], manque:[pièces payées mais plus assez en stock] }. */
 export function setOrderStatus(id, statut) {
   if (!ORDER_STATUTS.includes(statut)) throw new Error('Statut inconnu');
   const d = getDb();
@@ -433,15 +456,28 @@ export function setOrderStatus(id, statut) {
   try {
     const o = getOrder(id);
     if (!o) throw new Error('Commande introuvable');
-    const restock = [];
-    if (statut === 'annulee' && o.statut !== 'annulee') {
+    const restock = [], epuises = [], bas = [], manque = [];
+    const doit = retientStock(o.paiement, statut);
+    if (o.stockRetire && !doit) {
       for (const l of o.lignes) { adjustStock(l.slug, l.qty, 'annulation', o.numero); restock.push(l.slug); }
-    } else if (o.statut === 'annulee' && statut !== 'annulee') {
-      for (const l of o.lignes) { adjustStock(l.slug, -l.qty, 'réactivation', o.numero); }
+      d.prepare('UPDATE commandes SET stock_retire = 0 WHERE id = ?').run(id);
+    } else if (!o.stockRetire && doit) {
+      const raison = o.paiement === 'stripe' ? 'paiement' : 'réactivation';
+      const parPiece = new Map(); for (const l of o.lignes) parPiece.set(l.slug, (parPiece.get(l.slug) || 0) + l.qty);
+      for (const [slug, qty] of parPiece) {
+        const p = d.prepare('SELECT * FROM produits WHERE slug = ?').get(slug);
+        if (!p) continue;
+        if (p.stock < qty) manque.push({ slug, nom: p.nom, voulu: qty, dispo: p.stock });   // payée alors qu'une autre cliente a payé avant : jamais de stock négatif, la boutique est prévenue
+        const { apres } = adjustStock(slug, -qty, raison, o.numero);
+        const fiche = () => rowToProduct(d.prepare('SELECT * FROM produits WHERE slug = ?').get(slug));
+        if (apres === 0) epuises.push(fiche());
+        else if (config.lowStockAlert > 0 && apres <= config.lowStockAlert) bas.push(fiche());
+      }
+      d.prepare('UPDATE commandes SET stock_retire = 1 WHERE id = ?').run(id);
     }
     d.prepare("UPDATE commandes SET statut = ?, updated_at = ?, livree_at = CASE WHEN ? = 'livree' THEN COALESCE(livree_at, ?) ELSE livree_at END WHERE id = ?").run(statut, now(), statut, now(), id);   // réception effective : départ du délai de retour
     d.exec('COMMIT');
-    return { commande: getOrder(id), restock };
+    return { commande: getOrder(id), restock, epuises, bas, manque };
   } catch (e) { try { d.exec('ROLLBACK'); } catch { /* */ } throw e; }
 }
 
