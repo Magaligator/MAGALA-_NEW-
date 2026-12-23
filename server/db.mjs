@@ -78,11 +78,13 @@ export function openDb(file = config.dbFile) {
   } catch { /* base de test minimale */ }
   // 17/12/2026 : les adresses des fiches suivent les prénoms (Annie, Valeria, Hermèsa). Renommage sans effet une fois fait ; anciennes adresses : redirection 301 (server.mjs).
   try { renommerFiches(db); } catch (e) { console.error('[base] renommage des fiches :', e.message); }
+  // 23/12/2026 : Anaïs devient Patricia — le texte des photos du Journal suit.
+  try { db.prepare("UPDATE journal_articles SET cover_alt = replace(cover_alt, 'Anaïs', 'Patricia') WHERE cover_src LIKE '%/ivoire/anais/%'").run(); } catch { /* base de test minimale */ }
   for (let i = 0; i < 2; i++) { const r = repairSchema(db); if (r.length) console.log(`[base] schéma complété : ${r.join(', ')}`); else break; }   // 2 passages : un index peut dépendre d'une colonne ajoutée au 1er
   return db;
 }
 /** Fiches dont l'adresse (slug) change : [ancien, nouveau, prénom affiché]. Le stock, les commandes, les alertes et les photos suivent. */
-export const FICHES_RENOMMEES = Object.freeze([['agnie', 'annie', null], ['vale', 'valeria', null], ['hermes', 'hermesa', 'Hermèsa'], ['mystere', 'iyao', 'Iyao']]);
+export const FICHES_RENOMMEES = Object.freeze([['agnie', 'annie', null], ['vale', 'valeria', null], ['hermes', 'hermesa', 'Hermèsa'], ['mystere', 'iyao', 'Iyao'], ['anais', 'patricia', 'Patricia']]);
 export function renommerFiches(d) {
   for (const [ancien, nouveau, nom] of FICHES_RENOMMEES) {
     const a = d.prepare('SELECT 1 FROM produits WHERE slug = ?').get(ancien); const n = d.prepare('SELECT 1 FROM produits WHERE slug = ?').get(nouveau);

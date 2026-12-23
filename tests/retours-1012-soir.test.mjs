@@ -55,7 +55,7 @@ test('photos lots 3 et 5 : bonnes pièces, anciennes photos retirées', () => {
 test('22 h : toutes les pièces en vente, photos Batch6, couleurs Hinda, versions 480 px et textes alternatifs', async () => {
   const ids = (s) => get(s).images.map((i) => i.id);
   assert.ok(!ids('anissa').includes('vue-3') && !ids('natalia').includes('vue-3'));
-  assert.ok(ids('anais').includes('porte-1')); assert.deepEqual(ids('aliah'), ['ensemble', 'vue-1', 'vue-2', 'porte-1']);
+  assert.ok(ids('patricia').includes('porte-1')); assert.deepEqual(ids('aliah'), ['ensemble', 'vue-1', 'vue-2', 'porte-1']);
   assert.deepEqual(get('hinda').images.map((i) => i.label), ['Vert', 'Noir', 'Noir', 'Portée — vert', 'Portée — noir']);
   for (const s of ['rose', 'nadine', 'tecla', 'solange']) assert.equal(get(s).actif, false, s + ' : retirée le 11/12');
   for (const s of ['cleopatre', 'nefertiti', 'malaika', 'kimia', 'iyao']) { assert.equal(get(s).actif, true, s); assert.equal(get(s).prix, 100, s); assert.ok(get(s).aValider.includes('prix'), s); }

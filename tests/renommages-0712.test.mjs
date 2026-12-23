@@ -18,8 +18,8 @@ const source = JSON.parse(readFileSync(path.join(ROOT, 'data/catalogue.json'), '
 const pub = JSON.parse(readFileSync(path.join(ROOT, 'public/assets/data/catalogue.json'), 'utf8')).produits;
 const get = (slug) => source.find((p) => p.slug === slug);
 
-test('catalogue : Seli et Nathalie existent, Nat et Patricia n’existent plus', () => {
-  for (const s of ['nat', 'patricia']) { assert.equal(get(s), undefined, s); assert.equal(pub.find((p) => p.slug === s), undefined, s); }
+test('catalogue : Seli et Nathalie existent, Nat n’existe plus', () => {
+  for (const s of ['nat', 'anais']) { assert.equal(get(s), undefined, s); assert.equal(pub.find((p) => p.slug === s), undefined, s); }
   const seli = get('seli'); assert.equal(seli.nom, 'Seli'); assert.equal(seli.collection, 'essentielles'); assert.equal(seli.ref, 'MG-047'); assert.equal(seli.type, 'creoles');
   const nath = get('nathalie'); assert.equal(nath.nom, 'Nathalie'); assert.equal(nath.ref, 'MG-030'); assert.equal(nath.collection, 'precieuses');
   for (const p of [seli, nath]) for (const im of p.images) { assert.ok(im.src.includes(`/${p.slug}/`), im.src); assert.ok(existsSync(path.join(ROOT, 'public', im.src)), im.src); }
@@ -37,11 +37,11 @@ test('Camila : texte conforme à la charte et aux photos (lilas, vert olive, cha
   assert.doesNotMatch(c.description, /bleu/); assert.deepEqual(c.couleurs, ['lilas', 'vert', 'or']);
 });
 
-test('anciennes adresses : /produit/nat → /produit/seli et /produit/patricia → /produit/nathalie (301)', async () => {
-  for (const [a, b] of [['nat', 'seli'], ['patricia', 'nathalie']]) {
+test('anciennes adresses : /produit/nat → /produit/seli et /produit/anais → /produit/patricia (301)', async () => {
+  for (const [a, b] of [['nat', 'seli'], ['anais', 'patricia']]) {
     const r = await fetch(`${B}/produit/${a}`, { redirect: 'manual' });
     assert.equal(r.status, 301); assert.equal(r.headers.get('location'), `/produit/${b}`);
     const h = await (await fetch(`${B}/produit/${b}`)).text();
-    assert.match(h, new RegExp(`<title>${b === 'seli' ? 'Seli' : 'Nathalie'}`));
+    assert.match(h, new RegExp(`<title>${b === 'seli' ? 'Seli' : 'Patricia'}`));
   }
 });
