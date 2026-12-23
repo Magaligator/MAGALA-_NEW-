@@ -70,6 +70,26 @@
    }
   },
   {
+   "n": 55,
+   "base": "soiree-lancement-magalai-11-decembre-2026-55-invitees-manteaux-noirs-dj",
+   "alt": "Deux invitées en manteau noir, une coupe à la main, se penchent en souriant sur la table des créations, le DJ en arrière-plan — soirée de lancement MAGALAÏ",
+   "legende": "Deux invitées en manteau noir, une coupe à la main, se penchent en souriant sur la table des créations, le DJ en arrière-plan",
+   "dims": {
+    "480": [
+     480,
+     320
+    ],
+    "800": [
+     800,
+     533
+    ],
+    "1400": [
+     1400,
+     933
+    ]
+   }
+  },
+  {
    "n": 49,
    "base": "soiree-lancement-magalai-11-decembre-2026-49-equipe-polos-bordeaux",
    "alt": "L’équipe de la soirée en polos bordeaux MAGALAÏ, devant le rideau de velours bordeaux — soirée de lancement MAGALAÏ",
@@ -130,6 +150,26 @@
    }
   },
   {
+   "n": 56,
+   "base": "soiree-lancement-magalai-11-decembre-2026-56-invitees-table-chemin-rouge",
+   "alt": "Des invitées observent les créations sur la table au chemin rouge, devant les rideaux de velours bordeaux et un bouquet d’herbes de la pampa — soirée de lancement MAGALAÏ",
+   "legende": "Des invitées observent les créations sur la table au chemin rouge, devant les rideaux de velours bordeaux et un bouquet d’herbes de la pampa",
+   "dims": {
+    "480": [
+     480,
+     720
+    ],
+    "800": [
+     800,
+     1200
+    ],
+    "1400": [
+     1400,
+     2100
+    ]
+   }
+  },
+  {
    "n": 20,
    "base": "soiree-lancement-magalai-11-decembre-2026-20-invitee-fourrure-brune",
    "alt": "Une invitée en fourrure brune se penche sur les boucles d’oreilles, l’équipe en arrière-plan — soirée de lancement MAGALAÏ",
@@ -166,6 +206,46 @@
     "1400": [
      1400,
      2100
+    ]
+   }
+  },
+  {
+   "n": 57,
+   "base": "soiree-lancement-magalai-11-decembre-2026-57-boucles-hermesa",
+   "alt": "Boucles d’oreilles Hermesa à double anneau serti de zircons sur un présentoir doré, étiquette à CHF 69 — soirée de lancement MAGALAÏ",
+   "legende": "Boucles d’oreilles Hermesa à double anneau serti de zircons sur un présentoir doré, étiquette à CHF 69",
+   "dims": {
+    "480": [
+     480,
+     640
+    ],
+    "800": [
+     800,
+     1067
+    ],
+    "1400": [
+     1400,
+     1867
+    ]
+   }
+  },
+  {
+   "n": 58,
+   "base": "soiree-lancement-magalai-11-decembre-2026-58-ecrin-aliah-oursons",
+   "alt": "Parure Aliah en oursons de zircons à cœur, dans un écrin rouge MAGALAÏ « Every earring tells her story », étiquette à CHF 39 — soirée de lancement MAGALAÏ",
+   "legende": "Parure Aliah en oursons de zircons à cœur, dans un écrin rouge MAGALAÏ « Every earring tells her story », étiquette à CHF 39",
+   "dims": {
+    "480": [
+     480,
+     640
+    ],
+    "800": [
+     800,
+     1067
+    ],
+    "1400": [
+     1400,
+     1867
     ]
    }
   },

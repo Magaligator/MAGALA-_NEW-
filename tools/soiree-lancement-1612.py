@@ -68,8 +68,13 @@ P = [
  ('DSC06230-125', 'portrait-paillettes-bonnet', 'Deux invitées posent côte à côte, l’une en haut à paillettes et veste blanche, l’autre en pull beige et bonnet de fourrure'),
  ('DSC06092-83', 'manteau-noir-essai-boucle', 'Une invitée en manteau noir à col de fourrure essaie une boucle d’oreille, des coupes de champagne au premier plan'),
  ('DSC05999-69', 'serveur-plateau-flutes', 'Un serveur en polo bordeaux MAGALAÏ porte un plateau de flûtes de champagne'),
+ # 23/12 : 4 photos ajoutées (dossier Events/11Dec26/Photos)
+ ('DSC06022-71', 'invitees-manteaux-noirs-dj', 'Deux invitées en manteau noir, une coupe à la main, se penchent en souriant sur la table des créations, le DJ en arrière-plan'),
+ ('DSC06014-70', 'invitees-table-chemin-rouge', 'Des invitées observent les créations sur la table au chemin rouge, devant les rideaux de velours bordeaux et un bouquet d’herbes de la pampa'),
+ ('DSC06036-74', 'boucles-hermesa', 'Boucles d’oreilles Hermesa à double anneau serti de zircons sur un présentoir doré, étiquette à CHF 69'),
+ ('DSC06130-89', 'ecrin-aliah-oursons', 'Parure Aliah en oursons de zircons à cœur, dans un écrin rouge MAGALAÏ « Every earring tells her story », étiquette à CHF 39'),
 ]
-assert len(P) == 54 and len({p[0] for p in P}) == 54
+assert len(P) == 58 and len({p[0] for p in P}) == 58
 
 SRGB = ImageCms.createProfile('sRGB')
 def ouvre(f):
@@ -105,6 +110,9 @@ for mot, pos in (('robe-dentelle-grande-boucle', 2), ('serveur-plateau-flutes', 
     k = next(i for i, it in enumerate(items) if it['base'].endswith('-' + mot)); items.insert(pos, items.pop(k))
 # 19/12 : la photo du groupe aux sacs rouges (dernière) passe au milieu de la galerie (27e place)
 k = next(i for i, it in enumerate(items) if it['base'].endswith('-groupe-sacs-rouges')); items.insert(26, items.pop(k))
+# 23/12 : les 4 nouvelles photos sont réparties parmi les premières (4e, 8e, 11e, 12e place)
+for mot, pos in (('invitees-manteaux-noirs-dj', 3), ('invitees-table-chemin-rouge', 7), ('boucles-hermesa', 10), ('ecrin-aliah-oursons', 11)):
+    k = next(i for i, it in enumerate(items) if it['base'].endswith('-' + mot)); items.insert(pos, items.pop(k))
 print(f'{len(items)} photos, {total / 1e6:.1f} Mo au total')
 
 chemin = lambda it, lg: f"assets/img/soiree-lancement/{it['base']}-{lg}.webp"
