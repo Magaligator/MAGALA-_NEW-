@@ -18,7 +18,8 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 mkdirSync(path.join(pub, 'assets/img/og'), { recursive: true });
 const tmp = path.join(root, 'tools', '.tmp'); mkdirSync(tmp, { recursive: true });
 
-const svg = (text, fill, h, opts = {}) => { const r = layoutName(text, opts); return `<svg viewBox="0 0 ${r.w} ${r.h}" style="height:${h}px;width:auto;display:block;overflow:visible"><path fill="${fill}" d="${r.d}"/></svg>`; };
+const svg = (text, fill, h, opts = {}) => { const r = layoutName(text, opts); if (opts.maxW && (h * r.w) / r.h > opts.maxW) h = (opts.maxW * r.h) / r.w;   /* 23/12 : un long prénom ou nom d'univers se réduit au lieu de passer sous la photo */
+  return `<svg viewBox="0 0 ${r.w} ${r.h}" style="height:${h}px;width:auto;display:block;overflow:visible"><path fill="${fill}" d="${r.d}"/></svg>`; };
 const FONTS = `
 @font-face{font-family:'Cormorant Garamond';src:url('${F('assets/fonts/cormorant-garamond-latin-wght-normal.woff2')}');font-weight:300 700}
 @font-face{font-family:'Cormorant Garamond';src:url('${F('assets/fonts/cormorant-garamond-latin-wght-italic.woff2')}');font-weight:300 700;font-style:italic}
@@ -38,16 +39,16 @@ const tplAccueil = () => `<style>${FONTS} body{background:#2b1519} .ph{position:
 .lg{position:absolute;left:44px;top:40px;padding:14px 26px 12px;background:rgba(110,20,35,.94);border-bottom:2px solid #B8923A}</style>
 <img class="ph" src="${F('assets/img/ivoire/christel/porte-1.webp')}"><div class="lg">${svg('MAGALAÏ', '#F1D682', 44)}</div><div class="lab"><b>Christel</b><em>Le soleil doré</em></div>`;
 
-const tplCollection = (c, p) => `<style>${FONTS} body{${VELVET}} .n{position:absolute;left:70px;top:200px}.k{margin-top:30px;font:600 22px 'Josefin Slab';letter-spacing:.26em;text-transform:uppercase;color:#fff}
+const tplCollection = (c, p) => `<style>${FONTS} body{${VELVET}} .n{position:absolute;left:70px;top:200px}.k{margin-top:30px;max-width:580px;font:600 22px 'Josefin Slab';letter-spacing:.2em;text-transform:uppercase;color:#fff}
 .m{position:absolute;left:70px;bottom:60px;opacity:.95}.a{position:absolute;right:90px;bottom:0;width:380px;height:560px;background:#F6EFE2;border-radius:190px 190px 0 0}.a::after{content:'';position:absolute;inset:-12px -12px 0;border:2px solid #F1D682;border-bottom:0;border-radius:200px 200px 0 0}
 .a img{position:absolute;left:8%;top:18%;width:84%;height:66%;object-fit:contain;filter:drop-shadow(0 24px 22px rgba(61,10,19,.3))}</style>
-<div class="n">${svg(c.nom, '#F1D682', 66)}<div class="k">${c.accroche}</div></div><div class="m">${svg('MAGALAÏ', '#F1D682', 46)}</div><div class="a"><img src="${F(p.images[0].src)}"></div>`;
+<div class="n">${svg(c.nom, '#F1D682', 66, { maxW: 540 })}<div class="k">${c.accroche}</div></div><div class="m">${svg('MAGALAÏ', '#F1D682', 46)}</div><div class="a"><img src="${F(p.images[0].src)}"></div>`;
 
 const tplProduct = (p, col) => `<style>${FONTS} body{background:radial-gradient(120% 100% at 68% 45%,#fff 0%,#fff 45%,#F6EFE2 100%)} .f{position:absolute;inset:22px;border:2px solid #B8923A;opacity:.55}
 .k{position:absolute;left:80px;top:96px;font:600 21px 'Josefin Slab';letter-spacing:.26em;text-transform:uppercase;color:#8A6A1C}.n{position:absolute;left:80px;top:150px}
 .pr{position:absolute;left:84px;top:380px;font:600 46px 'Josefin Slab';letter-spacing:.08em;color:#2B1519}.d{position:absolute;left:84px;top:450px;width:430px;font:italic 400 30px/1.25 'Cormorant Garamond';color:#6E1423}
 .m{position:absolute;left:84px;bottom:50px}.i{position:absolute;right:70px;top:50px;width:560px;height:530px;object-fit:contain;filter:drop-shadow(0 30px 28px rgba(61,10,19,.28))}</style>
-<div class="f"></div><div class="k">${col.nom}</div><div class="n">${svg(p.nom, '#6E1423', 128)}</div><div class="pr">CHF ${Number.isInteger(p.prix) ? p.prix + '.–' : Number(p.prix).toFixed(2)}</div><div class="d">« ${p.personnalite} »</div><div class="m">${svg('MAGALAÏ', '#6E1423', 34)}</div><img class="i" src="${F(p.images[0].src)}">`;
+<div class="f"></div><div class="k">${col.nom}</div><div class="n">${svg(p.nom, '#6E1423', 128, { maxW: 440 })}</div><div class="pr">CHF ${Number.isInteger(p.prix) ? p.prix + '.–' : Number(p.prix).toFixed(2)}</div><div class="d">« ${p.personnalite} »</div><div class="m">${svg('MAGALAÏ', '#6E1423', 34)}</div><img class="i" src="${F(p.images[0].src)}">`;
 
 const M = layoutName('M', { pad: 0 });
 const tplIcon = (size, { full = true } = {}) => `<style>*{margin:0;box-sizing:border-box}body{width:${size}px;height:${size}px;background:#6E1423;display:grid;place-items:center;${full ? '' : 'border-radius:22%'}}svg{height:${Math.round(size * 0.5)}px;width:auto}</style>${svg('M', '#F1D682', Math.round(size * 0.5), { pad: 0 })}`;

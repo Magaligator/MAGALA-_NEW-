@@ -131,8 +131,8 @@ function metaForFr(route, ctx) {
   const crumbs = (...rest) => breadcrumbLd([['Accueil', '/'], ...rest]);
   switch (route.page) {
     case 'home':
-      return { ...base, path: '/', title: 'MAGALAÏ | Boucles d’oreilles design et idées cadeaux',
-        description: 'Belles boucles d’oreilles au design unique, en matières hypoallergéniques. Le cadeau idéal pour les femmes de votre vie, livré le jour même à Genève.',
+      return { ...base, path: '/', title: 'MAGALAÏ | Boucles d’oreilles fantaisie et précieuses',
+        description: 'Boucles d’oreilles fantaisie et précieuses MAGALAÏ : argent 925, plaqué or. Designs uniques, un prénom par paire. Livraison Express le jour même à Genève.',
         ogImage: ogImageFor('accueil'), ld: [organizationLd(), websiteLd()] };
     case 'boutique': {
       const ps = cat.produits;
@@ -163,7 +163,7 @@ function metaForFr(route, ctx) {
     case 'livraison':
       return { ...base, path: '/livraison', title: 'Livraison Express à Genève le jour même, Rapide, Standard | MAGALAÏ', description: 'Trois modes de livraison pour vos boucles d’oreilles : Express à Genève le jour même, Rapide en 1 à 2 jours, Standard en 3 à 5 jours. Suivi, écrin et échanges.', ogImage: ogImageFor('default'), ld: [crumbs(['Livraison', null]), faqLd()] };
     case 'histoire':
-      return { ...base, path: '/histoire', title: 'Notre histoire : chaque boucle d’oreilles a un prénom | MAGALAÏ', description: 'MAGALAÏ est un surnom d’adolescence devenu signature : des boucles d’oreilles qui portent chacune un prénom de femme et racontent une histoire.', ogImage: ogImageFor('default'),
+      return { ...base, path: '/histoire', title: 'Notre histoire : chaque boucle d’oreilles a un prénom | MAGALAÏ', description: 'Découvrez MAGALAÏ, créatrice de boucles d’oreilles fantaisie et précieuses à Genève : chaque paire porte un prénom de femme et raconte une histoire.', ogImage: ogImageFor('default'),
         ld: [crumbs(['Histoire', null]), { '@context': 'https://schema.org', '@type': 'AboutPage', name: 'Notre histoire', url: abs('/histoire'), isPartOf: { '@id': SITE_ID() }, about: { '@id': ORG_ID() } }] };
     case 'contact':
       return { ...base, path: '/contact', title: 'Contact | MAGALAÏ — boucles d’oreilles', description: 'Une question sur une pièce, une commande ou un cadeau ? Écrivez à MAGALAÏ : info@magalai.ch, +41 79 851 00 79 ou Instagram.', ogImage: ogImageFor('default'),
