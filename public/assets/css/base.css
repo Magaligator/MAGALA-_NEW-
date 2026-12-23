@@ -217,6 +217,8 @@ p { margin: 0 0 1em; }
 .menu-mobile nav { display: grid; margin-top: 1rem; }
 .menu-mobile nav a { padding: 1rem 0; border-bottom: 1px solid var(--ligne); font-family: var(--f-titre); font-size: 1.9rem; color: var(--bordeaux); display: flex; align-items: center; justify-content: space-between; }
 .menu-mobile nav a small { font-family: var(--f-texte); font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gris); }
+/* 23/12/2026 : très petits téléphones (360 px) — l'icône panier dépassait de l'écran */
+@media (max-width: 380px) { .header-in { gap: .4rem; } .header .icon-btn { width: 38px; height: 38px; } .actions { gap: 0; } .header .logo { width: clamp(118px, 38vw, 150px); } }
 @media (max-width: 640px) {
   :root { --h-header: 64px; --w: min(1360px, 100% - 2rem); }
   :root { --h-annonce: 44px; }   /* 16/12 : l'annonce Express tient sur 2 lignes (« Express · livré le jour même » / « Commandez avant midi ») au lieu d'être coupée */
