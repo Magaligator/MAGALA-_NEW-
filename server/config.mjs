@@ -96,5 +96,5 @@ export const SHOP = {
   retours: { jours: 3 },                                   // échanges acceptés sous 3 jours
   ecrinCadeau: { prix: 2.9 },                              // écrin cadeau en option : CHF 2.90 pièce (n'entre pas dans le calcul de la livraison offerte)
   cadeau: { ecrin: true, message: true },
-  contact: { email: 'info@magalai.ch', tel: '+41 79 851 00 79', instagram: 'magalai_bouclesdoreilles', site: 'www.magalai.ch' },
+  contact: { email: 'info@magalai.ch', tel: '+41 79 851 00 79', instagram: 'magalal_bouclesdoreilles', site: 'www.magalai.ch' },
 };

@@ -30,7 +30,7 @@ test('libellés : « Occasions spéciales », échanges sous 3 jours, pied de pa
   assert.ok(l.includes("'Occasions spéciales'")); assert.ok(l.includes('Échanges sous 3 jours'));
   assert.ok(l.includes("icon('instagram')") && l.includes("icon('mail')") && l.includes("icon('phone')"));
   assert.match(l, /Fait par <a href="https:\/\/websituation\.ch"[^>]*>Websituation<\/a>/); assert.ok(l.includes('websituation.ch</a>'));
-  assert.match(rd('public/livraison.html'), /échanges sont acceptés sous 3 jours/); assert.match(rd('public/contact.html'), /ic-ct[\s\S]{0,400}@magalai_bouclesdoreilles/);
+  assert.match(rd('public/livraison.html'), /échanges sont acceptés sous 3 jours/); assert.match(rd('public/contact.html'), /ic-ct[\s\S]{0,400}@magalal_bouclesdoreilles/);
   assert.ok(rd('public/contact.html').includes('info@magalai.ch'));
 });
 test('assistance : bulle de discussion + bouton Appeler +41 79 851 00 79, branchée sur les pages boutique', async () => {

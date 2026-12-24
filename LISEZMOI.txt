@@ -134,7 +134,7 @@ attente partent au prochain démarrage (ou bouton « Envoyer les e-mails en atte
     après le premier affichage, dimensions d'images déclarées (pas de saut de mise en page).
   • Audit automatique :  node tools/audit_seo.mjs http://127.0.0.1:8800   (site lancé)  → 0 erreur au dernier contrôle.
   À FAIRE une fois en ligne : déclarer le site dans Google Search Console (balise dans .env : GSC_VERIFICATION), envoyer
-  /sitemap.xml, créer la fiche Google Business si pertinent, lier l'Instagram @magalai_bouclesdoreilles au site.
+  /sitemap.xml, créer la fiche Google Business si pertinent, lier l'Instagram @magalal_bouclesdoreilles au site.
 
 
 8. MISE EN LIGNE
