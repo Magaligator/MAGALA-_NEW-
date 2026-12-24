@@ -80,9 +80,9 @@ function persistCart() { LS.set('mg.cart', state.cart); }
 export const cartLines = () => state.cart.map((l) => ({ ...l, p: bySlug(l.slug) })).filter((l) => l.p);
 export const cartCount = () => state.cart.reduce((s, l) => s + l.qty, 0);
 export const cartSubtotal = () => cartLines().reduce((s, l) => s + l.p.prix * l.qty, 0);
-export function shipping(modeId, sousTotal = cartSubtotal()) {
+export function shipping(modeId, sousTotal = cartSubtotal(), pays = 'Suisse') {
   const m = livraisons().find((x) => x.id === modeId); if (!m) return null;
-  return { ...m, frais: m.gratuitDes != null && sousTotal >= m.gratuitDes ? 0 : m.prix };
+  return { ...m, frais: pays === 'Suisse' && m.gratuitDes != null && sousTotal >= m.gratuitDes ? 0 : m.prix };
 }
 export const seuilGratuit = () => livraisons().find((x) => x.gratuitDes != null)?.gratuitDes ?? null;
 /** Écrin cadeau (option payante, au plus un par paire du panier) */

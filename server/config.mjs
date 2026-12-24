@@ -88,7 +88,7 @@ export const config = {
 export const SHOP = {
   devise: 'CHF',
   livraison: [
-    { id: 'standard', nom: 'Standard', delai: '3 à 5 jours ouvrés', prix: 3.9, gratuitDes: 49.9, note: 'Offerte dès CHF 49.90' },
+    { id: 'standard', nom: 'Standard', delai: '3 à 5 jours ouvrés', prix: 3.9, gratuitDes: 49.9, note: 'En Suisse : offerte dès CHF 49.90' },
     { id: 'rapide', nom: 'Rapide', delai: '1 à 2 jours ouvrés', prix: 4.9, gratuitDes: null, note: 'Colis suivi' },
     { id: 'express', nom: 'Express', delai: 'Le jour même', prix: 15, gratuitDes: null, note: 'Coursier à la maison, au bureau ou au restaurant — vous choisissez · commande passée avant midi · livré l’après-midi · Genève ; hors zone : sur devis (appelez le +41 79 851 00 79 ou écrivez à info@magalai.ch)', vedette: true,
       zones: ['1201', '1202', '1203', '1204', '1205', '1206', '1207', '1208', '1212', '1223', '1227'] },   // 16/12/2026 : zones Express à CHF 15 ; hors zone : devis de livraison

@@ -6,7 +6,7 @@ export const asset = (p) => (/^(https?:|data:|blob:|\/)/.test(p) ? p : ROOT + p)
 
 const FALLBACK_EXTRA = {
   livraison: [
-    { id: 'standard', nom: 'Standard', delai: '3 à 5 jours ouvrés', prix: 3.9, gratuitDes: 49.9, note: 'Offerte dès CHF 49.90' },
+    { id: 'standard', nom: 'Standard', delai: '3 à 5 jours ouvrés', prix: 3.9, gratuitDes: 49.9, note: 'En Suisse : offerte dès CHF 49.90' },
     { id: 'rapide', nom: 'Rapide', delai: '1 à 2 jours ouvrés', prix: 4.9, gratuitDes: null, note: 'Colis suivi' },
     { id: 'express', nom: 'Express', delai: 'Le jour même', prix: 15, gratuitDes: null, note: 'Coursier à la maison, au bureau ou au restaurant — vous choisissez · commande passée avant midi', vedette: true },
   ],

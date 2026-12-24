@@ -9,6 +9,15 @@ import { esc, $, $$, nom, money, moneyExact, urlPage, urlProduit, toast } from '
 await initLayout({ active: '' });
 const wrap = $('#commande-wrap');
 const L = S.livraisons();
+const SANS_NPA = ['Côte d’Ivoire', 'Ghana'];   // même liste que le serveur
+const paysChoisi = () => $('#pays')?.value || 'Suisse';
+/** NPA facultatif au Ghana et en Côte d’Ivoire ; prix de livraison recalculés selon le pays */
+function majPays() {
+  const libre = SANS_NPA.includes(paysChoisi()); const i = $('#npa'); if (!i) return;
+  i.required = !libre; const l = $('label[for="npa"]'); if (l) l.textContent = libre ? 'NPA (facultatif)' : 'NPA';
+  $$('[data-px]').forEach((x) => { const sh = S.shipping(x.dataset.px, S.cartSubtotal(), paysChoisi()); x.textContent = sh.frais ? moneyExact(sh.frais) : 'Offerte'; });
+  recap(); verifZone();
+}
 const iconeLiv = { express: 'bolt', rapide: 'clock', standard: 'truck' };
 let livraison = sessionStorage.getItem('mg.liv') || 'express';
 if (!L.some((x) => x.id === livraison)) livraison = L[0]?.id;
@@ -36,7 +45,7 @@ function verifZone() {
   return !hors;
 }
 function recap() {
-  const lines = S.cartLines(); const sub = S.cartSubtotal(); const sh = S.shipping(livraison, sub); const nEc = S.ecrins(); const tEc = S.ecrinsTotal();
+  const lines = S.cartLines(); const sub = S.cartSubtotal(); const sh = S.shipping(livraison, sub, paysChoisi()); const nEc = S.ecrins(); const tEc = S.ecrinsTotal();
   $('#recap').innerHTML = `<h2>Récapitulatif</h2>
     ${lines.map((l) => { const { p, qty } = l; return `<div class="ligne-panier"><a class="vignette" href="${urlProduit(p.slug)}"><img src="${S.imgLigne(l)}" alt="${esc(`Boucles d’oreilles ${p.nom}`)}"></a><div>${nom(p, '1.15rem')}<small>${l.couleur ? `Couleur : <b>${esc(l.couleur)}</b> · ` : ''}× ${qty}</small></div><div class="prix">${money(p.prix * qty)}</div></div>`; }).join('')}
     <div class="tot"><span>Sous-total</span><span>${moneyExact(sub)}</span></div>
@@ -52,7 +61,7 @@ function champ(id, label, { type = 'text', req = true, auto = '', ph = '', extra
   return `<div class="champ" data-champ="${id}"><label for="${id}">${label}${req ? '' : ' <span style="font-weight:400;letter-spacing:.1em;color:var(--gris)">(facultatif)</span>'}</label><input id="${id}" name="${id}" type="${type}" ${req ? 'required' : ''} autocomplete="${auto}" placeholder="${ph}" ${extra}><span class="err" role="alert"></span></div>`;
 }
 
-const INDICATIFS = [['CH', '+41', '79 000 00 00'], ['FR', '+33', '6 00 00 00 00'], ['LI', '+423', '791 00 00'], ['DE', '+49', '151 0000 0000'], ['IT', '+39', '312 000 0000'], ['AT', '+43', '660 000 0000'], ['BE', '+32', '470 00 00 00'], ['LU', '+352', '621 000 000'], ['ES', '+34', '612 00 00 00'], ['PT', '+351', '912 000 000'], ['GB', '+44', '7400 000000'], ['US', '+1', '202 555 0100']];
+const INDICATIFS = [['CH', '+41', '79 000 00 00'], ['FR', '+33', '6 00 00 00 00'], ['LI', '+423', '791 00 00'], ['DE', '+49', '151 0000 0000'], ['IT', '+39', '312 000 0000'], ['AT', '+43', '660 000 0000'], ['BE', '+32', '470 00 00 00'], ['LU', '+352', '621 000 000'], ['ES', '+34', '612 00 00 00'], ['PT', '+351', '912 000 000'], ['GB', '+44', '7400 000000'], ['US', '+1', '202 555 0100'], ['CI', '+225', '07 00 00 00 00'], ['GH', '+233', '24 000 0000']];
 function champTel() {
   return `<div class="champ" data-champ="tel"><label for="tel">Téléphone <span style="font-weight:400;letter-spacing:.1em;color:var(--gris)">(facultatif)</span></label>
     <div class="tel-ligne"><select id="tel-ind" aria-label="Indicatif téléphonique" autocomplete="off">${INDICATIFS.map(([p, i]) => `<option value="${i}">${p} ${i}</option>`).join('')}</select><input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="${INDICATIFS[0][2]}"></div><span class="err" role="alert"></span></div>`;
@@ -61,7 +70,7 @@ function champTel() {
 function telComplet() {
   const brut = ($('#tel')?.value || '').trim(); if (!brut) return '';
   if (/^(\+|00)/.test(brut)) return brut.replace(/^00/, '+');
-  const num = brut.replace(/[^\d]/g, '').replace(/^0+/, ''); return num ? `${$('#tel-ind').value} ${num}` : '';
+  let num = brut.replace(/[^\d]/g, ''); if ($('#tel-ind').value !== '+225') num = num.replace(/^0+/, ''); return num ? `${$('#tel-ind').value} ${num}` : '';
 }
 /** si le numéro est écrit avec son indicatif (« +33 6 12… »), on règle le menu et on garde le reste dans la case */
 function rangeTel() {
@@ -70,7 +79,7 @@ function rangeTel() {
   const ind = INDICATIFS.map((x) => x[1]).sort((a, b) => b.length - a.length).find((i) => m.replace(/\s/g, '').startsWith(i));
   if (!ind) return;
   let reste = m.slice(1), n = ind.length - 1; while (n > 0 && reste) { if (/\d/.test(reste[0])) n--; reste = reste.slice(1); }
-  $('#tel-ind').value = ind; t.value = reste.replace(/^[\s().-]*0?(?=\d)/, '').trim();
+  $('#tel-ind').value = ind; t.value = (ind === '+225' ? reste.replace(/^[\s().-]*/, '') : reste.replace(/^[\s().-]*0?(?=\d)/, '')).trim();
   majPhTel();
 }
 function majPhTel() { const t = $('#tel'); const x = INDICATIFS.find((i) => i[1] === $('#tel-ind').value); if (t && x) t.placeholder = x[2]; }
@@ -97,7 +106,8 @@ function render() {
       <p class="aide" style="margin:-.3rem 0 1rem">À la maison ou au bureau : indiquez le lieu où vous serez le jour de la livraison.</p>
       ${champ('rue', 'Rue et numéro', { auto: 'address-line1' })}${champ('complement', 'Société, étage, code d’accès', { auto: 'address-line2', req: false })}
       <div class="ligne3">${champ('npa', 'NPA', { auto: 'postal-code', extra: 'inputmode="numeric"' })}${champ('ville', 'Ville', { auto: 'address-level2' })}</div>
-      <div class="champ"><label for="pays">Pays</label><select id="pays" autocomplete="country-name"><option>Suisse</option><option>France</option><option>Liechtenstein</option></select></div></section>
+      <div class="champ" data-champ="pays"><label for="pays">Pays</label><select id="pays" autocomplete="country-name"><option>Suisse</option><option>France</option><option>Liechtenstein</option><option>Côte d’Ivoire</option><option>Ghana</option></select><span class="err" role="alert"></span></div>
+      <p class="aide" style="margin:0">Livraison offerte en Suisse uniquement. Autre pays : livraison sur offre, écrivez à info@magalai.ch.</p></section>
     <section class="etape"><h2><b>03</b> Livraison</h2>
       <div class="liv-choix" role="radiogroup" aria-label="Mode de livraison">${L.map((m) => { const sh = S.shipping(m.id); return `<label class="liv-carte${m.vedette ? ' vedette' : ''}">${m.vedette ? '<span class="ruban">Le jour même</span>' : ''}<input type="radio" name="livraison" value="${m.id}" ${m.id === livraison ? 'checked' : ''}>${icon(iconeLiv[m.id] || 'truck')}<span><b>${esc(m.nom)} · ${esc(m.delai)}</b><small>${esc(m.note || '')}</small></span><span class="px" data-px="${m.id}">${sh.frais ? moneyExact(sh.frais) : 'Offerte'}</span></label>`; }).join('')}</div>
       <p class="aide" style="margin:.8rem 0 0">Express (CHF 15, le jour même) : Genève, NPA <b>${zonesExpress().join(', ').replace('1203, 1204, 1205, 1206, 1207, 1208', '1203 à 1208')}</b>. Autre adresse : livraison sur devis — <a class="lien" style="display:inline" href="tel:+41798510079">appelez le +41 79 851 00 79</a> ou <a class="lien" style="display:inline" href="${devisHref()}">écrivez à info@magalai.ch</a>.</p>
@@ -150,12 +160,12 @@ function bind() {
   $('#code-promo-btn').addEventListener('click', codePromo); $('#code-promo-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); codePromo(); } });
   $$('input[name="canal"]').forEach((r) => r.addEventListener('change', majPromo)); majPromo();
   $$('input[name="livraison"]').forEach((r) => r.addEventListener('change', () => { livraison = r.value; sessionStorage.setItem('mg.liv', livraison); recap(); verifZone(); }));
-  $('#npa').addEventListener('input', verifZone); $('#pays').addEventListener('change', verifZone);
+  $('#npa').addEventListener('input', verifZone); $('#pays').addEventListener('change', majPays);
   const cad = $('#cadeau'); $('#cadeau-actif').addEventListener('change', (e) => { cad.classList.toggle('on', e.target.checked); S.setCadeau({ actif: e.target.checked }); });
   $('#cadeau-msg').addEventListener('input', (e) => S.setCadeau({ message: e.target.value })); $('#cadeau-de').addEventListener('input', (e) => S.setCadeau({ de: e.target.value }));
   if (!cartLie) { cartLie = true; S.on('cart', () => { if (!S.cartCount()) vide(); else { if (promo) { verifierCodePromo(promo.code, lignesPanier(), ($('#email')?.value || '').trim()).then((r) => { promo = { code: r.code, libelle: r.libelle, remise: r.remise }; recap(); }).catch(() => { promo = null; renderGarde(); }); } recap(); const n = $('#ecrin-n'); if (n) n.textContent = S.ecrins(); } }); }
   $('#tel-ind').addEventListener('change', majPhTel); $('#tel').addEventListener('change', rangeTel);
-  const connu = Profil.remplirCommande(); rangeTel(); if (connu) { verifZone(); recap(); }   // coordonnées retenues lors d’une commande précédente
+  const connu = Profil.remplirCommande(); rangeTel(); if (connu) majPays();   // coordonnées retenues lors d’une commande précédente
   $('#form-commande').addEventListener('submit', submit);
 }
 
@@ -175,7 +185,7 @@ async function submit(e) {
   const local = {};
   if (!v('prenom')) local.prenom = 'Prénom requis'; if (!v('nom')) local.nom = 'Nom requis';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) local.email = 'E-mail invalide';
-  if (!v('rue')) local.rue = 'Adresse requise'; if (!v('npa')) local.npa = 'NPA requis'; if (!v('ville')) local.ville = 'Ville requise';
+  if (!v('rue')) local.rue = 'Adresse requise'; if (!v('npa') && !SANS_NPA.includes(paysChoisi())) local.npa = 'NPA requis'; if (!v('ville')) local.ville = 'Ville requise';
   const telNum = telComplet().replace(/\D/g, '');
   if (livraison === 'express' && telNum.length < 9) local.tel = 'Téléphone requis pour la livraison Express';
   const canalRecu = $('input[name="canal"]:checked')?.value === 'sms' ? 'sms' : 'email';
