@@ -19,9 +19,9 @@ export class PromoError extends Error { constructor(message) { super(message); t
 
 /**
  * Vérifie un code pour un sous-total de pièces (CHF). Retourne { code, libelle, remise } ou lève PromoError (message affichable à la cliente).
- * usages(code, email) : nombre de commandes déjà passées avec ce code (injecté par la base) — pour « usagesMax » et « unParEmail ».
+ * usages(code, email) : nombre de commandes déjà passées avec ce code ; dejaClient(email) : commandes déjà passées par cette adresse (pour « premiereCommande »). Injectés par la base.
  */
-export function appliquer(saisi, sousTotal, { email = '', usages = () => 0, maintenant = new Date(), liste = codes() } = {}) {
+export function appliquer(saisi, sousTotal, { email = '', usages = () => 0, dejaClient = () => 0, maintenant = new Date(), liste = codes() } = {}) {
   const k = normaliser(saisi);
   if (!k) throw new PromoError('Saisissez un code promo.');
   const c = liste.find((x) => normaliser(x.code) === k);
@@ -32,6 +32,7 @@ export function appliquer(saisi, sousTotal, { email = '', usages = () => 0, main
   if (c.minimum && sousTotal < Number(c.minimum)) throw new PromoError(`Ce code est valable dès ${chf(Number(c.minimum))} d’achats (hors livraison).`);
   if (c.usagesMax && usages(c.code, '') >= Number(c.usagesMax)) throw new PromoError('Ce code promo n’est plus disponible.');
   if (c.unParEmail && email && usages(c.code, email) > 0) throw new PromoError('Ce code promo a déjà été utilisé avec cette adresse e-mail.');
+  if (c.premiereCommande && email && dejaClient(email) > 0) throw new PromoError('Ce code est réservé à une première commande.');
   let remise = c.pourcent ? sousTotal * Number(c.pourcent) / 100 : Number(c.montant) || 0;
   remise = Math.min(arrondi(remise), Math.max(0, arrondi(sousTotal - 1)));   // jamais de commande à CHF 0 (Stripe refuse moins de CHF 0.50)
   if (!(remise > 0)) throw new PromoError('Ce code promo ne s’applique pas à votre panier.');

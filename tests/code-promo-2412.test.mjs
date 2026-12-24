@@ -1,7 +1,7 @@
 // Codes promo (24/12/2026) : champ dans la page de paiement ; remise sur les pièces, recalculée par le serveur
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, commande } from './helpers.mjs';
+import { freshDb, commande, client } from './helpers.mjs';
 import { appliquer, normaliser, PromoError, codes } from '../server/promo.mjs';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -39,16 +39,22 @@ test('fichier : codes lus, code suspendu (actif:false) ignoré, fichier illisibl
   writeFileSync(f, '{ pas du json'); assert.deepEqual(codes(f), []);
   assert.deepEqual(codes(path.join(d, 'absent.json')), []);
 });
-test('le fichier livré ne contient aucun code actif tant que Magali n’en a pas donné', () => { assert.deepEqual(codes(), []); });
+test('le fichier livré contient NEW10 : 10 %, première commande seulement', () => {
+  const c = codes(); assert.deepEqual(c.map((x) => x.code), ['NEW10']); assert.equal(c[0].pourcent, 10); assert.equal(c[0].premiereCommande, true);
+  const r = appliquer('new10', 88, { liste: c, dejaClient: () => 0 }); assert.deepEqual([r.code, r.libelle, r.remise], ['NEW10', '−10 %', 8.8]);
+  assert.throws(() => appliquer('NEW10', 88, { liste: c, email: 'a@b.ch', dejaClient: () => 1 }), (e) => e instanceof PromoError && /première commande/.test(e.message));
+  assert.ok(appliquer('NEW10', 88, { liste: c, email: '', dejaClient: () => 1 }).remise > 0, 'sans e-mail saisi, l’aperçu passe ; la commande vérifie l’adresse');
+});
 
 test('commande avec code promo : remise sur les pièces seulement, total, ligne enregistrée', () => {
-  // aucun code au fichier : commande refusée avec un message pour le champ, rien n'est modifié
+  // code inconnu : commande refusée avec un message pour le champ, rien n'est modifié
   assert.throws(() => db.createOrder(commande([{ slug: 'nala', qty: 1 }], { codePromo: 'BIENVENUE10' })), (e) => e.code === 'promo' && /pas valide/.test(e.message) && !!e.fields.codePromo);
   assert.equal(db.getProduct('nala').stock, 5);
+  db.upsertProduct({ ...db.getProduct('nala'), stock: 50 });
   const sans = db.createOrder(commande([{ slug: 'nala', qty: 1 }])).commande;
   assert.equal(sans.remise, 0); assert.equal(sans.codePromo, ''); assert.equal(sans.total, 98 + sans.frais);
   const f = path.join(mkdtempSync(path.join(tmpdir(), 'promo-')), 'c.json');
-  writeFileSync(f, JSON.stringify({ codes: [{ code: 'BIENVENUE10', pourcent: 10, usagesMax: 2 }, { code: 'UNIQUE', pourcent: 10, unParEmail: true }] })); process.env.CODES_PROMO_FICHIER = f;
+  writeFileSync(f, JSON.stringify({ codes: [{ code: 'BIENVENUE10', pourcent: 10, usagesMax: 2 }, { code: 'UNIQUE', pourcent: 10, unParEmail: true }, { code: 'NEUF', pourcent: 10, premiereCommande: true }] })); process.env.CODES_PROMO_FICHIER = f;
   try {
     const r = db.createOrder(commande([{ slug: 'nala', qty: 1 }], { codePromo: ' bienvenue10 ', ecrins: 1 })).commande;
     assert.equal(r.codePromo, 'BIENVENUE10'); assert.equal(r.remise, 9.8); assert.equal(r.sousTotal, 98);
@@ -59,7 +65,10 @@ test('commande avec code promo : remise sur les pièces seulement, total, ligne 
     // limite d'usages : la 2e commande passe, la 3e est refusée
     db.createOrder(commande([{ slug: 'nala', qty: 1 }], { codePromo: 'BIENVENUE10' }));
     assert.throws(() => db.createOrder(commande([{ slug: 'nala', qty: 1 }], { codePromo: 'BIENVENUE10' })), (e) => e.code === 'promo' && /plus disponible/.test(e.message));
-    // une fois par adresse e-mail
+    // première commande seulement : camille@example.com a déjà commandé ci-dessus
+  assert.throws(() => db.createOrder(commande([{ slug: 'nala', qty: 1 }], { codePromo: 'NEUF' })), (e) => e.code === 'promo' && /première commande/.test(e.message));
+  assert.equal(db.createOrder({ ...commande([{ slug: 'nala', qty: 1 }]), client: { ...client, email: 'nouvelle@example.com' }, codePromo: 'NEUF' }).commande.remise, 9.8);
+  // une fois par adresse e-mail
     db.createOrder(commande([{ slug: 'nala', qty: 1 }], { codePromo: 'UNIQUE' }));
     assert.throws(() => db.createOrder(commande([{ slug: 'nala', qty: 1 }], { codePromo: 'UNIQUE' })), (e) => e.code === 'promo' && /déjà été utilisé/.test(e.message));
     // une commande annulée libère l'usage

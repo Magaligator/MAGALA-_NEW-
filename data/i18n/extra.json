@@ -574,5 +574,9 @@
 "Trop de tentatives, réessayez dans une minute.": [
 "Too many attempts, please try again in a minute.",
 "Zu viele Versuche, bitte versuchen Sie es in einer Minute erneut."
+],
+"Ce code est réservé à une première commande.": [
+"This code is for first orders only.",
+"Dieser Code gilt nur für die erste Bestellung."
 ]
 }

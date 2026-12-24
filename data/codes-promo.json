@@ -1,5 +1,19 @@
 {
-  "_lisezmoi": "Codes promo valides. Un code par entrée. pourcent (ex. 10) OU montant (CHF). Facultatif : minimum (CHF d achats), debut et fin (AAAA-MM-JJ), usagesMax, unParEmail (true), libelle, actif (false pour suspendre).",
-  "_exemple": { "code": "EXEMPLE10", "pourcent": 10, "minimum": 50, "fin": "2027-01-31", "usagesMax": 100, "unParEmail": true, "actif": false },
-  "codes": []
+  "_lisezmoi": "Codes promo valides. Un code par entrée. pourcent (ex. 10) OU montant (CHF). Facultatif : minimum (CHF d achats), debut et fin (AAAA-MM-JJ), usagesMax, unParEmail (true), premiereCommande (true : réservé aux adresses e-mail sans commande), libelle, actif (false pour suspendre).",
+  "_exemple": {
+    "code": "EXEMPLE10",
+    "pourcent": 10,
+    "minimum": 50,
+    "fin": "2027-01-31",
+    "usagesMax": 100,
+    "unParEmail": true,
+    "actif": false
+  },
+  "codes": [
+    {
+      "code": "NEW10",
+      "pourcent": 10,
+      "premiereCommande": true
+    }
+  ]
 }

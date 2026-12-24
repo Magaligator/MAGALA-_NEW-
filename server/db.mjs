@@ -270,15 +270,20 @@ const npaNet = (s) => { const m = String(s || '').match(/\d{4,5}/); return m ? m
 /** Nombre de commandes (non annulées) déjà passées avec ce code, éventuellement avec cette adresse e-mail. */
 export function usagesCode(code, email = '') {
   const d = getDb(); const k = String(code).toUpperCase();
-  return email ? d.prepare("SELECT COUNT(*) AS n FROM commandes WHERE code_promo = ? AND statut != 'annulee' AND abandonnee = 0 AND lower(json_extract(client, '$.email')) = lower(?)").get(k, email).n
-    : d.prepare("SELECT COUNT(*) AS n FROM commandes WHERE code_promo = ? AND statut != 'annulee' AND abandonnee = 0").get(k).n;
+  const vivante = "statut != 'annulee' AND abandonnee = 0 AND NOT (paiement = 'stripe' AND statut = 'en_attente_paiement')";   // une page Stripe non payée ne « consomme » pas le code : la cliente peut réessayer
+  return email ? d.prepare(`SELECT COUNT(*) AS n FROM commandes WHERE code_promo = ? AND ${vivante} AND lower(json_extract(client, '$.email')) = lower(?)`).get(k, email).n
+    : d.prepare(`SELECT COUNT(*) AS n FROM commandes WHERE code_promo = ? AND ${vivante}`).get(k).n;
+}
+/** Commandes déjà passées (et réellement engagées : ni annulées ni en attente d'un paiement Stripe) par cette adresse e-mail. */
+export function commandesDe(email) {
+  return getDb().prepare("SELECT COUNT(*) AS n FROM commandes WHERE statut != 'annulee' AND abandonnee = 0 AND NOT (paiement = 'stripe' AND statut = 'en_attente_paiement') AND lower(json_extract(client, '$.email')) = lower(?)").get(String(email)).n;
 }
 /** Aperçu d'un code promo pour un panier (sans rien enregistrer) : { code, libelle, remise } ou OrderError. Les prix viennent de la base, jamais du navigateur. */
 export function previewPromo(saisi, lignes, email = '') {
   const d = getDb(); let sous = 0;
   for (const l of Array.isArray(lignes) ? lignes : []) { const p = d.prepare('SELECT prix FROM produits WHERE slug = ? AND actif = 1').get(String(l.slug || '')); if (p) sous += p.prix * Math.max(1, Math.min(20, Math.floor(Number(l.qty) || 0))); }
   sous = Math.round(sous * 100) / 100;
-  try { return { ...appliquerPromo(saisi, sous, { email, usages: usagesCode }), sousTotal: sous }; }
+  try { return { ...appliquerPromo(saisi, sous, { email, usages: usagesCode, dejaClient: commandesDe }), sousTotal: sous }; }
   catch (e) { if (e instanceof PromoError) throw new OrderError(e.message, { code: 'promo', fields: { codePromo: e.message } }); throw e; }
 }
 
@@ -345,7 +350,7 @@ export function createOrder(input) {
     const ecrinPrix = SHOP.ecrinCadeau.prix;
     let promo = null;   // code promo (24/12/2026) : remise sur les pièces, recalculée ici ; un code refusé bloque la commande (la cliente le voit et peut le retirer)
     if (String(input.codePromo || '').trim()) {
-      try { promo = appliquerPromo(input.codePromo, sousTotal, { email: client.email, usages: usagesCode }); }
+      try { promo = appliquerPromo(input.codePromo, sousTotal, { email: client.email, usages: usagesCode, dejaClient: commandesDe }); }
       catch (e) { if (e instanceof PromoError) throw new OrderError(e.message, { code: 'promo', fields: { codePromo: e.message } }); throw e; }
     }
     const remise = promo ? promo.remise : 0;
