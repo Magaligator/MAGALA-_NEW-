@@ -23,6 +23,8 @@ export function matierePublique(m) {
 export function publicProduct(p) {
   const { cout, notes_internes, nomSource, provisoire, aValider, refListing, prixModifieLe, ...rest } = p;   // prixModifieLe : admin seulement ; couleursEpuisees est public (17/12/2026 : on montre qu'elle a existé)
   const out = { ...rest, nomSvg: nomSvg(p.nom) };
+  // date depuis laquelle le prix est valable (Google « validFrom ») : dernier changement de prix, sinon ajout de la pièce
+  const depuis = String(prixModifieLe || p.createdAt || '').slice(0, 10); if (depuis) out.prixDepuis = depuis;
   // couleur épuisée (17/12/2026) : ses photos et sa pastille restent visibles, marquées « Épuisée » (elles passent après les couleurs disponibles) ; elle n'est plus proposée au filtre ni à l'achat
   const ep = cleEpuisees(p); if (ep.length) { const vis = imagesVisibles(p); const vs = new Set(vis.map((i) => i.src)); out.images = [...vis, ...(p.images || []).filter((i) => !vs.has(i.src))]; if (Array.isArray(out.couleurs)) out.couleurs = out.couleurs.filter((c) => !ep.includes(String(c).toLowerCase())); }
   if (out.matiere != null) out.matiere = matierePublique(out.matiere);

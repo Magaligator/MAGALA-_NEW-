@@ -76,8 +76,11 @@ export function productLd(p, cat, ogImage) {
   const images = [...(p.images || []).map((i) => abs('/' + i.src)), ...(ogImage ? [ogImage] : [])];
   const until = new Date(); until.setFullYear(until.getFullYear() + 1);
   const T = cleEpuisees(p).length ? teintes(p) : [];   // 17/12/2026 : une couleur épuisée reste affichée → ProductGroup + variantes (la couleur épuisée en OutOfStock, les autres selon le stock)
+  // date depuis laquelle le prix est valable : dernière modification du prix, sinon ajout de la pièce (champ omis si inconnue)
+  const depuis = String(p.prixDepuis || p.prixModifieLe || p.createdAt || '').slice(0, 10);
+  const validFrom = /^\d{4}-\d{2}-\d{2}$/.test(depuis) ? { validFrom: depuis } : {};
   const offre = (u, dispo) => ({
-    '@type': 'Offer', url: u, priceCurrency: 'CHF', price: Number(p.prix).toFixed(2), priceValidUntil: until.toISOString().slice(0, 10),
+    ...validFrom, '@type': 'Offer', url: u, priceCurrency: 'CHF', price: Number(p.prix).toFixed(2), priceValidUntil: until.toISOString().slice(0, 10),
     itemCondition: 'https://schema.org/NewCondition', availability: dispo ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     seller: { '@id': ORG_ID() }, shippingDetails: shippingDetails(), hasMerchantReturnPolicy: returnPolicy(),
   });
@@ -100,7 +103,7 @@ export function productLd(p, cat, ogImage) {
     ...(matierePublique(p.matiere) ? { material: matierePublique(p.matiere) } : {}), ...(p.couleurs?.length ? { color: p.couleurs.join(', ') } : {}),
     isPartOf: { '@type': 'CollectionPage', name: colName(cat, p.collection), url: abs(`/boutique/${p.collection}`) },
     offers: {
-      '@type': 'Offer', url, priceCurrency: 'CHF', price: Number(p.prix).toFixed(2), priceValidUntil: until.toISOString().slice(0, 10),
+      ...validFrom, '@type': 'Offer', url, priceCurrency: 'CHF', price: Number(p.prix).toFixed(2), priceValidUntil: until.toISOString().slice(0, 10),
       itemCondition: 'https://schema.org/NewCondition', availability: p.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       seller: { '@id': ORG_ID() }, shippingDetails: shippingDetails(), hasMerchantReturnPolicy: returnPolicy(),
     },

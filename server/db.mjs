@@ -109,7 +109,7 @@ export function rowToProduct(r) {
     prix: r.prix, stock: r.stock, nouveau: !!r.nouveau, vedette: !!r.vedette, actif: !!r.actif, ordre: r.ordre,
     matiere: r.matiere, pierre: r.pierre, couleurs: P(r.couleurs, []), occasions: P(r.occasions, []),
     description: r.description, personnalite: r.personnalite,
-    dimensions: r.dimensions, poids: r.poids, fermoir: r.fermoir, images: P(r.images, []), updatedAt: r.updated_at,
+    dimensions: r.dimensions, poids: r.poids, fermoir: r.fermoir, images: P(r.images, []), createdAt: r.created_at, updatedAt: r.updated_at,
     nomSource: r.nom_source, provisoire: !!r.provisoire,
     couleursEpuisees: P(r.couleurs_epuisees, []),
     finition: r.finition, details: r.details, refListing: r.ref_listing, aValider: P(r.a_valider, []), prixModifieLe: r.prix_modifie_le || null,
