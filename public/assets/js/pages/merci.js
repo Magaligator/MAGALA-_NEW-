@@ -18,6 +18,7 @@ try {
     <p class="chapo">${attente ? 'Votre commande sera préparée dès réception de votre paiement.' : 'Votre paiement est bien reçu. Nous préparons votre colis avec soin.'}</p>
     <div class="recap-cmd">
       ${c.lignes.map((l) => `<div class="tot" style="display:flex;justify-content:space-between;padding:.3rem 0"><span>${esc(l.nom)} × ${l.qty}</span><span>${money(l.prix * l.qty)}</span></div>`).join('')}
+      ${c.remise ? `<div class="tot" style="display:flex;justify-content:space-between;padding:.3rem 0"><span>Code promo ${esc(c.codePromo)}</span><span>−${moneyExact(c.remise)}</span></div>` : ''}
       ${c.ecrins ? `<div class="tot" style="display:flex;justify-content:space-between;padding:.3rem 0"><span>Écrin cadeau × ${c.ecrins}</span><span>${moneyExact(c.ecrins * (c.ecrinPrix || 0))}</span></div>` : ''}
       <div class="tot" style="display:flex;justify-content:space-between;padding:.3rem 0"><span>Livraison ${esc(liv?.nom || c.livraison)} (${esc(liv?.delai || '')})</span><span>${c.frais ? moneyExact(c.frais) : 'offerte'}</span></div>
       <div class="tot final" style="display:flex;justify-content:space-between;border-top:1px solid var(--ligne);margin-top:.5rem;padding-top:.8rem;font-weight:700;font-size:1.2rem"><span>Total</span><span>${moneyExact(c.total)}</span></div>

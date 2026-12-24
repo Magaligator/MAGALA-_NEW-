@@ -140,7 +140,7 @@ export async function handleStripeEvent(ev) {
   return { payee: commande.numero };
 }
 
-const orderPublic = (o) => ({ numero: o.numero, statut: o.statut, livraison: o.livraison, sousTotal: o.sousTotal, frais: o.frais, total: o.total, lignes: o.lignes, ecrins: o.ecrins, ecrinPrix: o.ecrinPrix, cadeau: o.cadeau, createdAt: o.createdAt, client: { prenom: o.client.prenom, canalRecu: o.client.canalRecu === 'sms' ? 'sms' : 'email' }, paiement: o.paiement });
+const orderPublic = (o) => ({ numero: o.numero, statut: o.statut, livraison: o.livraison, sousTotal: o.sousTotal, frais: o.frais, codePromo: o.codePromo || '', remise: o.remise || 0, total: o.total, lignes: o.lignes, ecrins: o.ecrins, ecrinPrix: o.ecrinPrix, cadeau: o.cadeau, createdAt: o.createdAt, client: { prenom: o.client.prenom, canalRecu: o.client.canalRecu === 'sms' ? 'sms' : 'email' }, paiement: o.paiement });
 
 // ------------------------------------------------------------------ routeur
 export async function handleApi(req, res, url) {
@@ -157,6 +157,12 @@ export async function handleApi(req, res, url) {
     }
     if (route === 'GET /api/sante') return json(res, 200, { ok: true, produits: db.listProducts().length, mail: config.mailMode });
 
+    if (route === 'POST /api/code-promo') {   // aperçu d'un code dans la page de paiement (rien n'est enregistré ; la remise est recalculée à la commande)
+      if (limited(req, 'promo', 30, 60_000)) return json(res, 429, { erreur: 'Trop de tentatives, réessayez dans une minute.' });
+      const b = await readJson(req);
+      try { const r = db.previewPromo(b.code, b.lignes, String(b.email || '').trim().toLowerCase()); return json(res, 200, { code: r.code, libelle: r.libelle, remise: r.remise }); }
+      catch (e) { if (e instanceof db.OrderError) return json(res, 422, { erreur: e.message }); throw e; }
+    }
     if (route === 'POST /api/commandes') {
       if (limited(req, 'order', 20, 60_000)) return json(res, 429, { erreur: 'Trop de tentatives, réessayez dans une minute.' });
       const input = await readJson(req);

@@ -51,6 +51,11 @@ export async function envoyerCommande(payload) {
   // Version sans serveur (aperçu statique) : AUCUNE commande simulée — une cliente ne doit jamais croire avoir commandé
   throw Object.assign(new Error('La commande en ligne n’est pas disponible sur cette version du site. Écrivez-nous à info@magalai.ch : nous vous réservons la pièce.'), { status: 503, data: { code: 'hors_ligne' } });
 }
+/** Code promo : aperçu de la remise pour ce panier (le serveur recalcule tout à la commande) */
+export async function verifierCodePromo(code, lignes, email = '') {
+  if (mode() !== 'serveur') throw new Error('Les codes promo ne sont pas disponibles sur cette version du site.');
+  return post('code-promo', { code, lignes, email });
+}
 export async function lireCommande(n, t) {
   if (mode() === 'serveur' && t !== 'demo') { const r = await fetch(`${ROOT}api/commandes?n=${encodeURIComponent(n)}&t=${encodeURIComponent(t)}`); if (!r.ok) throw new Error('Commande introuvable'); return r.json(); }
   const c = JSON.parse(localStorage.getItem('mg.lastOrder') || 'null'); if (!c || c.numero !== n) throw new Error('Commande introuvable'); return { commande: c, paiement: { mode: 'demo' } };

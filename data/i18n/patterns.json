@@ -1,6 +1,22 @@
 {
  "en": [
   [
+   "^Code (.+) appliqué : (.+) sur vos pièces\\.$",
+   "Code $1 applied: $2 on your items."
+  ],
+  [
+   "^Code promo (.+)$",
+   "Promo code $1"
+  ],
+  [
+   "^Ce code est valable dès CHF (\\d+) d’achats \\(hors livraison\\)\\.$",
+   "This code is valid from CHF $1 of purchases (excluding delivery)."
+  ],
+  [
+   "^(.+?) Le code a été retiré : vérifiez le total puis confirmez\\.$",
+   "{1} The code has been removed: please check the total, then confirm."
+  ],
+  [
    "^1 pièce$",
    "1 piece"
   ],
@@ -150,6 +166,22 @@
   ]
  ],
  "de": [
+  [
+   "^Code (.+) appliqué : (.+) sur vos pièces\\.$",
+   "Code $1 angewendet: $2 auf Ihre Stücke."
+  ],
+  [
+   "^Code promo (.+)$",
+   "Promocode $1"
+  ],
+  [
+   "^Ce code est valable dès CHF (\\d+) d’achats \\(hors livraison\\)\\.$",
+   "Dieser Code gilt ab einem Einkauf von CHF $1 (ohne Lieferung)."
+  ],
+  [
+   "^(.+?) Le code a été retiré : vérifiez le total puis confirmez\\.$",
+   "{1} Der Code wurde entfernt: bitte Gesamtbetrag prüfen und dann bestätigen."
+  ],
   [
    "^(\\d+) pièces?$",
    "$1 Stück"

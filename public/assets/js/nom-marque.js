@@ -12,7 +12,8 @@ const IGNORE = 'script,style,title,textarea,option,select,svg,noscript,.mg,[data
 /** Habille le nom dans un morceau du document (navigateur). Idempotent. */
 export function habillerDom(root = document.body) {
   if (!root) return;
-  const w = document.createTreeWalker(root.nodeType === 3 ? root.parentNode : root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (NOM_TEST.test(n.nodeValue) && !n.parentElement?.closest(IGNORE) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+  const base = root.nodeType === 3 ? root.parentNode : root; if (!base || base.nodeType !== 1) return;   // texte déjà retiré de la page (page redessinée) : rien à faire
+  const w = document.createTreeWalker(base, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (NOM_TEST.test(n.nodeValue) && !n.parentElement?.closest(IGNORE) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
   const noeuds = []; while (w.nextNode()) noeuds.push(w.currentNode);
   for (const n of noeuds) {
     const frag = document.createDocumentFragment(); let dernier = 0; const t = n.nodeValue;

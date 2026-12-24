@@ -2,7 +2,7 @@
 import * as Profil from '../profil.js';
 import { initLayout } from '../layout.js';
 import * as S from '../store.js';
-import { asset, envoyerCommande, mode } from '../api.js';
+import { asset, envoyerCommande, verifierCodePromo, mode } from '../api.js';
 import { icon } from '../icons.js';
 import { esc, $, $$, nom, money, moneyExact, urlPage, urlProduit, toast } from '../ui.js';
 
@@ -13,6 +13,10 @@ const iconeLiv = { express: 'bolt', rapide: 'clock', standard: 'truck' };
 let livraison = sessionStorage.getItem('mg.liv') || 'express';
 if (!L.some((x) => x.id === livraison)) livraison = L[0]?.id;
 const payMode = S.state.cat.paiement || 'demo';
+let cartLie = false;   // l'écoute du panier n'est branchée qu'une fois, même si la page est redessinée
+let promo = null;   // code promo appliqué : { code, libelle, remise } (aperçu ; le serveur recalcule la remise à la commande)
+const lignesPanier = () => S.state.cart.map((l) => ({ slug: l.slug, qty: l.qty }));
+const remiseAff = () => (promo ? Math.min(promo.remise, S.cartSubtotal()) : 0);
 
 function vide() {
   wrap.innerHTML = `<div class="aucun"><span class="italique">Votre panier est vide</span><p>Choisissez d’abord une ou plusieurs pièces.</p><a class="btn" href="${urlPage('boutique')}">Découvrir la boutique</a></div>`;
@@ -37,10 +41,11 @@ function recap() {
     ${lines.map((l) => { const { p, qty } = l; return `<div class="ligne-panier"><a class="vignette" href="${urlProduit(p.slug)}"><img src="${S.imgLigne(l)}" alt="${esc(`Boucles d’oreilles ${p.nom}`)}"></a><div>${nom(p, '1.15rem')}<small>${l.couleur ? `Couleur : <b>${esc(l.couleur)}</b> · ` : ''}× ${qty}</small></div><div class="prix">${money(p.prix * qty)}</div></div>`; }).join('')}
     <div class="tot"><span>Sous-total</span><span>${moneyExact(sub)}</span></div>
     ${nEc ? `<div class="tot"><span>Écrin cadeau × ${nEc}</span><span>${moneyExact(tEc)}</span></div>` : ''}
+    ${promo ? `<div class="tot"><span>Code promo ${esc(promo.code)}</span><span>−${moneyExact(remiseAff())}</span></div>` : ''}
     <div class="tot"><span>Livraison ${esc(sh?.nom || '')}</span><span>${sh ? (sh.frais ? moneyExact(sh.frais) : 'offerte') : '—'}</span></div>
-    <div class="tot final"><span>Total</span><span>${moneyExact(sub + (sh?.frais || 0) + tEc)}</span></div>
+    <div class="tot final"><span>Total</span><span>${moneyExact(sub - remiseAff() + (sh?.frais || 0) + tEc)}</span></div>
     <p class="aide" style="margin:.8rem 0 0">${icon('gift')} Écrin cadeau en option (${moneyExact(S.ecrinPrix())} l’écrin) : étape 04.</p>`;
-  const b = $('#btn-confirmer'); if (b) b.textContent = `Confirmer la commande — ${moneyExact(sub + (sh?.frais || 0) + tEc)}`;
+  const b = $('#btn-confirmer'); if (b) b.textContent = `Confirmer la commande — ${moneyExact(sub - remiseAff() + (sh?.frais || 0) + tEc)}`;
 }
 
 function champ(id, label, { type = 'text', req = true, auto = '', ph = '', extra = '' } = {}) {
@@ -102,6 +107,10 @@ function render() {
       <div class="cadeau-bloc ${g.actif ? 'on' : ''}" id="cadeau"><label class="interrupteur"><input type="checkbox" id="cadeau-actif" ${g.actif ? 'checked' : ''}><span><b>C’est pour offrir</b><br><small>Prix non indiqué dans le colis, message personnel glissé avec la pièce.</small></span></label>
         <div class="detail"><div class="champ"><label for="cadeau-msg">Votre message</label><textarea id="cadeau-msg" maxlength="400" placeholder="Pour toi, parce que chaque boucle d’oreilles raconte une histoire…">${esc(g.message || '')}</textarea></div><div class="champ"><label for="cadeau-de">Signé</label><input id="cadeau-de" maxlength="80" value="${esc(g.de || '')}" placeholder="Camille"></div></div></div></section>
     <section class="etape"><h2><b>05</b> Paiement</h2>
+      <div class="champ code-promo" id="code-promo"><label for="code-promo-in">Code promo <span style="font-weight:400;letter-spacing:.1em;color:var(--gris)">(facultatif)</span></label>
+        <div style="display:flex;gap:.6rem"><input id="code-promo-in" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" style="flex:1;text-transform:uppercase" value="${esc(promo?.code || '')}" ${promo ? 'readonly' : ''}>
+          <button class="btn" type="button" id="code-promo-btn">${promo ? 'Retirer' : 'Appliquer'}</button></div>
+        <p class="aide" id="code-promo-msg" role="status" style="margin:.4rem 0 0;${promo ? 'color:#1f7a3a' : ''}">${promo ? `Code ${esc(promo.code)} appliqué : ${esc(promo.libelle)} sur vos pièces.` : ''}</p></div>
       <div class="liv-choix">
         ${payMode !== 'demo' ? '' : `<label class="liv-carte"><input type="radio" name="paiement" value="demo" checked>${icon('sparkle')}<span><b>Paiement de démonstration</b><small>Simule un paiement réussi — aucun débit.</small></span><span class="px"></span></label>`}
         ${payMode === 'stripe' ? `<label class="liv-carte"><input type="radio" name="paiement" value="stripe" checked>${icon('check')}<span><b>Carte bancaire ou TWINT</b><small>Paiement sécurisé sur la page de notre partenaire Stripe, à l’étape suivante. Votre commande part dès réception du paiement.</small></span><span class="px"></span></label>` : `<label class="liv-carte"><input type="radio" name="paiement" value="twint" ${payMode !== 'demo' ? 'checked' : ''}>${icon('phone')}<span><b>TWINT</b><small>Les instructions s’affichent à la confirmation. Votre commande part dès réception du paiement.</small></span><span class="px"></span></label>`}</div></section>
@@ -119,13 +128,32 @@ function majPromo() {
   const l = $('#err-canal'); if (l) l.textContent = '';
 }
 
+/** Redessine la page en gardant ce que la cliente a déjà saisi (champs, cases, menus) */
+function renderGarde() {
+  const saisies = $$('#form-commande [id]').filter((x) => ['INPUT', 'SELECT', 'TEXTAREA'].includes(x.tagName) && x.id !== 'code-promo-in').map((x) => [x.id, x.type === 'checkbox' ? x.checked : x.value]);
+  const canal = $('input[name="canal"]:checked')?.value;
+  render();
+  for (const [id, v] of saisies) { const x = $('#' + id); if (x) { if (x.type === 'checkbox') x.checked = v; else x.value = v; } }
+  if (canal) { const r = $(`input[name="canal"][value="${canal}"]`); if (r) r.checked = true; }
+  $('#cadeau')?.classList.toggle('on', !!$('#cadeau-actif')?.checked); majPromo(); majPhTel(); verifZone();
+}
+/** Applique ou retire le code promo saisi (aperçu serveur) ; le total et le bouton se mettent à jour */
+async function codePromo() {
+  const msg = $('#code-promo-msg'); const inp = $('#code-promo-in'); const btn = $('#code-promo-btn');
+  if (promo) { promo = null; renderGarde(); return; }
+  const code = inp.value.trim(); if (!code) { msg.style.color = '#a5221f'; msg.textContent = 'Saisissez un code promo.'; return; }
+  btn.disabled = true; msg.style.color = ''; msg.textContent = 'Vérification…';
+  try { const r = await verifierCodePromo(code, lignesPanier(), ($('#email')?.value || '').trim()); promo = { code: r.code, libelle: r.libelle, remise: r.remise }; renderGarde(); }
+  catch (er) { btn.disabled = false; msg.style.color = '#a5221f'; msg.textContent = er.message || 'Ce code promo n’est pas valide.'; }
+}
 function bind() {
+  $('#code-promo-btn').addEventListener('click', codePromo); $('#code-promo-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); codePromo(); } });
   $$('input[name="canal"]').forEach((r) => r.addEventListener('change', majPromo)); majPromo();
   $$('input[name="livraison"]').forEach((r) => r.addEventListener('change', () => { livraison = r.value; sessionStorage.setItem('mg.liv', livraison); recap(); verifZone(); }));
   $('#npa').addEventListener('input', verifZone); $('#pays').addEventListener('change', verifZone);
   const cad = $('#cadeau'); $('#cadeau-actif').addEventListener('change', (e) => { cad.classList.toggle('on', e.target.checked); S.setCadeau({ actif: e.target.checked }); });
   $('#cadeau-msg').addEventListener('input', (e) => S.setCadeau({ message: e.target.value })); $('#cadeau-de').addEventListener('input', (e) => S.setCadeau({ de: e.target.value }));
-  S.on('cart', () => { if (!S.cartCount()) vide(); else { recap(); const n = $('#ecrin-n'); if (n) n.textContent = S.ecrins(); } });
+  if (!cartLie) { cartLie = true; S.on('cart', () => { if (!S.cartCount()) vide(); else { if (promo) { verifierCodePromo(promo.code, lignesPanier(), ($('#email')?.value || '').trim()).then((r) => { promo = { code: r.code, libelle: r.libelle, remise: r.remise }; recap(); }).catch(() => { promo = null; renderGarde(); }); } recap(); const n = $('#ecrin-n'); if (n) n.textContent = S.ecrins(); } }); }
   $('#tel-ind').addEventListener('change', majPhTel); $('#tel').addEventListener('change', rangeTel);
   const connu = Profil.remplirCommande(); rangeTel(); if (connu) { verifZone(); recap(); }   // coordonnées retenues lors d’une commande précédente
   $('#form-commande').addEventListener('submit', submit);
@@ -162,7 +190,7 @@ async function submit(e) {
     client: { prenom: v('prenom'), nom: v('nom'), email: v('email'), tel: telComplet(), canalRecu, promo: !!$('#promo')?.checked },
     adresse: { rue: v('rue'), complement: v('complement'), npa: npaNet(v('npa')), ville: v('ville'), pays: $('#pays').value },
     lang: document.documentElement.lang || 'fr', livraison, paiement: $('input[name="paiement"]:checked')?.value || '',   // vide : le serveur applique le mode configuré (TWINT hors démo)
-    ecrins: S.ecrins(), cadeau: { actif: g.actif, message: g.message, de: g.de }, lignes: S.state.cart.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.couleur ? { couleur: l.couleur } : {}) })),
+    ...(promo ? { codePromo: promo.code } : {}), ecrins: S.ecrins(), cadeau: { actif: g.actif, message: g.message, de: g.de }, lignes: S.state.cart.map((l) => ({ slug: l.slug, qty: l.qty, ...(l.couleur ? { couleur: l.couleur } : {}) })),
   };
   try {
     const r = await envoyerCommande(payload);
@@ -177,6 +205,7 @@ async function submit(e) {
       $('#err-global').textContent = `Certaines pièces ne sont plus disponibles en quantité suffisante : ${d.champs.manque.map((m) => `${m.nom || m.slug} (${m.disponible ?? 0} restant)`).join(', ')}. Votre panier a été mis à jour.`;
       render();
     } else if (d.champs?.couleurEpuisee) { const c = d.champs.couleurEpuisee; S.removeFromCart(c.slug, c.couleur); $('#err-global').textContent = `${er.message} Elle a été retirée de votre panier.`; render(); }
+    else if (d.champs?.codePromo) { promo = null; renderGarde(); $('#code-promo-msg').style.color = '#a5221f'; $('#code-promo-msg').textContent = `${er.message} Le code a été retiré : vérifiez le total puis confirmez.`; $('#err-global').textContent = ''; }
     else if (d.champs) { erreurs(d.champs); $('#err-global').textContent = er.message; } else $('#err-global').textContent = er.message || 'Une erreur est survenue, réessayez.';
   }
 }

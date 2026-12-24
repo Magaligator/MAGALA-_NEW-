@@ -530,5 +530,49 @@
 "Découvrez MAGALAÏ, créatrice de boucles d’oreilles fantaisie et précieuses à Genève : chaque paire porte un prénom de femme et raconte une histoire.": [
 "Discover MAGALAÏ, designer of costume and fine earrings in Geneva: every pair carries a woman’s first name and tells a story.",
 "Entdecken Sie MAGALAÏ, Designerin von Fantasie- und Edelohrringen in Genf: Jedes Paar trägt den Vornamen einer Frau und erzählt eine Geschichte."
+],
+"Appliquer": [
+"Apply",
+"Anwenden"
+],
+"Vérification…": [
+"Checking…",
+"Überprüfung…"
+],
+"Code promo": [
+"Promo code",
+"Promocode"
+],
+"Saisissez un code promo.": [
+"Enter a promo code.",
+"Geben Sie einen Promocode ein."
+],
+"Ce code promo n’est pas valide.": [
+"This promo code is not valid.",
+"Dieser Promocode ist nicht gültig."
+],
+"Ce code promo n’est pas encore valable.": [
+"This promo code is not valid yet.",
+"Dieser Promocode ist noch nicht gültig."
+],
+"Ce code promo a expiré.": [
+"This promo code has expired.",
+"Dieser Promocode ist abgelaufen."
+],
+"Ce code promo n’est plus disponible.": [
+"This promo code is no longer available.",
+"Dieser Promocode ist nicht mehr verfügbar."
+],
+"Ce code promo a déjà été utilisé avec cette adresse e-mail.": [
+"This promo code has already been used with this e-mail address.",
+"Dieser Promocode wurde mit dieser E-Mail-Adresse bereits verwendet."
+],
+"Ce code promo ne s’applique pas à votre panier.": [
+"This promo code does not apply to your basket.",
+"Dieser Promocode gilt nicht für Ihren Warenkorb."
+],
+"Trop de tentatives, réessayez dans une minute.": [
+"Too many attempts, please try again in a minute.",
+"Zu viele Versuche, bitte versuchen Sie es in einer Minute erneut."
 ]
 }

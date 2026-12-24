@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { config, ROOT, SHOP } from './config.mjs';
 import { slugify } from './catalogue.mjs';
 import { applyMigrations, repairSchema } from './migrations.mjs';
+import { appliquer as appliquerPromo, PromoError } from './promo.mjs';
 import { couleurDe, couleurEpuisee } from '../public/assets/js/teintes.js';   // couleurs d'une pièce : même règle que le site
 
 let db;
@@ -62,7 +63,7 @@ export function openDb(file = config.dbFile) {
   const cols = db.prepare('PRAGMA table_info(produits)').all().map((c) => c.name);
   for (const [c, def] of [['nom_source', 'TEXT'], ['provisoire', 'INTEGER NOT NULL DEFAULT 0'], ['ref_listing', 'TEXT'], ['finition', 'TEXT'], ['details', 'TEXT'], ['a_valider', 'TEXT'], ['prix_modifie_le', 'TEXT']]) if (!cols.includes(c)) db.exec(`ALTER TABLE produits ADD COLUMN ${c} ${def}`);
   const colsC = db.prepare('PRAGMA table_info(commandes)').all().map((c) => c.name);
-  for (const [c, def] of [['ecrins', 'INTEGER NOT NULL DEFAULT 0'], ['ecrin_prix', 'REAL NOT NULL DEFAULT 0'], ['abandonnee', 'INTEGER NOT NULL DEFAULT 0']]) if (!colsC.includes(c)) db.exec(`ALTER TABLE commandes ADD COLUMN ${c} ${def}`);
+  for (const [c, def] of [['ecrins', 'INTEGER NOT NULL DEFAULT 0'], ['ecrin_prix', 'REAL NOT NULL DEFAULT 0'], ['abandonnee', 'INTEGER NOT NULL DEFAULT 0'], ['code_promo', 'TEXT'], ['remise', 'REAL NOT NULL DEFAULT 0']]) if (!colsC.includes(c)) db.exec(`ALTER TABLE commandes ADD COLUMN ${c} ${def}`);
   // 21/12/2026 : une commande Stripe ne retire sa pièce du stock qu'au paiement confirmé. `stock_retire` = 1 si la pièce a déjà quitté le stock pour cette commande
   // (toutes les commandes existantes : oui, sauf les annulées, dont la pièce a été remise en vente).
   if (!colsC.includes('stock_retire')) { db.exec('ALTER TABLE commandes ADD COLUMN stock_retire INTEGER NOT NULL DEFAULT 1'); db.exec("UPDATE commandes SET stock_retire = 0 WHERE statut = 'annulee'"); }
@@ -266,6 +267,21 @@ export const retientStock = (paiement, statut) => statut !== 'annulee' && (paiem
 /** « 1223 Cologny » ou « CH-1223 » saisi dans la case NPA : on garde seulement le numéro (4 à 5 chiffres) */
 const npaNet = (s) => { const m = String(s || '').match(/\d{4,5}/); return m ? m[0] : String(s || '').replace(/\s/g, ''); };
 
+/** Nombre de commandes (non annulées) déjà passées avec ce code, éventuellement avec cette adresse e-mail. */
+export function usagesCode(code, email = '') {
+  const d = getDb(); const k = String(code).toUpperCase();
+  return email ? d.prepare("SELECT COUNT(*) AS n FROM commandes WHERE code_promo = ? AND statut != 'annulee' AND abandonnee = 0 AND lower(json_extract(client, '$.email')) = lower(?)").get(k, email).n
+    : d.prepare("SELECT COUNT(*) AS n FROM commandes WHERE code_promo = ? AND statut != 'annulee' AND abandonnee = 0").get(k).n;
+}
+/** Aperçu d'un code promo pour un panier (sans rien enregistrer) : { code, libelle, remise } ou OrderError. Les prix viennent de la base, jamais du navigateur. */
+export function previewPromo(saisi, lignes, email = '') {
+  const d = getDb(); let sous = 0;
+  for (const l of Array.isArray(lignes) ? lignes : []) { const p = d.prepare('SELECT prix FROM produits WHERE slug = ? AND actif = 1').get(String(l.slug || '')); if (p) sous += p.prix * Math.max(1, Math.min(20, Math.floor(Number(l.qty) || 0))); }
+  sous = Math.round(sous * 100) / 100;
+  try { return { ...appliquerPromo(saisi, sous, { email, usages: usagesCode }), sousTotal: sous }; }
+  catch (e) { if (e instanceof PromoError) throw new OrderError(e.message, { code: 'promo', fields: { codePromo: e.message } }); throw e; }
+}
+
 export function createOrder(input) {
   const d = getDb();
   const errors = {};
@@ -327,12 +343,18 @@ export function createOrder(input) {
     const nbPaires = items.reduce((s, x) => s + x.qty, 0);
     const ecrins = Math.max(0, Math.min(nbPaires, Math.floor(Number(input.ecrins) || 0)));
     const ecrinPrix = SHOP.ecrinCadeau.prix;
-    const total = Math.round((sousTotal + ship.frais + ecrins * ecrinPrix) * 100) / 100;
+    let promo = null;   // code promo (24/12/2026) : remise sur les pièces, recalculée ici ; un code refusé bloque la commande (la cliente le voit et peut le retirer)
+    if (String(input.codePromo || '').trim()) {
+      try { promo = appliquerPromo(input.codePromo, sousTotal, { email: client.email, usages: usagesCode }); }
+      catch (e) { if (e instanceof PromoError) throw new OrderError(e.message, { code: 'promo', fields: { codePromo: e.message } }); throw e; }
+    }
+    const remise = promo ? promo.remise : 0;
+    const total = Math.round((sousTotal - remise + ship.frais + ecrins * ecrinPrix) * 100) / 100;
     const statut = paiement === 'demo' || paiement === 'carte' ? 'payee' : 'en_attente_paiement';
     const token = randomBytes(12).toString('hex');
     const ts = now();
-    const ins = d.prepare(`INSERT INTO commandes (numero, token, statut, paiement, livraison, sous_total, frais, total, client, adresse, cadeau, note, ecrins, ecrin_prix, created_at, updated_at)
-      VALUES ('', ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(token, statut, paiement, modeId, sousTotal, ship.frais, total, J(client), J(adresse), J(cadeau), clean(input.note, 500), ecrins, ecrins ? ecrinPrix : 0, ts, ts);
+    const ins = d.prepare(`INSERT INTO commandes (numero, token, statut, paiement, livraison, sous_total, frais, total, client, adresse, cadeau, note, ecrins, ecrin_prix, code_promo, remise, created_at, updated_at)
+      VALUES ('', ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(token, statut, paiement, modeId, sousTotal, ship.frais, total, J(client), J(adresse), J(cadeau), clean(input.note, 500), ecrins, ecrins ? ecrinPrix : 0, promo ? promo.code : null, remise, ts, ts);
     const id = Number(ins.lastInsertRowid);
     const numero = `MG-${new Date().getFullYear()}-${String(id).padStart(4, '0')}`;
     d.prepare('UPDATE commandes SET numero = ? WHERE id = ?').run(numero, id);
@@ -362,7 +384,7 @@ function rowToOrder(r, lignes) {
   if (!r) return null;
   return {
     id: r.id, numero: r.numero, token: r.token, statut: r.statut, paiement: r.paiement, livraison: r.livraison,
-    sousTotal: r.sous_total, frais: r.frais, ecrins: r.ecrins || 0, ecrinPrix: r.ecrin_prix || 0, total: r.total, client: P(r.client, {}), adresse: P(r.adresse, {}),
+    sousTotal: r.sous_total, frais: r.frais, ecrins: r.ecrins || 0, ecrinPrix: r.ecrin_prix || 0, codePromo: r.code_promo || '', remise: r.remise || 0, total: r.total, client: P(r.client, {}), adresse: P(r.adresse, {}),
     cadeau: P(r.cadeau, {}), note: r.note, createdAt: r.created_at, updatedAt: r.updated_at, abandonnee: !!r.abandonnee, stockRetire: r.stock_retire !== 0, lignes,
   };
 }
@@ -411,7 +433,7 @@ export function replaceOrderLine(id, { ligneId, slug, prix = null, qty = null } 
       d.prepare('INSERT INTO commande_lignes (commande_id, slug, nom, prix, qty) VALUES (?,?,?,?,?)').run(id, p.slug, nom, nouveauPrix, n);
     }
     const sous = Math.round(d.prepare('SELECT SUM(prix * qty) AS s FROM commande_lignes WHERE commande_id = ?').get(id).s * 100) / 100;
-    const total = Math.round((sous + (o.frais || 0) + (o.ecrins || 0) * (o.ecrinPrix || 0)) * 100) / 100;
+    const total = Math.max(0, Math.round((sous - (o.remise || 0) + (o.frais || 0) + (o.ecrins || 0) * (o.ecrinPrix || 0)) * 100) / 100);   // la remise du code promo (montant fixe) reste acquise
     d.prepare('UPDATE commandes SET sous_total = ?, total = ?, updated_at = ? WHERE id = ?').run(sous, total, now(), id);
     d.exec('COMMIT');
     return { commande: getOrder(id), totalFrom: o.total, totalTo: total, stocks, de: { slug: l.slug, nom: l.nom, prix: l.prix }, vers: { slug: p.slug, nom, prix: nouveauPrix }, qty: n };

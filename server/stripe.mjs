@@ -40,7 +40,7 @@ async function call(method, path, body, idem) {
 
 /** Crée la page de paiement pour une commande en attente. Retourne { id, url }. */
 export async function createCheckout(o, { lang = 'fr' } = {}) {
-  const lignes = o.lignes.map((l) => `${l.nom} × ${l.qty}`).join(', ').slice(0, 450);
+  const lignes = (o.lignes.map((l) => `${l.nom} × ${l.qty}`).join(', ') + (o.remise ? ` — code ${o.codePromo} : −CHF ${Number(o.remise).toFixed(2)}` : '')).slice(0, 450);
   const retour = `${base()}/merci?n=${encodeURIComponent(o.numero)}&t=${encodeURIComponent(o.token)}`;
   const s = await call('POST', '/checkout/sessions', {
     mode: 'payment',
@@ -51,8 +51,8 @@ export async function createCheckout(o, { lang = 'fr' } = {}) {
     success_url: `${retour}&retour=ok`,
     cancel_url: `${retour}&retour=annule`,
     expires_at: Math.floor(Date.now() / 1000) + 3600,
-    metadata: { numero: o.numero },
-    payment_intent_data: { description: `MAGALAÏ ${o.numero}`, metadata: { numero: o.numero } },
+    metadata: { numero: o.numero, ...(o.codePromo ? { code_promo: o.codePromo } : {}) },
+    payment_intent_data: { description: `MAGALAÏ ${o.numero}${o.codePromo ? ` (code ${o.codePromo})` : ''}`, metadata: { numero: o.numero } },
   }, `magalai-${o.numero}-${Math.floor(Date.now() / 60000)}`);
   return { id: s.id, url: s.url };
 }

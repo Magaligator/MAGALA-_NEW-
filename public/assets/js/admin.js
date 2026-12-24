@@ -220,6 +220,7 @@ function openCommande(o, info = '') {
     <table><thead><tr><th></th><th>Pièce</th><th class="num">Prix</th><th class="num">Qté</th><th class="num">Total</th><th class="no-print"></th></tr></thead><tbody>${o.lignes.map(ligne).join('')}</tbody>
       <tfoot>
         <tr><td colspan="4" class="num">Sous-total</td><td class="num">${chf(o.sousTotal)}</td></tr>
+        ${o.remise ? `<tr><td colspan="4" class="num">Code promo ${esc(o.codePromo)}</td><td class="num">−${chf(o.remise)}</td></tr>` : ''}
         ${o.ecrins ? `<tr><td colspan="4" class="num">Écrins cadeau (${o.ecrins} × ${chf(o.ecrinPrix)})</td><td class="num">${chf(o.ecrins * o.ecrinPrix)}</td></tr>` : ''}
         <tr><td colspan="4" class="num">Livraison (${esc(o.livraison)})</td><td class="num">${Number(o.frais) ? chf(o.frais) : 'offerte'}</td></tr>
         <tr><td colspan="4" class="num"><b>Total</b></td><td class="num"><b>${chf(o.total)}</b></td></tr>

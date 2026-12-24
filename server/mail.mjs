@@ -26,10 +26,12 @@ const p = (t) => `<p style="margin:0 0 12px;font:15px/1.6 Arial,sans-serif">${t}
 const lignesHtml = (o) => `<table width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font:14px Arial,sans-serif">${o.lignes.map((l) =>
   `<tr style="border-bottom:1px solid #eadfcb"><td>${esc(l.nom)} × ${l.qty}</td><td align="right">${chf(l.prix * l.qty)}</td></tr>`).join('')}
 ${o.ecrins ? `<tr><td>Écrin cadeau × ${o.ecrins}</td><td align="right">${chf(o.ecrins * o.ecrinPrix)}</td></tr>` : ''}
+${o.remise ? `<tr><td>Code promo ${esc(o.codePromo)}</td><td align="right">−${chf(o.remise)}</td></tr>` : ''}
 <tr><td>Livraison ${esc(modeNom(o.livraison))}</td><td align="right">${o.frais ? chf(o.frais) : 'offerte'}</td></tr>
 <tr><td><b>Total</b></td><td align="right"><b>${chf(o.total)}</b></td></tr></table>`;
 const lignesTexte = (o) => o.lignes.map((l) => `  - ${l.nom} × ${l.qty} : ${chf(l.prix * l.qty)}`).join('\n')
   + (o.ecrins ? `\n  Écrin cadeau × ${o.ecrins} : ${chf(o.ecrins * o.ecrinPrix)}` : '')
+  + (o.remise ? `\n  Code promo ${o.codePromo} : −${chf(o.remise)}` : '')
   + `\n  Livraison ${modeNom(o.livraison)} : ${o.frais ? chf(o.frais) : 'offerte'}\n  TOTAL : ${chf(o.total)}`;
 const adresseTexte = (o) => `${o.client.prenom} ${o.client.nom}\n${o.adresse.rue}${o.adresse.complement ? '\n' + o.adresse.complement : ''}\n${o.adresse.npa} ${o.adresse.ville}\n${o.adresse.pays}\nTél. ${o.client.tel || '—'} · ${o.client.email}`;
 
@@ -121,7 +123,7 @@ export const templates = {
 ${!payee && enLigne ? `<div style="padding:18px 0 4px">${bouton(suivi, 'Payer ma commande')}</div>` : ''}</td></tr>
 <tr><td style="padding:22px 32px 0"><div style="${th};padding-bottom:6px;border-bottom:1px solid #b8923a">Votre sélection</div>
 <table width="100%" cellpadding="0" cellspacing="0">${lignes}</table>
-<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px">${ligneTotal('Sous-total', chf(o.sousTotal))}${o.ecrins ? ligneTotal(`Écrin cadeau × ${o.ecrins}`, chf(o.ecrins * o.ecrinPrix)) : ''}${ligneTotal(`Livraison ${esc(modeNom(o.livraison))}`, o.frais ? chf(o.frais) : 'offerte')}<tr><td colspan="2" style="border-top:1px solid #b8923a;font-size:0;line-height:0;height:6px">&nbsp;</td></tr>${ligneTotal('Total', chf(o.total), true)}</table></td></tr>
+<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px">${ligneTotal('Sous-total', chf(o.sousTotal))}${o.ecrins ? ligneTotal(`Écrin cadeau × ${o.ecrins}`, chf(o.ecrins * o.ecrinPrix)) : ''}${o.remise ? ligneTotal(`Code promo ${esc(o.codePromo)}`, `−${chf(o.remise)}`) : ''}${ligneTotal(`Livraison ${esc(modeNom(o.livraison))}`, o.frais ? chf(o.frais) : 'offerte')}<tr><td colspan="2" style="border-top:1px solid #b8923a;font-size:0;line-height:0;height:6px">&nbsp;</td></tr>${ligneTotal('Total', chf(o.total), true)}</table></td></tr>
 <tr><td style="padding:26px 32px 0"><table width="100%" cellpadding="0" cellspacing="0"><tr>
 ${carte('Livraison', `<b>${esc(modeNom(o.livraison))}</b> · ${esc(liv?.delai || '')}<br>${adresse}`)}
 ${carte('Contact', `${esc(o.client.email)}${o.client.tel ? '<br>' + esc(o.client.tel) : ''}`)}</tr></table></td></tr>
