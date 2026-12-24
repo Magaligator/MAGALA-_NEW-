@@ -240,12 +240,8 @@
 .ph-gp .ph-txt { align-self: center; max-width: 560px; padding: 0 2rem 0 max(1.5rem, calc((100vw - 1360px) / 2)); }
 .ph-gp .ph-kicker { color: #F1D682; } .ph-gp .ph-kicker::before { background: #F1D682; }
 .ph-gp .ph-titre { color: #F6F1E8; } .ph-gp .ph-cap { color: rgba(246, 241, 232, .88); }
-/* 23/12/2026 (retour d'un utilisateur sur PC) : sur grand écran la colonne de texte se rétrécissait (le max-width comptait l'énorme marge de gauche) et le titre se cassait en 5 lignes ; titre plus grand, plus épais, aligné à gauche */
+/* 23/12/2026 (retour d'un utilisateur sur PC) : sur grand écran la colonne de texte se rétrécissait (le max-width comptait l'énorme marge de gauche) et le titre se cassait en 5 lignes ; colonne élargie. 24/12 : retour à l'écriture fine d'avant (demande de Magali) */
 .ph-gp .ph-txt { max-width: none; }
-.ph-gp .ph-titre { font-size: clamp(2.8rem, 5.4vw, 5.6rem); font-weight: 600; line-height: 1; letter-spacing: -.008em; }
-.ph-gp .ph-titre .ph-l:last-child { padding-left: 0; }
-.ph-gp .ph-cap { font-size: clamp(1.2rem, 1.5vw, 1.5rem); font-weight: 500; max-width: 30ch; }
-.ph-gp .ph-kicker { font-size: .74rem; font-weight: 700; }
 @media (min-width: 901px) { .ph-gp .ph-titre .ph-l { white-space: nowrap; } }
 .ph-gp .btn { background: #F1D682; color: #3D0A13; } .ph-gp .btn:hover { background: #fff; color: #3D0A13; }
 .ph-gp .ph-lien, .ph-gp .ph-lien.noir { color: #F6F1E8; border-color: #F1D682; }
