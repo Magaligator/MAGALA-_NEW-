@@ -249,10 +249,15 @@ export class OrderError extends Error {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (s, max = 200) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 
-export function computeShipping(modeId, sousTotal) {
+/** Destinations de la boutique en ligne (décision du 21/12/2026) ; tout autre pays : livraison sur offre */
+export const PAYS_LIVRES = ['Suisse', 'France', 'Liechtenstein', 'Côte d’Ivoire', 'Ghana'];
+/** Pays où le code postal n'est pas d'usage courant : NPA facultatif */
+export const PAYS_SANS_NPA = ['Côte d’Ivoire', 'Ghana'];
+
+export function computeShipping(modeId, sousTotal, pays = 'Suisse') {
   const m = SHOP.livraison.find((x) => x.id === modeId);
   if (!m) return null;
-  const gratuit = m.gratuitDes != null && sousTotal >= m.gratuitDes;
+  const gratuit = pays === 'Suisse' && m.gratuitDes != null && sousTotal >= m.gratuitDes;   // livraison offerte : en Suisse seulement
   return { id: m.id, nom: m.nom, delai: m.delai, frais: gratuit ? 0 : m.prix };
 }
 
@@ -278,14 +283,15 @@ export function createOrder(input) {
   if (!client.nom) errors['client.nom'] = 'Nom requis';
   if (!EMAIL_RE.test(client.email)) errors['client.email'] = 'E-mail invalide';
   if (!adresse.rue) errors['adresse.rue'] = 'Adresse requise';
-  if (!adresse.npa) errors['adresse.npa'] = 'NPA requis';
+  if (!PAYS_LIVRES.includes(adresse.pays)) errors['adresse.pays'] = 'Pour ce pays, la livraison est sur offre : écrivez à info@magalai.ch';
+  if (!adresse.npa && !PAYS_SANS_NPA.includes(adresse.pays)) errors['adresse.npa'] = 'NPA requis';
   if (!adresse.ville) errors['adresse.ville'] = 'Ville requise';
   if (client.canalRecu === 'sms' && client.tel.replace(/\D/g, '').length < 9) errors['client.tel'] = 'Numéro de téléphone requis pour recevoir le reçu par SMS';
   const modeId = String(input.livraison || '');
   if (!SHOP.livraison.some((x) => x.id === modeId)) errors.livraison = 'Choisissez un mode de livraison';
   if (modeId === 'express') {   // Express CHF 15 : uniquement les codes postaux de Genève desservis ; ailleurs, la boutique établit un devis de livraison
     const zones = SHOP.livraison.find((x) => x.id === 'express')?.zones || [];
-    if (zones.length && !zones.includes(adresse.npa.replace(/\s/g, ''))) errors['adresse.npa'] = `Express : Genève uniquement (NPA ${zones.join(', ')}). Pour une autre adresse, demandez un devis de livraison : appelez le +41 79 851 00 79 ou écrivez à info@magalai.ch`;
+    if (zones.length && (adresse.pays !== 'Suisse' || !zones.includes(adresse.npa.replace(/\s/g, '')))) errors['adresse.npa'] = `Express : Genève uniquement (NPA ${zones.join(', ')}). Pour une autre adresse, demandez un devis de livraison : appelez le +41 79 851 00 79 ou écrivez à info@magalai.ch`;
   }
   if (modeId === 'express' && client.tel.replace(/\D/g, '').length < 9) errors['client.tel'] = 'Téléphone requis pour la livraison express';
   const lignes = Array.isArray(input.lignes) ? input.lignes : [];
@@ -322,7 +328,7 @@ export function createOrder(input) {
     if (manque.length) throw new OrderError('Certaines pièces ne sont plus disponibles en quantité suffisante.', { status: 409, code: 'stock', fields: { manque } });
 
     const sousTotal = Math.round(items.reduce((s, x) => s + x.p.prix * x.qty, 0) * 100) / 100;
-    const ship = computeShipping(modeId, sousTotal);
+    const ship = computeShipping(modeId, sousTotal, adresse.pays);
     // écrin cadeau (option payante) : au plus un par paire commandée ; ne compte pas dans le seuil de livraison offerte
     const nbPaires = items.reduce((s, x) => s + x.qty, 0);
     const ecrins = Math.max(0, Math.min(nbPaires, Math.floor(Number(input.ecrins) || 0)));
