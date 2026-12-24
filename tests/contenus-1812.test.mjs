@@ -17,7 +17,7 @@ after(() => { srv.server.closeAllConnections?.(); srv.server.close(); });
 const TROISIEMES = {
   essentielles: 'Ce sont les boucles d’oreilles qu’on remet chaque matin sans réfléchir',
   eclatantes: 'Zircons, pierres scintillantes et touches dorées',
-  precieuses: 'Argent 925, argent plaqué or jaune ou rose 14 carats',
+  precieuses: 'Argent 925, argent rhodié, argent plaqué or jaune ou rose 14 carats',
   audacieuses: 'Volumes sculptés, ajours, dorures franches',
   nomades: 'Inspirées des cultures africaines et d’ailleurs',
 };

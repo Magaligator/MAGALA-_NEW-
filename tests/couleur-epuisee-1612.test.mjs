@@ -15,10 +15,12 @@ test('teintes : la couleur épuisée est connue (historique) mais n’est plus p
   assert.deepEqual(teintesDispo(p).map((t) => t.nom).sort(), ['Bleu', 'Noir']);
   assert.equal(couleurEpuisee(p, 'Blanc'), true); assert.equal(couleurEpuisee(p, 'Bleu'), false);
 });
-test('boutique publique : la couleur épuisée reste visible (photos, pastille) mais n’est plus filtrable ; les photos disponibles passent en premier', () => {
+test('boutique publique : la couleur épuisée reste visible (photos, pastille) mais n’est plus filtrable ; Anissa garde le blanc en premier puis noir, bleu (24/12/2026)', () => {
   const pub = publicProduct(db.getProduct('anissa'));
   assert.ok(pub.images.some((i) => /blanc/i.test(i.label)), 'photos blanches conservées');
-  assert.equal(pub.images[0].id, 'vue-2', 'la première photo est celle d’une couleur disponible');
+  assert.equal(pub.images[0].id, 'ensemble', 'la première photo reste la blanche, même épuisée (demande de Magali)');
+  assert.deepEqual(teintes(pub).map((x) => x.cle), ['blanc', 'noir', 'bleu'], 'ordre des pastilles : blanc, noir, bleu');
+  assert.deepEqual(pub.images.slice(-2).map((i) => i.id), ['porte-1', 'porte-2'], 'les photos portées restent à la fin');
   assert.ok(!pub.couleurs.includes('blanc'), 'plus proposée au filtre'); assert.deepEqual(pub.couleursEpuisees, ['blanc']);
   const t = teintes(pub); assert.equal(t.find((x) => x.nom === 'Blanc').epuisee, true); assert.equal(t.find((x) => x.nom === 'Bleu').epuisee, false);
   assert.equal(imagesVisibles(db.getProduct('anissa'))[0].id, 'vue-2');

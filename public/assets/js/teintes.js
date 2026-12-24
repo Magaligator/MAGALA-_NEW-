@@ -11,6 +11,16 @@ const TEINTES = [
   ['vert', 'Vert', '#2E6A4F', /\bverte?\b/],
   ['multi', 'Multicolore', 'conic-gradient(#d9534f, #f0ad4e, #5cb85c, #5bc0de, #7a5cc0, #d9534f)', /multicolore/],
 ];
+/** Ordre voulu des couleurs d'une pièce (24/12/2026, demande de Magali) : la première est celle qu'on voit en premier dans la galerie et sur la carte,
+ *  même si elle est épuisée (la fiche la marque « Épuisée » et les autres couleurs restent à un clic). Anissa : blanc, noir, bleu, puis les colorés. */
+export const ORDRE_COULEURS = { anissa: ['blanc', 'noir', 'bleu', 'multi'] };
+const cleImage = (im) => TEINTES.find((x) => x[3].test(String(im?.label || '').toLowerCase()))?.[0] ?? null;
+/** Photos rangées selon ORDRE_COULEURS (vues d'abord, photos portées ensuite) ; sans ordre défini pour la pièce : inchangées */
+export function imagesOrdonnees(p, images) {
+  const o = ORDRE_COULEURS[p?.slug]; const L = images || []; if (!o) return L;
+  const rang = (im) => { const r = o.indexOf(cleImage(im)); return r < 0 ? o.length : r; }; const porte = (im) => (/^porte/.test(im.id || '') ? 1 : 0);
+  return L.map((im, i) => [im, i]).sort((a, b) => porte(a[0]) - porte(b[0]) || rang(a[0]) - rang(b[0]) || a[1] - b[1]).map((x) => x[0]);
+}
 /** Clés des couleurs épuisées d'une pièce (« blanc »…) : champ couleursEpuisees (liste ou JSON), géré dans l'espace admin */
 export function cleEpuisees(p) {
   let l = p?.couleursEpuisees ?? p?.couleurs_epuisees; if (typeof l === 'string') { try { l = JSON.parse(l || '[]'); } catch { l = []; } }

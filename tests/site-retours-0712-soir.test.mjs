@@ -18,7 +18,7 @@ test('collections : une seule phrase chacune (texte demandé)', () => {
   const t = Object.fromEntries(cat.collections.map((c) => [c.id, c.texte]));
   assert.equal(t.essentielles, 'Des boucles d’oreilles intemporelles qui subliment votre quotidien.');
   assert.equal(t.eclatantes, 'Des zircons scintillants et des ornements dorés qui illuminent votre allure.');
-  assert.equal(t.precieuses, 'L’élégance de l’argent 925 et de l’argent plaqué or jaune ou rose 14 carats.');
+  assert.equal(t.precieuses, 'L’élégance de l’argent 925, rhodié ou plaqué or jaune ou rose 14 carats.');
   assert.equal(t.audacieuses, 'Des pièces de caractère qui ne passent pas inaperçues.');
   assert.equal(t.nomades, 'Des créations qui vous invitent à voyager à travers les cultures du monde.');
   for (const x of Object.values(t)) assert.equal(x.split(/[.!?](\s|$)/).filter((p) => p && p.trim()).length, 1);

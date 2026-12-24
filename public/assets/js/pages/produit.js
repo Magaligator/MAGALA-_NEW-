@@ -132,6 +132,7 @@ function choisirTeinte(k) {
 function bindGallery() {
   $$('[data-teinte-f]').forEach((b) => b.addEventListener('click', () => choisirTeinte(Number(b.dataset.teinteF))));
   const voulue = (location.hash.match(/couleur=([a-z-]+)/) || [])[1]; if (voulue) { const k = T.findIndex((t) => t.cle === voulue); if (k > 0) requestAnimationFrame(() => choisirTeinte(k)); }
+  if (T[0]?.epuisee) choisirTeinte(0);   // 1re couleur épuisée (Anissa blanche) : visible en premier mais non achetable
   $$('.fg-agrandir').forEach((b) => b.addEventListener('click', () => lightbox(Number(b.dataset.v))));
   $$('.fg-vignette').forEach((b) => { b.addEventListener('click', () => choisir(Number(b.dataset.v))); b.addEventListener('mouseenter', () => choisir(Number(b.dataset.v))); });
   $('.fg-vignettes')?.addEventListener('keydown', (e) => {
