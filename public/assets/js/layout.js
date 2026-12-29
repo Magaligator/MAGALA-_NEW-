@@ -123,11 +123,13 @@ function tiroir() {
 
 // ------------------------------------------------------------------ panier
 /** Choix de la livraison directement dans le panier (mémorisé : la page de commande le reprend) + total mis à jour */
+/** Pause des livraisons (décision du 28/12/2026) : l'avis disparaît tout seul le 8 janvier 2027 */
+const avisReprise = () => (Date.now() < Date.parse('2027-01-08T00:00:00+01:00') ? '<p class="avis-reprise" style="margin:.4rem 0;padding:.65rem .8rem;border:1px solid #c9a45c;background:#f4ecdf;color:#6e1423;font-size:.92rem;text-align:center">Votre commande sera livrée à partir du 8 janvier.</p>' : '');
 function livraisonTiroir(sub) {
   const liv = S.livraisons(); if (!liv.length) return '';
   let mode = sessionStorage.getItem('mg.liv'); if (!liv.some((m) => m.id === mode)) mode = (liv.find((m) => m.vedette) || liv[0]).id;
   const sh = S.shipping(mode, sub); const total = sub + (sh?.frais || 0) + S.ecrinsTotal();
-  return `<p class="liv-titre">Livraison</p><div class="liv-tiroir" role="radiogroup" aria-label="Mode de livraison">${liv.map((m) => { const x = S.shipping(m.id, sub);
+  return `<p class="liv-titre">Livraison</p>${avisReprise()}<div class="liv-tiroir" role="radiogroup" aria-label="Mode de livraison">${liv.map((m) => { const x = S.shipping(m.id, sub);
     return `<label class="liv-opt${m.id === mode ? ' on' : ''}"><input type="radio" name="liv-tiroir" value="${m.id}"${m.id === mode ? ' checked' : ''}><span><b>${esc(m.nom)}</b><small>${esc(m.delai)}</small></span><em>${x.frais ? moneyExact(x.frais) : 'offerte'}</em></label>`; }).join('')}</div>
     ${mode === 'express' ? `<p class="aide" style="margin:0">Express : Genève (NPA ${esc((liv.find((m) => m.id === 'express')?.zones || []).join(', ').replace('1203, 1204, 1205, 1206, 1207, 1208', '1203 à 1208'))}). Autre adresse : livraison sur devis — <a class="lien" style="display:inline" href="tel:+41798510079">appelez le +41 79 851 00 79</a> ou <a class="lien" style="display:inline" href="mailto:info@magalai.ch">écrivez à info@magalai.ch</a>.</p>` : ''}
     <div class="total-ligne"><span>Livraison ${esc(sh?.nom || '')}</span><b>${sh?.frais ? moneyExact(sh.frais) : 'offerte'}</b></div>

@@ -44,6 +44,8 @@ function verifZone() {
   e.innerHTML = hors ? `L’Express est réservé à Genève (NPA ${zonesExpress().join(', ')}). Pour cette adresse, la livraison est sur devis : <a class="lien" style="display:inline" href="tel:+41798510079">appelez le +41 79 851 00 79</a> ou <a class="lien" style="display:inline" href="${devisHref(npa, $('#ville')?.value || '')}">écrivez à info@magalai.ch</a>, ou choisissez Rapide ou Standard.` : '';
   return !hors;
 }
+/** Pause des livraisons (décision du 28/12/2026) : l'avis disparaît tout seul le 8 janvier 2027 */
+const avisReprise = () => (Date.now() < Date.parse('2027-01-08T00:00:00+01:00') ? '<p class="avis-reprise" style="margin:.4rem 0;padding:.65rem .8rem;border:1px solid #c9a45c;background:#f4ecdf;color:#6e1423;font-size:.92rem;text-align:center">Votre commande sera livrée à partir du 8 janvier.</p>' : '');
 function recap() {
   const lines = S.cartLines(); const sub = S.cartSubtotal(); const sh = S.shipping(livraison, sub, paysChoisi()); const nEc = S.ecrins(); const tEc = S.ecrinsTotal();
   $('#recap').innerHTML = `<h2>Récapitulatif</h2>
@@ -53,6 +55,7 @@ function recap() {
     ${promo ? `<div class="tot"><span>Code promo ${esc(promo.code)}</span><span>−${moneyExact(remiseAff())}</span></div>` : ''}
     <div class="tot"><span>Livraison ${esc(sh?.nom || '')}</span><span>${sh ? (sh.frais ? moneyExact(sh.frais) : 'offerte') : '—'}</span></div>
     <div class="tot final"><span>Total</span><span>${moneyExact(sub - remiseAff() + (sh?.frais || 0) + tEc)}</span></div>
+    ${avisReprise()}
     <p class="aide" style="margin:.8rem 0 0">${icon('gift')} Écrin cadeau en option (${moneyExact(S.ecrinPrix())} l’écrin) : étape 04.</p>`;
   const b = $('#btn-confirmer'); if (b) b.textContent = `Confirmer la commande — ${moneyExact(sub - remiseAff() + (sh?.frais || 0) + tEc)}`;
 }
