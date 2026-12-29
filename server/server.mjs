@@ -112,6 +112,9 @@ export function createServer() {
       if (ALIASES[p.replace(/\/+$/, '')] && eventEnabled()) return noStoreRedirect(res, ALIASES[p.replace(/\/+$/, '')]);   // adresses courtes du cahier (/staff…)
       if (p.startsWith('/admin')) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
 
+      // ---- site d'Abidjan (public/abidjan) : les adresses habituelles suivies de /abidjan, en français, prix en F CFA ; stock lu en direct sur /api/catalogue
+      if (/\/abidjan\/*$/.test(p) || p.startsWith('/abidjan/')) return serveAbidjan(req, res, p);
+
       // ---- langues : /en/… et /de/… (anglais, allemand) ; le français reste à la racine
       if (/^\/(en|de)\/$/.test(p)) return redirect(res, p.slice(0, -1) + url.search);
       const L = splitLang(p); const lang = L.lang; req.lang = lang; p = L.path;
@@ -190,6 +193,24 @@ export function createServer() {
       res.end('Erreur interne');
     }
   });
+}
+
+/** Pages de public/abidjan ; images, styles et scripts inchangés : ceux du site principal (pas de copie en double) */
+function serveAbidjan(req, res, p) {
+  if (p.endsWith('/')) return redirect(res, p.replace(/\/+$/, '').replace(/^\/+/, '/'), 302);
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const root = path.join(config.publicDir, 'abidjan');
+  if (/^\/abidjan\/(assets\/|magalai-bijoux\/|favicon\.ico$)/.test(p)) {
+    const rel = p.slice('/abidjan'.length);
+    for (const dir of [root, config.publicDir]) {
+      const f = resolveSafe(dir, rel);
+      if (f && sendFile(req, res, f, { dev: config.dev })) return;
+    }
+    return notFound(req, res);
+  }
+  const rel = p.slice(0, -'/abidjan'.length);
+  const page = resolveSafe(root, (rel || '/index') + '.html');
+  return (page && sendFile(req, res, page)) || notFound(req, res);
 }
 
 function notFound(req, res) {
