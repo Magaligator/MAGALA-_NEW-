@@ -196,7 +196,6 @@ html.am .section.creme { background: #FFFFFF; border-block: 1px solid var(--lign
 .liv-opt span { display: grid; line-height: 1.15; } .liv-opt b { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; } .liv-opt small { font-size: .78rem; color: var(--gris); }
 .liv-opt em { font-style: normal; font-weight: 700; font-size: .95rem; color: var(--bordeaux); }
 .total-final { font-size: 1.1rem; } .total-final b { font-size: 1.25rem; color: var(--bordeaux); }
-.tiroir-pied { max-height: 66vh; overflow-y: auto; }
 
 /* 16/12 — Occasions : un seul grand titre ; la galerie suit directement l'en-tête de page */
 body[data-page="occasions"] .page-tete { padding-bottom: clamp(1.5rem, 3vw, 2.5rem); border-bottom: 0; }
@@ -237,3 +236,16 @@ html.am .page-tete .nom-xl, html.am .infos .nom-xl, html.am .nom-xl, html.am .no
 /* en-tête bordeaux (au-dessus d'une photo sombre) : FR · EN · DE restent lisibles */
 .header.sombre .langues-haut { color: #fff; }
 .header.sombre .nav-droite { border-right-color: rgba(255, 255, 255, .28); }
+
+/* ---------- panier : tout défile d'un seul bloc (les articles d'abord, la livraison en dessous) ---------- */
+.tiroir { overflow-y: auto; overscroll-behavior: contain; }
+.tiroir .tiroir-tete { position: sticky; top: 0; z-index: 3; padding: .85rem 1.5rem; flex: none; }
+.tiroir .tiroir-tete h2 { font-size: 1.6rem; }
+.tiroir .tiroir-corps { flex: none; overflow: visible; padding: .4rem 1.5rem .2rem; }
+.tiroir .tiroir-pied { flex: 1 0 auto; max-height: none; overflow: visible; padding: .9rem 1.5rem 1.2rem; gap: .65rem; }
+.tiroir .ligne-panier { grid-template-columns: 104px 1fr auto; gap: 1rem; padding: .9rem 0; }
+.tiroir .ecrin-ligne { padding: .5rem .8rem; margin: 0; gap: .6rem; }
+.tiroir .ecrin-ligne b { font-size: .95rem; } .tiroir .ecrin-ligne small { font-size: .72rem; line-height: 1.3; margin-top: .05rem; }
+.tiroir .progress-liv { font-size: .8rem; gap: .3rem; }
+.tiroir .tiroir-pied .btn.plein { position: sticky; bottom: .6rem; z-index: 2; box-shadow: 0 10px 24px -10px rgba(61, 10, 19, .55); }
+@media (max-width: 600px) { .tiroir .ligne-panier { grid-template-columns: 96px 1fr auto; gap: .8rem; } }

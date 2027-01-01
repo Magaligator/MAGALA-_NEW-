@@ -41,7 +41,7 @@ function verifZone() {
   const e = $('#err-livraison'); if (!e) return true;
   const npa = npaNet($('#npa')?.value); const pays = $('#pays')?.value || 'Suisse';
   const hors = livraison === 'express' && (npa.length >= 4 || pays !== 'Suisse') && (pays !== 'Suisse' || !zonesExpress().includes(npa));
-  e.innerHTML = hors ? `L’Express est réservé à Genève (NPA ${zonesExpress().join(', ')}). Pour cette adresse, la livraison est sur devis : <a class="lien" style="display:inline" href="tel:+41798510079">appelez le +41 79 851 00 79</a> ou <a class="lien" style="display:inline" href="${devisHref(npa, $('#ville')?.value || '')}">écrivez à info@magalai.ch</a>, ou choisissez Rapide ou Standard.` : '';
+  e.innerHTML = hors ? `Cette adresse n’est pas couverte par la livraison Express. Pour une livraison Express sur demande spéciale, <a class="lien" style="display:inline" href="tel:+41798510079">appelez le +41 79 851 00 79</a> ou <a class="lien" style="display:inline" href="${devisHref(npa, $('#ville')?.value || '')}">écrivez à info@magalai.ch</a>. Vous pouvez aussi choisir Rapide ou Standard.` : '';
   return !hors;
 }
 /** Pause des livraisons (décision du 28/12/2026) : l'avis disparaît tout seul le 8 janvier 2027 */
@@ -113,7 +113,6 @@ function render() {
       <p class="aide" style="margin:0">Livraison offerte en Suisse uniquement. Autre pays : livraison sur offre, écrivez à info@magalai.ch.</p></section>
     <section class="etape"><h2><b>03</b> Livraison</h2>
       <div class="liv-choix" role="radiogroup" aria-label="Mode de livraison">${L.map((m) => { const sh = S.shipping(m.id); return `<label class="liv-carte${m.vedette ? ' vedette' : ''}">${m.vedette ? '<span class="ruban">Le jour même</span>' : ''}<input type="radio" name="livraison" value="${m.id}" ${m.id === livraison ? 'checked' : ''}>${icon(iconeLiv[m.id] || 'truck')}<span><b>${esc(m.nom)} · ${esc(m.delai)}</b><small>${esc(m.note || '')}</small></span><span class="px" data-px="${m.id}">${sh.frais ? moneyExact(sh.frais) : 'Offerte'}</span></label>`; }).join('')}</div>
-      <p class="aide" style="margin:.8rem 0 0">Express (CHF 15, le jour même) : Genève, NPA <b>${zonesExpress().join(', ').replace('1203, 1204, 1205, 1206, 1207, 1208', '1203 à 1208')}</b>. Autre adresse : livraison sur devis — <a class="lien" style="display:inline" href="tel:+41798510079">appelez le +41 79 851 00 79</a> ou <a class="lien" style="display:inline" href="${devisHref()}">écrivez à info@magalai.ch</a>.</p>
       <p class="err" id="err-livraison" role="alert" style="color:#a5221f;margin:.5rem 0 0"></p></section>
     <section class="etape"><h2><b>04</b> Un cadeau ?</h2>
       <div class="ecrin-choix"><div><b>Écrin cadeau MAGALAÏ</b><small>${moneyExact(S.ecrinPrix())} l’écrin — écrin texturé et pochette en velours. Un écrin par paire au maximum.</small></div><div class="qte-mini" role="group" aria-label="Quantité d’écrins cadeau"><button type="button" data-ecrin="-1" aria-label="Retirer un écrin cadeau">−</button><span id="ecrin-n" aria-live="polite">${S.ecrins()}</span><button type="button" data-ecrin="1" aria-label="Ajouter un écrin cadeau">+</button></div></div>

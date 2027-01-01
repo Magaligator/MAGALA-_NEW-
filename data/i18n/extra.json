@@ -211,6 +211,18 @@
 "call +41 79 851 00 79",
 "rufen Sie an: +41 79 851 00 79"
 ],
+"Cette adresse n’est pas couverte par la livraison Express. Pour une livraison Express sur demande spéciale,": [
+"This address is not covered by Express delivery. For a special-request Express delivery,",
+"Diese Adresse wird von der Express-Lieferung nicht abgedeckt. Für eine Express-Lieferung auf Sonderanfrage"
+],
+". Vous pouvez aussi choisir Rapide ou Standard.": [
+". You can also choose Rapid or Standard.",
+". Sie können auch Schnell oder Standard wählen."
+],
+"Cette adresse n’est pas couverte par la livraison Express. Pour une livraison Express sur demande spéciale, demandez un devis de livraison : appelez le +41 79 851 00 79 ou écrivez à info@magalai.ch, ou choisissez Rapide ou Standard.": [
+"This address is not covered by Express delivery. For a special-request Express delivery, ask for a delivery quote: call +41 79 851 00 79 or write to info@magalai.ch, or choose Rapid or Standard.",
+"Diese Adresse wird von der Express-Lieferung nicht abgedeckt. Für eine Express-Lieferung auf Sonderanfrage bitten Sie um ein Angebot: rufen Sie +41 79 851 00 79 an oder schreiben Sie an info@magalai.ch, oder wählen Sie Schnell oder Standard."
+],
 "Express : Genève (NPA 1201, 1202, 1203 à 1208, 1212, 1223, 1227). Autre adresse : livraison sur devis —": [
 "Express: Geneva (postcodes 1201, 1202, 1203 to 1208, 1212, 1223, 1227). Other address: delivery on quote —",
 "Express: Genf (PLZ 1201, 1202, 1203 bis 1208, 1212, 1223, 1227). Andere Adresse: Lieferung auf Anfrage —"

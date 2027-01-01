@@ -312,7 +312,7 @@ export function createOrder(input) {
   if (!SHOP.livraison.some((x) => x.id === modeId)) errors.livraison = 'Choisissez un mode de livraison';
   if (modeId === 'express') {   // Express CHF 15 : uniquement les codes postaux de Genève desservis ; ailleurs, la boutique établit un devis de livraison
     const zones = SHOP.livraison.find((x) => x.id === 'express')?.zones || [];
-    if (zones.length && (adresse.pays !== 'Suisse' || !zones.includes(adresse.npa.replace(/\s/g, '')))) errors['adresse.npa'] = `Express : Genève uniquement (NPA ${zones.join(', ')}). Pour une autre adresse, demandez un devis de livraison : appelez le +41 79 851 00 79 ou écrivez à info@magalai.ch`;
+    if (zones.length && (adresse.pays !== 'Suisse' || !zones.includes(adresse.npa.replace(/\s/g, '')))) errors['adresse.npa'] = 'Cette adresse n’est pas couverte par la livraison Express. Pour une livraison Express sur demande spéciale, demandez un devis de livraison : appelez le +41 79 851 00 79 ou écrivez à info@magalai.ch, ou choisissez Rapide ou Standard.';
   }
   if (modeId === 'express' && client.tel.replace(/\D/g, '').length < 9) errors['client.tel'] = 'Téléphone requis pour la livraison express';
   const lignes = Array.isArray(input.lignes) ? input.lignes : [];
